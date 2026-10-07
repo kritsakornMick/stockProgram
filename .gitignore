@@ -47,3 +47,6 @@ supabase/.branches
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# confidential client documents (never commit)
+docs/private/
