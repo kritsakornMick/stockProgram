@@ -435,7 +435,10 @@ async function main() {
   try {
     const customerIds = await seedCatalog(db);
     await seedUsers(db, customerIds);
-    const created = await seedDemoDocuments(db, customerIds["BRAND-DEMO"] as string);
+    const created = await seedDemoDocuments(
+      db,
+      customerIds["BRAND-DEMO"] as string,
+    );
     console.log(
       created
         ? "Demo receipts, issues and stock for BRAND-DEMO were created."

@@ -20,7 +20,7 @@ import { createScanDeduper } from "@/lib/scan-dedupe";
 export function ScanInput({
   onScan,
   label = "สแกนหรือพิมพ์รหัส",
-  placeholder = "สแกน QR / บาร์โค้ด หรือพิมพ์แล้วกด Enter",
+  placeholder = "สแกนหรือพิมพ์ แล้วกด Enter",
   disabled = false,
   id = "scan-input",
 }: {

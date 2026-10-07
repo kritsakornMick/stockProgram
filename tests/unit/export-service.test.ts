@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ExportError, fetchAllRows, sendWorkbook } from "@/features/stock/export-service";
+import {
+  ExportError,
+  fetchAllRows,
+  sendWorkbook,
+} from "@/features/stock/export-service";
 import { MAX_EXPORT_ROWS } from "@/lib/excel";
 
 // The export service is only unit-tested where it needs neither the database nor a session: the
@@ -8,7 +12,9 @@ import { MAX_EXPORT_ROWS } from "@/lib/excel";
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: () => {
-    throw new Error("the database must not be touched when the export is too large");
+    throw new Error(
+      "the database must not be touched when the export is too large",
+    );
   },
 }));
 
@@ -28,7 +34,10 @@ describe("sendWorkbook", () => {
           columns: [{ header: "I", thai: "ลำดับ", value: (r) => r.i }],
         },
       }),
-    ).rejects.toMatchObject({ status: 413, message: expect.stringMatching(/50,000/) });
+    ).rejects.toMatchObject({
+      status: 413,
+      message: expect.stringMatching(/50,000/),
+    });
   });
 });
 
@@ -38,7 +47,10 @@ describe("fetchAllRows", () => {
     const rows = await fetchAllRows<number>((from, to) => {
       calls.push([from, to]);
       const size = from === 2000 ? 5 : 1000;
-      return Promise.resolve({ data: Array.from({ length: size }, (_, i) => from + i), error: null });
+      return Promise.resolve({
+        data: Array.from({ length: size }, (_, i) => from + i),
+        error: null,
+      });
     });
     expect(rows).toHaveLength(2005);
     expect(calls).toEqual([
@@ -52,7 +64,10 @@ describe("fetchAllRows", () => {
     let pages = 0;
     const rows = await fetchAllRows<number>(() => {
       pages += 1;
-      return Promise.resolve({ data: Array.from({ length: 1000 }, (_, i) => i), error: null });
+      return Promise.resolve({
+        data: Array.from({ length: 1000 }, (_, i) => i),
+        error: null,
+      });
     });
     expect(rows.length).toBeGreaterThan(MAX_EXPORT_ROWS);
     expect(pages).toBe(51);
@@ -61,7 +76,9 @@ describe("fetchAllRows", () => {
   it("turns a read error into an ExportError without leaking it", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(
-      fetchAllRows(() => Promise.resolve({ data: null, error: new Error("secret details") })),
+      fetchAllRows(() =>
+        Promise.resolve({ data: null, error: new Error("secret details") }),
+      ),
     ).rejects.toBeInstanceOf(ExportError);
   });
 });

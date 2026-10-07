@@ -29,13 +29,20 @@ describe("cursor", () => {
 
   it("quotes and escapes a sort key before it goes into a filter", () => {
     expect(quoteFilterValue('a"b\\c,(d)')).toBe('"a\\"b\\\\c,(d)"');
-    const filter = ascCursorFilter("sku", { t: 'X"),id.eq.1,(', id: ID }, "stock_level_id");
+    const filter = ascCursorFilter(
+      "sku",
+      { t: 'X"),id.eq.1,(', id: ID },
+      "stock_level_id",
+    );
     expect(filter).toBe(
       `sku.gt."X\\"),id.eq.1,(",and(sku.eq."X\\"),id.eq.1,(",stock_level_id.gt.${ID})`,
     );
-    expect(descCursorFilter("created_at", { t: "2026-10-08T01:02:03+00:00", id: ID })).toContain(
-      `created_at.lt."2026-10-08T01:02:03+00:00"`,
-    );
+    expect(
+      descCursorFilter("created_at", {
+        t: "2026-10-08T01:02:03+00:00",
+        id: ID,
+      }),
+    ).toContain(`created_at.lt."2026-10-08T01:02:03+00:00"`);
   });
 });
 

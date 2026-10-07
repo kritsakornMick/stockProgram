@@ -287,7 +287,9 @@ export function ReceivingScan({
           : `${product.sku} · ${location.code}`,
     });
     setPrintSerials(
-      entry.generate && result.data.serials.length > 0 ? result.data.serials : [],
+      entry.generate && result.data.serials.length > 0
+        ? result.data.serials
+        : [],
     );
     setProduct(null);
     setEntry(EMPTY_ENTRY);

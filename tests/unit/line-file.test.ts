@@ -44,10 +44,19 @@ describe("parseLineTable", () => {
   });
 
   it("keeps blank optional columns null and numbers rows as in the file", () => {
-    const outcome = parse([["A", "5", "", "", "", ""], ["", "", "", "", "", ""], ["B", "1", "", "", "", ""]]);
+    const outcome = parse([
+      ["A", "5", "", "", "", ""],
+      ["", "", "", "", "", ""],
+      ["B", "1", "", "", "", ""],
+    ]);
     expect(outcome.rows).toHaveLength(2);
     expect(outcome.rows[1]?.row).toBe(4);
-    expect(outcome.rows[0]?.values).toMatchObject({ uom: null, lotNo: null, expiryDate: null, locationCode: null });
+    expect(outcome.rows[0]?.values).toMatchObject({
+      uom: null,
+      lotNo: null,
+      expiryDate: null,
+      locationCode: null,
+    });
   });
 
   it("drops the location column for the expected list", () => {
@@ -65,7 +74,9 @@ describe("parseLineTable", () => {
   );
 
   it("accepts a whole number written as 12.0 by Excel", () => {
-    expect(parse([["A", "12.0", "", "", "", ""]]).rows[0]?.values?.qty).toBe(12);
+    expect(parse([["A", "12.0", "", "", "", ""]]).rows[0]?.values?.qty).toBe(
+      12,
+    );
   });
 
   it("converts Thai-style dates and rejects impossible ones", () => {
@@ -86,7 +97,11 @@ describe("parseLineTable", () => {
 
   it("flags a SKU and lot that repeat in an expected list", () => {
     const outcome = parse(
-      [["A", "5", "", "L1", "", ""], ["A", "6", "", "L1", "", ""], ["A", "6", "", "L2", "", ""]],
+      [
+        ["A", "5", "", "L1", "", ""],
+        ["A", "6", "", "L1", "", ""],
+        ["A", "6", "", "L2", "", ""],
+      ],
       "expected",
     );
     expect(outcome.rows[0]?.errors).toEqual([]);
@@ -95,20 +110,40 @@ describe("parseLineTable", () => {
   });
 
   it("reports missing required columns", () => {
-    const outcome = parseLineTable([["foo", "bar"], ["1", "2"]], "import");
+    const outcome = parseLineTable(
+      [
+        ["foo", "bar"],
+        ["1", "2"],
+      ],
+      "import",
+    );
     expect(outcome.ok && outcome.headerErrors).toHaveLength(2);
   });
 
   it("accepts English and Thai header aliases", () => {
     const outcome = parseLineTable(
-      [["Material Code", "จำนวน", "BBD"], ["A", "3", "2027-01-31"]],
+      [
+        ["Material Code", "จำนวน", "BBD"],
+        ["A", "3", "2027-01-31"],
+      ],
       "expected",
     );
-    expect(outcome.ok && outcome.rows[0]?.values).toMatchObject({ sku: "A", qty: 3, expiryDate: "2027-01-31" });
+    expect(outcome.ok && outcome.rows[0]?.values).toMatchObject({
+      sku: "A",
+      qty: 3,
+      expiryDate: "2027-01-31",
+    });
   });
 
   it("refuses a file with too many rows", () => {
-    const rows = Array.from({ length: 2001 }, (_, i) => [`S${i}`, "1", "", "", "", ""]);
+    const rows = Array.from({ length: 2001 }, (_, i) => [
+      `S${i}`,
+      "1",
+      "",
+      "",
+      "",
+      "",
+    ]);
     const outcome = parseLineTable([HEADER, ...rows], "expected");
     expect(outcome.ok).toBe(false);
   });
@@ -117,27 +152,45 @@ describe("parseLineTable", () => {
 describe("files", () => {
   it("reads a CSV file with a byte order mark", async () => {
     const csv = "﻿sku,qty\n90010001,4\n";
-    const outcome = await parseLineFile("stock.csv", new TextEncoder().encode(csv), "import");
+    const outcome = await parseLineFile(
+      "stock.csv",
+      new TextEncoder().encode(csv),
+      "import",
+    );
     expect(outcome.ok && outcome.rows[0]?.values?.qty).toBe(4);
   });
 
   it("round-trips the template", async () => {
     const buffer = await buildLineTemplate("import");
-    const outcome = await parseLineFile("template.xlsx", new Uint8Array(buffer), "import");
+    const outcome = await parseLineFile(
+      "template.xlsx",
+      new Uint8Array(buffer),
+      "import",
+    );
     expect(outcome.ok && outcome.headerErrors).toEqual([]);
     expect(outcome.ok && outcome.rows[0]?.errors).toEqual([]);
-    expect(outcome.ok && outcome.rows[0]?.values?.locationCode).toBe("RECEIVING");
+    expect(outcome.ok && outcome.rows[0]?.values?.locationCode).toBe(
+      "RECEIVING",
+    );
   });
 
   it("builds the expected-list template without the location column", async () => {
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load((await buildLineTemplate("expected")) as unknown as ExcelJS.Buffer);
+    await workbook.xlsx.load(
+      (await buildLineTemplate("expected")) as unknown as ExcelJS.Buffer,
+    );
     expect(workbook.worksheets[0]?.getRow(1).cellCount).toBe(5);
   });
 
   it("rejects wrong file types and fake spreadsheets", async () => {
-    expect((await parseLineFile("a.txt", new Uint8Array([1, 2, 3]), "import")).ok).toBe(false);
-    expect((await parseLineFile("a.xlsx", new Uint8Array([1, 2, 3]), "import")).ok).toBe(false);
-    expect((await parseLineFile("a.csv", new Uint8Array(), "import")).ok).toBe(false);
+    expect(
+      (await parseLineFile("a.txt", new Uint8Array([1, 2, 3]), "import")).ok,
+    ).toBe(false);
+    expect(
+      (await parseLineFile("a.xlsx", new Uint8Array([1, 2, 3]), "import")).ok,
+    ).toBe(false);
+    expect((await parseLineFile("a.csv", new Uint8Array(), "import")).ok).toBe(
+      false,
+    );
   });
 });

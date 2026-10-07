@@ -91,7 +91,9 @@ async function Result({ serial }: { serial: string }) {
             </div>
             <div>
               <dt className="text-[13px] text-muted-foreground">ตำแหน่ง</dt>
-              <dd className="font-mono text-base">{row.location_code ?? "-"}</dd>
+              <dd className="font-mono text-base">
+                {row.location_code ?? "-"}
+              </dd>
             </div>
             <div>
               <dt className="text-[13px] text-muted-foreground">ล็อต</dt>

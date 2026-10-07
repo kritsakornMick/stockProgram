@@ -29,15 +29,26 @@ async function main() {
   const scalar = async (text: string, values: unknown[] = []) =>
     (await db.query<{ id: string }>(text, values)).rows[0]?.id ?? "";
 
-  const customer = await scalar("select id from public.customers where code = 'BRAND-DEMO'");
-  const receiptOpen = await scalar("select id from public.inbound_receipts where supplier_invoice_no = 'INV-DEMO-0004'");
-  const receiptClosed = await scalar("select id from public.inbound_receipts where supplier_invoice_no = 'INV-DEMO-0002'");
+  const customer = await scalar(
+    "select id from public.customers where code = 'BRAND-DEMO'",
+  );
+  const receiptOpen = await scalar(
+    "select id from public.inbound_receipts where supplier_invoice_no = 'INV-DEMO-0004'",
+  );
+  const receiptClosed = await scalar(
+    "select id from public.inbound_receipts where supplier_invoice_no = 'INV-DEMO-0002'",
+  );
   const issueOpen = await scalar(
     "select id from public.outbound_issues where customer_id = $1 and status = 'open' order by created_at desc limit 1",
     [customer],
   );
-  const issueClosed = await scalar("select id from public.outbound_issues where delivery_doc_no = 'DO-DEMO-0001'");
-  const product = await scalar("select id from public.products where customer_id = $1 and sku = '90010001'", [customer]);
+  const issueClosed = await scalar(
+    "select id from public.outbound_issues where delivery_doc_no = 'DO-DEMO-0001'",
+  );
+  const product = await scalar(
+    "select id from public.products where customer_id = $1 and sku = '90010001'",
+    [customer],
+  );
   await db.end();
 
   const from = bangkokDate(-30);
@@ -58,8 +69,14 @@ async function main() {
     ["scan-move", "/scan/move"],
     ["product-stock", `/products/${product}?tab=stock`],
     ["product-card", `/products/${product}?tab=card&from=${from}&to=${to}`],
-    ["reports-client-movement", `/reports/client?customer=${customer}&from=${from}&to=${to}`],
-    ["reports-client-stock", `/reports/client?tab=stock&customer=${customer}&asOf=${to}`],
+    [
+      "reports-client-movement",
+      `/reports/client?customer=${customer}&from=${from}&to=${to}`,
+    ],
+    [
+      "reports-client-stock",
+      `/reports/client?tab=stock&customer=${customer}&asOf=${to}`,
+    ],
     ["reports-movements", `/reports/movements?from=${from}&to=${to}`],
   ];
 
@@ -69,12 +86,19 @@ async function main() {
       ["desktop", { viewport: { width: 1280, height: 900 } }],
       ["mobile", devices["Pixel 7"]],
     ] as const) {
-      const ctx = await browser.newContext({ ...context, storageState: STAFF_STATE, baseURL: BASE });
+      const ctx = await browser.newContext({
+        ...context,
+        storageState: STAFF_STATE,
+        baseURL: BASE,
+      });
       const page = await ctx.newPage();
       for (const [name, url] of pages) {
         await page.goto(url, { waitUntil: "networkidle" });
         await page.waitForTimeout(400);
-        await page.screenshot({ path: path.join(OUT, `${name}-${label}.png`), fullPage: true });
+        await page.screenshot({
+          path: path.join(OUT, `${name}-${label}.png`),
+          fullPage: true,
+        });
         console.log(`${name}-${label}.png`);
       }
       await ctx.close();

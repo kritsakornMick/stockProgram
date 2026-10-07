@@ -23,16 +23,25 @@ describe("quantity rules", () => {
     idempotencyKey: ID2,
   };
 
-  it.each([0, -1, 1.5, 1_000_001, Number.NaN])("rejects the quantity %s", (qty) => {
-    expect(receiveSchema.safeParse({ ...base, qty }).success).toBe(false);
-  });
+  it.each([0, -1, 1.5, 1_000_001, Number.NaN])(
+    "rejects the quantity %s",
+    (qty) => {
+      expect(receiveSchema.safeParse({ ...base, qty }).success).toBe(false);
+    },
+  );
 
   it.each([1, 72, 1_000_000])("accepts the quantity %s", (qty) => {
     expect(receiveSchema.safeParse({ ...base, qty }).success).toBe(true);
   });
 
   it("normalises the unit and empty optional values", () => {
-    const parsed = receiveSchema.parse({ ...base, qty: 3, uom: "cs", lotNo: "  ", note: "" });
+    const parsed = receiveSchema.parse({
+      ...base,
+      qty: 3,
+      uom: "cs",
+      lotNo: "  ",
+      note: "",
+    });
     expect(parsed.uom).toBe("CS");
     expect(parsed.lotNo).toBeNull();
     expect(parsed.note).toBeNull();
@@ -40,24 +49,42 @@ describe("quantity rules", () => {
   });
 
   it("rejects a malformed unit or id", () => {
-    expect(receiveSchema.safeParse({ ...base, qty: 1, uom: "C S" }).success).toBe(false);
-    expect(receiveSchema.safeParse({ ...base, qty: 1, productId: "x" }).success).toBe(false);
+    expect(
+      receiveSchema.safeParse({ ...base, qty: 1, uom: "C S" }).success,
+    ).toBe(false);
+    expect(
+      receiveSchema.safeParse({ ...base, qty: 1, productId: "x" }).success,
+    ).toBe(false);
   });
 
   it("limits serial lists to 1000", () => {
     const serials = Array.from({ length: 1001 }, (_, i) => `S${i}`);
-    expect(receiveSchema.safeParse({ ...base, qty: 1, serials }).success).toBe(false);
+    expect(receiveSchema.safeParse({ ...base, qty: 1, serials }).success).toBe(
+      false,
+    );
   });
 });
 
 describe("other action inputs", () => {
   it("adjusts by a non-zero integer with a known reason", () => {
-    const ok = { productId: ID, locationId: ID, qtyChange: -3, reasonCode: "lost", idempotencyKey: ID2 };
+    const ok = {
+      productId: ID,
+      locationId: ID,
+      qtyChange: -3,
+      reasonCode: "lost",
+      idempotencyKey: ID2,
+    };
     expect(adjustSchema.safeParse(ok).success).toBe(true);
     expect(adjustSchema.safeParse({ ...ok, qtyChange: 0 }).success).toBe(false);
-    expect(adjustSchema.safeParse({ ...ok, qtyChange: 2.5 }).success).toBe(false);
-    expect(adjustSchema.safeParse({ ...ok, qtyChange: 1_000_001 }).success).toBe(false);
-    expect(adjustSchema.safeParse({ ...ok, reasonCode: "because" }).success).toBe(false);
+    expect(adjustSchema.safeParse({ ...ok, qtyChange: 2.5 }).success).toBe(
+      false,
+    );
+    expect(
+      adjustSchema.safeParse({ ...ok, qtyChange: 1_000_001 }).success,
+    ).toBe(false);
+    expect(
+      adjustSchema.safeParse({ ...ok, reasonCode: "because" }).success,
+    ).toBe(false);
   });
 
   it("takes allocations with a nullable lot", () => {
@@ -69,16 +96,31 @@ describe("other action inputs", () => {
       idempotencyKey: ID2,
     };
     expect(issueSchema.safeParse(ok).success).toBe(true);
-    expect(issueSchema.safeParse({ ...ok, allocations: [] }).success).toBe(false);
+    expect(issueSchema.safeParse({ ...ok, allocations: [] }).success).toBe(
+      false,
+    );
     expect(
-      issueSchema.safeParse({ ...ok, allocations: [{ locationId: "x", lotId: null, qty: 5 }] }).success,
+      issueSchema.safeParse({
+        ...ok,
+        allocations: [{ locationId: "x", lotId: null, qty: 5 }],
+      }).success,
     ).toBe(false);
   });
 
   it("limits an expected list to 2000 lines and checks each line", () => {
-    expect(expectedLineSchema.safeParse({ sku: "A", qty: 2, uom: "cs" }).success).toBe(true);
-    expect(expectedLineSchema.safeParse({ sku: "", qty: 2 }).success).toBe(false);
-    expect(expectedLineSchema.safeParse({ sku: "A", qty: 2, expiryDate: "2027-02-30" }).success).toBe(false);
+    expect(
+      expectedLineSchema.safeParse({ sku: "A", qty: 2, uom: "cs" }).success,
+    ).toBe(true);
+    expect(expectedLineSchema.safeParse({ sku: "", qty: 2 }).success).toBe(
+      false,
+    );
+    expect(
+      expectedLineSchema.safeParse({
+        sku: "A",
+        qty: 2,
+        expiryDate: "2027-02-30",
+      }).success,
+    ).toBe(false);
   });
 
   it("turns empty form fields of a new receipt into null and refuses bad dates", () => {
@@ -91,9 +133,19 @@ describe("other action inputs", () => {
       note: "",
       idempotencyKey: ID2,
     });
-    expect(parsed).toMatchObject({ supplierInvoiceNo: "INV-1", activityRef: null, receivedDate: null, note: null });
+    expect(parsed).toMatchObject({
+      supplierInvoiceNo: "INV-1",
+      activityRef: null,
+      receivedDate: null,
+      note: null,
+    });
     expect(
-      createReceiptSchema.safeParse({ customerId: ID, warehouseId: ID2, receivedDate: "31/10/2026", idempotencyKey: ID2 }).success,
+      createReceiptSchema.safeParse({
+        customerId: ID,
+        warehouseId: ID2,
+        receivedDate: "31/10/2026",
+        idempotencyKey: ID2,
+      }).success,
     ).toBe(false);
   });
 });
@@ -120,17 +172,40 @@ describe("export and report parameters", () => {
   });
 
   it("checks the stock amount, movements and stock card requests", () => {
-    expect(clientStockParamsSchema.safeParse({ customerId: ID }).success).toBe(true);
-    expect(clientStockParamsSchema.safeParse({ customerId: ID, asOf: "2026-02-30" }).success).toBe(false);
+    expect(clientStockParamsSchema.safeParse({ customerId: ID }).success).toBe(
+      true,
+    );
     expect(
-      movementsParamsSchema.safeParse({ from: "2026-10-01", to: "2026-10-07", types: ["receive", "issue"] }).success,
-    ).toBe(true);
-    expect(
-      movementsParamsSchema.safeParse({ from: "2026-10-01", to: "2026-10-07", types: ["steal"] }).success,
+      clientStockParamsSchema.safeParse({ customerId: ID, asOf: "2026-02-30" })
+        .success,
     ).toBe(false);
     expect(
-      stockCardParamsSchema.safeParse({ productId: ID, from: "2026-10-01", to: "2026-10-07" }).success,
+      movementsParamsSchema.safeParse({
+        from: "2026-10-01",
+        to: "2026-10-07",
+        types: ["receive", "issue"],
+      }).success,
     ).toBe(true);
-    expect(stockCardParamsSchema.safeParse({ productId: "nope", from: "2026-10-01", to: "2026-10-07" }).success).toBe(false);
+    expect(
+      movementsParamsSchema.safeParse({
+        from: "2026-10-01",
+        to: "2026-10-07",
+        types: ["steal"],
+      }).success,
+    ).toBe(false);
+    expect(
+      stockCardParamsSchema.safeParse({
+        productId: ID,
+        from: "2026-10-01",
+        to: "2026-10-07",
+      }).success,
+    ).toBe(true);
+    expect(
+      stockCardParamsSchema.safeParse({
+        productId: "nope",
+        from: "2026-10-01",
+        to: "2026-10-07",
+      }).success,
+    ).toBe(false);
   });
 });

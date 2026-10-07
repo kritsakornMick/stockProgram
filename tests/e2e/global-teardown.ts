@@ -13,14 +13,18 @@ export default async function globalTeardown() {
     await db.query("begin");
     await db.query("set local session_replication_role = replica");
 
-    const customers = "(select id from public.customers where code like 'E2E-%')";
+    const customers =
+      "(select id from public.customers where code like 'E2E-%')";
     const products = `(select id from public.products where sku like 'E2E-%' or customer_id in ${customers})`;
-    const warehouses = "(select id from public.warehouses where code like 'E2E-%')";
+    const warehouses =
+      "(select id from public.warehouses where code like 'E2E-%')";
 
     await db.query(
       `delete from public.serial_events where serial_id in (select id from public.serials where product_id in ${products})`,
     );
-    await db.query(`delete from public.serials where product_id in ${products}`);
+    await db.query(
+      `delete from public.serials where product_id in ${products}`,
+    );
     await db.query(
       `delete from public.stock_movements where product_id in ${products} or location_id in (select id from public.locations where warehouse_id in ${warehouses})`,
     );
@@ -36,7 +40,9 @@ export default async function globalTeardown() {
     await db.query(
       `delete from public.outbound_issues where customer_id in ${customers} or warehouse_id in ${warehouses}`,
     );
-    await db.query(`delete from public.product_uoms where product_id in ${products}`);
+    await db.query(
+      `delete from public.product_uoms where product_id in ${products}`,
+    );
     await db.query(`delete from public.lots where product_id in ${products}`);
     await db.query(`delete from public.products where id in ${products}`);
     await db.query(

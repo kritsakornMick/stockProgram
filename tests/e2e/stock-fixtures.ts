@@ -83,7 +83,11 @@ export async function createStockFixture(tag: string): Promise<StockFixture> {
       customerA: { id: customerA.id, code: `E2E-A-${short}` },
       customerB: { id: customerB.id, code: `E2E-B-${short}` },
       warehouse: { id: warehouse.id, code: `E2E-WH-${short}` },
-      receiving: { id: receiving.id, qr: receiving.qr_code, code: receiving.code },
+      receiving: {
+        id: receiving.id,
+        qr: receiving.qr_code,
+        code: receiving.code,
+      },
       s1: { id: s1.id, qr: s1.qr_code, code: "S1" },
       s2: { id: s2.id, qr: s2.qr_code, code: "S2" },
       p1: { id: p1.id, sku: sku1, qr: p1.qr_code, name: "อาหารแมวทดสอบ (E2E)" },

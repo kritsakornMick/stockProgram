@@ -11,9 +11,12 @@ import { createStockFixture, type StockFixture } from "./stock-fixtures";
 test.describe.configure({ mode: "serial" });
 test.use({ storageState: storageStatePath("STAFF") });
 
-const today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+const today = () =>
+  new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
 const yesterday = () =>
-  new Date(Date.now() + 7 * 3_600_000 - 24 * 3_600_000).toISOString().slice(0, 10);
+  new Date(Date.now() + 7 * 3_600_000 - 24 * 3_600_000)
+    .toISOString()
+    .slice(0, 10);
 
 let fx: StockFixture;
 let tag = "";
@@ -23,7 +26,8 @@ let receiptId = "";
 let issueId = "";
 
 test.beforeAll(async ({}, testInfo) => {
-  tag = `${testInfo.project.name === "mobile" ? "M" : "D"}${Date.now().toString(36).slice(-6)}`.toUpperCase();
+  tag =
+    `${testInfo.project.name === "mobile" ? "M" : "D"}${Date.now().toString(36).slice(-6)}`.toUpperCase();
   invoice = `INV-E2E-${tag}`;
   deliveryDoc = `DO-E2E-${tag}`;
   fx = await createStockFixture(tag);
@@ -39,7 +43,9 @@ test("receiving against an invoice: expected list, scan, reconciliation, close a
   page,
 }) => {
   await page.goto("/receiving/new");
-  await page.getByRole("combobox", { name: "เจ้าของสินค้า" }).selectOption(fx.customerA.id);
+  await page
+    .getByRole("combobox", { name: "เจ้าของสินค้า" })
+    .selectOption(fx.customerA.id);
   await page.getByLabel("คลังที่รับเข้า").selectOption(fx.warehouse.id);
   await page.getByLabel("เลขที่ Invoice เจ้าของสินค้า").fill(invoice);
   await page.getByLabel("กิจกรรม/แคมเปญ").fill("Pet Expo E2E");
@@ -57,7 +63,9 @@ test("receiving against an invoice: expected list, scan, reconciliation, close a
   await page.getByLabel("เลขล็อต แถว 2").fill("LOT-A");
   await page.getByLabel("BBD แถว 2").fill("2027-12-31");
   await page.getByRole("button", { name: "บันทึกรายการตาม Invoice" }).click();
-  await expect(page.getByText("บันทึกรายการตาม Invoice 2 รายการ")).toBeVisible();
+  await expect(
+    page.getByText("บันทึกรายการตาม Invoice 2 รายการ"),
+  ).toBeVisible();
 
   // Receive 2 CS of the first product: +48 EA, reconciled.
   await scan(page, fx.p1.qr);
@@ -97,7 +105,9 @@ test("receiving against an invoice: expected list, scan, reconciliation, close a
 
   // A product of another merchant is refused with a red error and the flow does not advance.
   await scan(page, fx.pb.qr);
-  await expect(page.getByTestId("result-band")).toContainText("ไม่ใช่ของใบรับนี้");
+  await expect(page.getByTestId("result-band")).toContainText(
+    "ไม่ใช่ของใบรับนี้",
+  );
   await expect(page.getByTestId("receive-form")).toHaveCount(0);
 
   // Closing asks for a note because the receipt differs from the invoice.
@@ -105,7 +115,9 @@ test("receiving against an invoice: expected list, scan, reconciliation, close a
   const panel = page.getByTestId("close-panel");
   await expect(panel.getByTestId("close-differences")).toContainText(fx.p2.sku);
   await expect(panel.getByTestId("close-confirm")).toBeDisabled();
-  await panel.getByLabel("หมายเหตุอธิบายความต่าง").fill("ขาด 40 ชิ้น ผู้ผลิตส่งตามมา");
+  await panel
+    .getByLabel("หมายเหตุอธิบายความต่าง")
+    .fill("ขาด 40 ชิ้น ผู้ผลิตส่งตามมา");
   await panel.getByTestId("close-confirm").click();
   await expect(page.getByText("ปิดแล้ว").first()).toBeVisible();
 
@@ -121,7 +133,9 @@ test("a serial product is received with generated serials, labels print and the 
   page,
 }) => {
   await page.goto("/receiving/new");
-  await page.getByRole("combobox", { name: "เจ้าของสินค้า" }).selectOption(fx.customerA.id);
+  await page
+    .getByRole("combobox", { name: "เจ้าของสินค้า" })
+    .selectOption(fx.customerA.id);
   await page.getByLabel("คลังที่รับเข้า").selectOption(fx.warehouse.id);
   await page.getByRole("button", { name: "สร้างใบรับสินค้า" }).click();
   await expect(page).toHaveURL(/\/receiving\/[0-9a-f-]{36}$/);
@@ -138,9 +152,12 @@ test("a serial product is received with generated serials, labels print and the 
   const printLink = page.getByTestId("print-serials");
   await expect(printLink).toContainText("พิมพ์ฉลาก Serial 3 ดวง");
   const href = (await printLink.getAttribute("href")) ?? "";
-  const numbers = decodeURIComponent(href.split("numbers=")[1] ?? "").split(",");
+  const numbers = decodeURIComponent(href.split("numbers=")[1] ?? "").split(
+    ",",
+  );
   expect(numbers).toHaveLength(3);
-  for (const number of numbers) expect(number).toMatch(/^S-[0-9A-HJKMNP-TV-Z]{8}$/);
+  for (const number of numbers)
+    expect(number).toMatch(/^S-[0-9A-HJKMNP-TV-Z]{8}$/);
 
   await printLink.click();
   await expect(page.getByTestId("label")).toHaveCount(3);
@@ -156,7 +173,9 @@ test("goods issue follows FEFO, closes with a delivery document, and the client 
   page,
 }) => {
   await page.goto("/issues/new");
-  await page.getByRole("combobox", { name: "เจ้าของสินค้า" }).selectOption(fx.customerA.id);
+  await page
+    .getByRole("combobox", { name: "เจ้าของสินค้า" })
+    .selectOption(fx.customerA.id);
   await page.getByLabel("คลังที่เบิก").selectOption(fx.warehouse.id);
   await page.getByLabel("กิจกรรม/แคมเปญ").fill("Pet Expo E2E");
   await page.getByLabel("ปลายทาง").fill("Booth E2E");
@@ -200,13 +219,17 @@ test("goods issue follows FEFO, closes with a delivery document, and the client 
   );
   const table = page.getByTestId("client-movements");
   await expect(table.locator("tbody tr")).toHaveCount(6);
-  const receiveRow = table.locator("tbody tr", { hasText: fx.p1.sku }).filter({ hasText: "รับเข้า" });
+  const receiveRow = table
+    .locator("tbody tr", { hasText: fx.p1.sku })
+    .filter({ hasText: "รับเข้า" });
   await expect(receiveRow).toHaveCount(1);
   await expect(receiveRow).toContainText("+48");
   await expect(receiveRow).toContainText("Pet Expo E2E");
   await expect(receiveRow).toContainText(invoice);
   await expect(receiveRow).toContainText(fx.p1.name);
-  const issueRow = table.locator("tbody tr", { hasText: fx.p1.sku }).filter({ hasText: "ส่งออก" });
+  const issueRow = table
+    .locator("tbody tr", { hasText: fx.p1.sku })
+    .filter({ hasText: "ส่งออก" });
   await expect(issueRow).toHaveCount(1);
   await expect(issueRow).toContainText("−24");
   await expect(issueRow).toContainText(deliveryDoc);
@@ -214,7 +237,9 @@ test("goods issue follows FEFO, closes with a delivery document, and the client 
   await expect(issueRow).toContainText(/GI-\d{8}-\d{4,}/);
 
   // The stock amount tab.
-  await page.goto(`/reports/client?tab=stock&customer=${fx.customerA.id}&asOf=${today()}`);
+  await page.goto(
+    `/reports/client?tab=stock&customer=${fx.customerA.id}&asOf=${today()}`,
+  );
   await expect(page.getByTestId("client-stock")).toContainText(fx.p1.sku);
   await expect(page.getByTestId("client-stock")).toContainText("LOT-B");
 });
@@ -231,11 +256,17 @@ test("the Excel export of the client report opens with exceljs and has the clien
   );
 
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load((await response.body()) as unknown as ExcelJS.Buffer);
+  await workbook.xlsx.load(
+    (await response.body()) as unknown as ExcelJS.Buffer,
+  );
   const sheet = workbook.worksheets[0];
   if (!sheet) throw new Error("no sheet");
   const headers: string[] = [];
-  sheet.getRow(5).eachCell((cell) => headers.push(String(cell.value).split("\n")[0] as string));
+  sheet
+    .getRow(5)
+    .eachCell((cell) =>
+      headers.push(String(cell.value).split("\n")[0] as string),
+    );
   expect(headers.slice(0, 9)).toEqual([
     "Material Code",
     "Material Description",
@@ -250,7 +281,11 @@ test("the Excel export of the client report opens with exceljs and has the clien
   expect(sheet.rowCount).toBe(5 + 6);
   const issueRow = sheet
     .getRows(6, 6)
-    ?.find((row) => row.getCell(9).value === deliveryDoc && row.getCell(1).value === fx.p1.sku);
+    ?.find(
+      (row) =>
+        row.getCell(9).value === deliveryDoc &&
+        row.getCell(1).value === fx.p1.sku,
+    );
   expect(issueRow?.getCell(4).value).toBe(-24);
   expect(typeof issueRow?.getCell(4).value).toBe("number");
 });
@@ -280,17 +315,23 @@ test("move, adjust, stock list and stock card agree", async ({ page }) => {
   await expect(page.getByTestId("result-band")).toContainText("ปรับยอด −1");
 
   // 22 at RECEIVING + 1 at S1 = 23.
-  await page.goto(`/stock?customer=${fx.customerA.id}&q=${encodeURIComponent(fx.p1.sku)}`);
+  await page.goto(
+    `/stock?customer=${fx.customerA.id}&q=${encodeURIComponent(fx.p1.sku)}`,
+  );
   await expect(page.getByTestId("stock-totals")).toContainText("23");
 
   await page.goto(`/products/${fx.p1.id}?tab=stock`);
   await expect(page.getByTestId("product-stock-total")).toHaveText("23");
 
   // The stock card runs from opening to closing.
-  await page.goto(`/products/${fx.p1.id}?tab=card&from=${yesterday()}&to=${today()}`);
+  await page.goto(
+    `/products/${fx.p1.id}?tab=card&from=${yesterday()}&to=${today()}`,
+  );
   await expect(page.getByTestId("card-opening")).toHaveText("0");
   await expect(page.getByTestId("card-closing")).toHaveText("23");
-  await expect(page.getByTestId("stock-card").locator('[data-row="movement"]')).toHaveCount(5);
+  await expect(
+    page.getByTestId("stock-card").locator('[data-row="movement"]'),
+  ).toHaveCount(5);
 });
 
 async function importFile(rows: (string | number)[][]): Promise<Buffer> {
@@ -311,9 +352,12 @@ async function importFile(rows: (string | number)[][]): Promise<Buffer> {
 test("stock import shows the bad row number, then commits after the file is fixed", async ({
   page,
 }) => {
-  const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const mime =
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   await page.goto("/stock/import");
-  await page.getByRole("combobox", { name: "เจ้าของสินค้า" }).selectOption(fx.customerA.id);
+  await page
+    .getByRole("combobox", { name: "เจ้าของสินค้า" })
+    .selectOption(fx.customerA.id);
   await page.locator("#si-warehouse").selectOption(fx.warehouse.id);
   await page.getByLabel("เลขที่ Invoice เจ้าของสินค้า").fill(`IMP-${tag}`);
 
@@ -322,7 +366,9 @@ test("stock import shows the bad row number, then commits after the file is fixe
     [fx.p2.sku, 3, "", "IMP-1", "2027-05-31", "S2"],
     ["NO-SUCH-SKU", 1, "", "", "", ""],
   ]);
-  await page.locator("#si-file").setInputFiles({ name: "stock.xlsx", mimeType: mime, buffer: bad });
+  await page
+    .locator("#si-file")
+    .setInputFiles({ name: "stock.xlsx", mimeType: mime, buffer: bad });
   await page.getByRole("button", { name: "ตรวจไฟล์" }).click();
   const preview = page.getByTestId("import-preview");
   await expect(preview).toBeVisible();
@@ -337,11 +383,15 @@ test("stock import shows the bad row number, then commits after the file is fixe
     [fx.p2.sku, 3, "", "IMP-1", "2027-05-31", "S2"],
     [fx.p1.sku, 2, "CS", "", "", "S1"],
   ]);
-  await page.locator("#si-file").setInputFiles({ name: "stock.xlsx", mimeType: mime, buffer: fixed });
+  await page
+    .locator("#si-file")
+    .setInputFiles({ name: "stock.xlsx", mimeType: mime, buffer: fixed });
   await page.getByRole("button", { name: "ตรวจไฟล์" }).click();
   await expect(preview.locator('[data-row-status="error"]')).toHaveCount(0);
   await page.getByTestId("import-commit").click();
-  await expect(page.getByTestId("import-result")).toContainText("นำเข้าสำเร็จ 3 แถว");
+  await expect(page.getByTestId("import-result")).toContainText(
+    "นำเข้าสำเร็จ 3 แถว",
+  );
   await expect(page.getByTestId("import-result")).toContainText("56 ชิ้น");
 });
 
@@ -349,13 +399,22 @@ test.describe("customer access", () => {
   test.use({ storageState: storageStatePath("CUSTOMER_A") });
 
   test("a merchant cannot open the staff stock screens", async ({ page }) => {
-    for (const path of ["/receiving", "/issues", "/stock", "/scan/move", "/stock/adjust", "/reports/client"]) {
+    for (const path of [
+      "/receiving",
+      "/issues",
+      "/stock",
+      "/scan/move",
+      "/stock/adjust",
+      "/reports/client",
+    ]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/portal$/);
     }
     const exportResponse = await page.request.get("/api/stock/export");
     expect(exportResponse.status()).toBe(403);
-    const templateResponse = await page.request.get("/api/stock/template?kind=import");
+    const templateResponse = await page.request.get(
+      "/api/stock/template?kind=import",
+    );
     expect(templateResponse.status()).toBe(403);
   });
 });
