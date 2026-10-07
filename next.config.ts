@@ -24,8 +24,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Cache Components needs this set explicitly: leaving it unset logs a warning
+  // (node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md).
   partialPrefetching: true,
   poweredByHeader: false,
+  // Without this rule the build fails to resolve the Tailwind v4 CSS imports in globals.css
+  // ("Can't resolve tw-animate-css"). Verified by removing it in Phase 1 Task 0.
   turbopack: {
     rules: {
       "*.css": {
