@@ -7,23 +7,6 @@ as $$
   select public.import_products(p_customer, p_rows, p_update, p_key);
 $$;
 
--- Returns the detail of the error raised by running p_sql (null if it raised none).
-create function tests.error_detail(p_sql text)
-returns text
-language plpgsql
-as $$
-declare
-  v_detail text;
-begin
-  begin
-    execute p_sql;
-  exception when others then
-    get stacked diagnostics v_detail = pg_exception_detail;
-    return coalesce(v_detail, '');
-  end;
-  return null;
-end;
-$$;
 
 -- Success, defaults, pack sizes -------------------------------------------------------------------
 do $$

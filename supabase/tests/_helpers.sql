@@ -205,3 +205,164 @@ begin
   return v_id;
 end;
 $$;
+
+-- Stock fixtures (Phase 2) ----------------------------------------------------------------------
+-- Creates an active storage location in a warehouse. Call as the superuser.
+create function tests.make_location(p_warehouse_id uuid, p_code text default null, p_kind text default 'storage')
+returns uuid
+language plpgsql
+as $$
+declare
+  v_id uuid;
+begin
+  insert into public.locations (warehouse_id, code, kind)
+  values (p_warehouse_id, coalesce(p_code, 'L' || upper(substr(md5(random()::text), 1, 8))), p_kind::public.location_kind)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- The automatically created RECEIVING or DAMAGED location of a warehouse.
+create function tests.special_location(p_warehouse_id uuid, p_kind text)
+returns uuid
+language sql
+as $$
+  select id from public.locations where warehouse_id = p_warehouse_id and kind = p_kind::public.location_kind and is_active;
+$$;
+
+-- Sets the tracking flags of a product (pass null to keep a flag as it is).
+create function tests.set_tracking(p_product_id uuid, p_lots boolean, p_expiry boolean, p_serial boolean default null)
+returns void
+language plpgsql
+as $$
+begin
+  update public.products
+     set track_lots = coalesce(p_lots, track_lots),
+         track_expiry = coalesce(p_expiry, track_expiry),
+         track_serial = coalesce(p_serial, track_serial)
+   where id = p_product_id;
+end;
+$$;
+
+create function tests.add_pack(p_product_id uuid, p_uom text, p_qty integer)
+returns void
+language sql
+as $$
+  insert into public.product_uoms (product_id, uom, label, qty_per_unit) values (p_product_id, p_uom, p_uom, p_qty);
+$$;
+
+-- Puts stock directly into the ledger as the superuser, bypassing the RPCs. Only for building a
+-- state that a test then reads (reports); p_at sets the movement time.
+create function tests.seed_movement(
+  p_product_id uuid, p_location_id uuid, p_lot_id uuid, p_qty integer,
+  p_type text default 'receive', p_at timestamptz default now(), p_reference_type text default null,
+  p_reference_id uuid default null, p_actor uuid default null
+)
+returns bigint
+language plpgsql
+as $$
+declare
+  v_balance integer;
+  v_id bigint;
+begin
+  insert into public.stock_levels (product_id, location_id, lot_id, on_hand)
+  values (p_product_id, p_location_id, p_lot_id, p_qty)
+  on conflict on constraint stock_levels_key do update set on_hand = public.stock_levels.on_hand + p_qty
+  returning on_hand into v_balance;
+  insert into public.stock_movements (
+    product_id, location_id, lot_id, movement_type, qty_change, balance_after, reference_type, reference_id, actor_id, created_at
+  ) values (
+    p_product_id, p_location_id, p_lot_id, p_type::public.movement_type, p_qty, v_balance,
+    p_reference_type, p_reference_id, coalesce(p_actor, gen_random_uuid()), p_at
+  ) returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- Ledger rules: the movements of every (product, location, lot) sum to on_hand, and every
+-- balance_after equals the running sum. Call at the end of every stock test.
+create function tests.assert_ledger_consistent()
+returns void
+language plpgsql
+as $$
+declare
+  v_bad text;
+begin
+  select string_agg(format('%s/%s/%s ledger=%s on_hand=%s', k.product_id, k.location_id, k.lot_id, k.s, k.on_hand), '; ')
+    into v_bad
+    from (
+      select coalesce(m.product_id, sl.product_id) as product_id,
+             coalesce(m.location_id, sl.location_id) as location_id,
+             coalesce(m.lot_id, sl.lot_id) as lot_id,
+             coalesce(m.s, 0) as s, coalesce(sl.on_hand, 0) as on_hand
+        from (select product_id, location_id, lot_id, sum(qty_change) as s
+                from public.stock_movements group by 1, 2, 3) m
+        full join public.stock_levels sl
+          on sl.product_id = m.product_id and sl.location_id = m.location_id
+         and sl.lot_id is not distinct from m.lot_id
+    ) k
+   where k.s <> k.on_hand;
+  if v_bad is not null then
+    raise exception 'LEDGER INCONSISTENT: %', v_bad;
+  end if;
+
+  select string_agg(format('movement %s balance_after=%s running=%s', x.id, x.balance_after, x.running), '; ')
+    into v_bad
+    from (
+      select id, balance_after,
+             sum(qty_change) over (partition by product_id, location_id, lot_id order by id) as running
+        from public.stock_movements
+    ) x
+   where x.balance_after <> x.running;
+  if v_bad is not null then
+    raise exception 'BALANCE_AFTER INCONSISTENT: %', v_bad;
+  end if;
+end;
+$$;
+
+-- Serial rule: for every serial product, in_stock serials per (product, location, lot) equal on_hand.
+create function tests.assert_serials_consistent()
+returns void
+language plpgsql
+as $$
+declare
+  v_bad text;
+begin
+  select string_agg(format('%s/%s/%s serials=%s on_hand=%s', k.product_id, k.location_id, k.lot_id, k.n, k.on_hand), '; ')
+    into v_bad
+    from (
+      select coalesce(s.product_id, l.product_id) as product_id,
+             coalesce(s.location_id, l.location_id) as location_id,
+             coalesce(s.lot_id, l.lot_id) as lot_id,
+             coalesce(s.n, 0) as n, coalesce(l.on_hand, 0) as on_hand
+        from (select product_id, location_id, lot_id, count(*) as n
+                from public.serials where status = 'in_stock' group by 1, 2, 3) s
+        full join (select sl.* from public.stock_levels sl
+                     join public.products p on p.id = sl.product_id where p.track_serial) l
+          on l.product_id = s.product_id and l.location_id = s.location_id
+         and l.lot_id is not distinct from s.lot_id
+    ) k
+   where k.n <> k.on_hand;
+  if v_bad is not null then
+    raise exception 'SERIALS INCONSISTENT: %', v_bad;
+  end if;
+end;
+$$;
+
+-- Returns the detail of the error raised by running p_sql (null if it raised none).
+create function tests.error_detail(p_sql text)
+returns text
+language plpgsql
+as $$
+declare
+  v_detail text;
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    get stacked diagnostics v_detail = pg_exception_detail;
+    return coalesce(v_detail, '');
+  end;
+  return null;
+end;
+$$;
