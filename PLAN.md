@@ -226,9 +226,10 @@
 > prompt ละเอียดของแต่ละเฟสอยู่ใน `prompts/` (วิธีใช้อยู่ใน `prompts/README.md`) และมาตรฐานงานอยู่ใน `docs/STANDARDS.md`
 
 ### เฟส 0 – วางฐานโปรเจกต์และความปลอดภัย
-- [ ] สร้างโปรเจกต์ Next.js + Git + GitHub repo แบบ private
-- [ ] สร้างโปรเจกต์ Supabase สำหรับ dev (region สิงคโปร์)
-- [ ] ทำ `.env.local` + `.gitignore` + `.env.example`
+- [x] สร้างโปรเจกต์ Next.js + Git (ในเครื่อง)
+- [ ] สร้าง GitHub repo แบบ private และ push (ต้องให้เจ้าของโปรเจกต์อนุมัติก่อน)
+- [x] สร้างโปรเจกต์ Supabase สำหรับ dev (region สิงคโปร์)
+- [x] ทำ `.env.local` + `.gitignore` + `.env.example`
 - **เสร็จเมื่อ:** รันเว็บบน localhost ได้ ต่อ Supabase ได้ และไม่มีคีย์ลับหลุดเข้า Git
 
 ### เฟส 1 – Login, คลัง, สินค้า, QR label
