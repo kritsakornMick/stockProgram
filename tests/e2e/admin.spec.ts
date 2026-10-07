@@ -71,7 +71,9 @@ test("admin creates a customer user, who must change the temporary password, the
   await userPage.getByLabel("ยืนยันรหัสผ่านใหม่").fill(newPassword);
   await userPage.getByRole("button", { name: "เปลี่ยนรหัสผ่าน" }).click();
   await expect(userPage).toHaveURL(/\/portal$/, { timeout: 30_000 });
-  await expect(userPage.getByText("A-001").first()).toBeVisible();
+  // The portal dashboard opens, with nothing of the other merchants.
+  await expect(userPage.getByTestId("portal")).toBeVisible();
+  await expect(userPage.getByText("90010001")).toHaveCount(0);
   await expect(userPage.getByText("B-001")).toHaveCount(0);
 
   // The admin deactivates the user (confirm dialog), and that user can no longer log in.

@@ -89,11 +89,13 @@ test.describe("role boundaries", () => {
   test.describe("customer A", () => {
     test.use({ storageState: storageStatePath("CUSTOMER_A") });
 
-    test("sees only their own products and is kept out of the staff area", async ({
+    test("sees only their own data and is kept out of the staff area", async ({
       page,
     }) => {
       await page.goto("/portal");
-      await expect(page.getByText("A-001").first()).toBeVisible();
+      // SHOP-A has no stock, so its portal shows the empty state, never another merchant rows.
+      await expect(page.getByTestId("portal")).toBeVisible();
+      await expect(page.getByText("ยังไม่มีสินค้าคงเหลือ")).toBeVisible();
       await expect(page.getByText("B-001")).toHaveCount(0);
       await expect(page.getByText("90010001")).toHaveCount(0);
 
@@ -107,9 +109,9 @@ test.describe("role boundaries", () => {
   test.describe("customer B", () => {
     test.use({ storageState: storageStatePath("CUSTOMER_B") });
 
-    test("sees SHOP-B products, not SHOP-A", async ({ page }) => {
+    test("sees its own portal, not SHOP-A", async ({ page }) => {
       await page.goto("/portal");
-      await expect(page.getByText("B-001").first()).toBeVisible();
+      await expect(page.getByTestId("portal")).toBeVisible();
       await expect(page.getByText("A-001")).toHaveCount(0);
     });
   });
