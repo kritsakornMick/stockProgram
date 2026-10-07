@@ -44,3 +44,128 @@ export async function loadReconciliation(
     status: row.status as ReconciliationRow["status"],
   }));
 }
+
+export type ReceiptDetail = {
+  id: string;
+  receiptNo: string;
+  status: "open" | "closed";
+  customerId: string;
+  customerCode: string;
+  customerName: string;
+  warehouseId: string;
+  warehouseCode: string;
+  supplierInvoiceNo: string | null;
+  activityRef: string | null;
+  receivedDate: string;
+  note: string | null;
+  discrepancyNote: string | null;
+  createdAt: string;
+  closedAt: string | null;
+};
+
+export type ReceiptLine = {
+  id: number;
+  createdAt: string;
+  sku: string;
+  productName: string;
+  unit: string;
+  lotNo: string | null;
+  expiryDate: string | null;
+  qtyEa: number;
+  enteredUom: string | null;
+  enteredQty: number | null;
+  balanceAfter: number;
+  locationCode: string;
+  kind: "receive" | "import";
+};
+
+export type ExpectedLineRow = {
+  productId: string;
+  sku: string;
+  productName: string;
+  lotNo: string | null;
+  expiryDate: string | null;
+  expectedQty: number;
+};
+
+export async function loadReceipt(id: string): Promise<{
+  receipt: ReceiptDetail;
+  expected: ExpectedLineRow[];
+  lines: ReceiptLine[];
+} | null> {
+  const supabase = await createGuardedClient(["admin", "staff"]);
+  const [receipt, expected, lines] = await Promise.all([
+    supabase
+      .from("inbound_receipts")
+      .select(
+        "id, receipt_no, status, customer_id, warehouse_id, supplier_invoice_no, activity_ref, received_date, note, discrepancy_note, created_at, closed_at, customers(code, name), warehouses(code)",
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("inbound_receipt_expected")
+      .select(
+        "product_id, lot_no, expiry_date, expected_qty, products(sku, name)",
+      )
+      .eq("receipt_id", id)
+      .order("product_id")
+      .limit(2000),
+    supabase
+      .from("stock_movements")
+      .select(
+        "id, created_at, qty_change, entered_uom, entered_qty, balance_after, movement_type, products(sku, name, unit), locations(code), lots(lot_no, expiry_date)",
+      )
+      .eq("reference_id", id)
+      .in("reference_type", ["inbound_receipt", "stock_import"])
+      .order("id", { ascending: false })
+      .limit(1000),
+  ]);
+  if (receipt.error) logger.error("receiving.detail_failed", receipt.error);
+  if (expected.error) logger.error("receiving.expected_failed", expected.error);
+  if (lines.error) logger.error("receiving.lines_failed", lines.error);
+  const row = receipt.data;
+  if (!row) return null;
+
+  return {
+    receipt: {
+      id: row.id,
+      receiptNo: row.receipt_no,
+      status: row.status as "open" | "closed",
+      customerId: row.customer_id,
+      customerCode: row.customers?.code ?? "",
+      customerName: row.customers?.name ?? "",
+      warehouseId: row.warehouse_id,
+      warehouseCode: row.warehouses?.code ?? "",
+      supplierInvoiceNo: row.supplier_invoice_no,
+      activityRef: row.activity_ref,
+      receivedDate: row.received_date,
+      note: row.note,
+      discrepancyNote: row.discrepancy_note,
+      createdAt: row.created_at,
+      closedAt: row.closed_at,
+    },
+    expected: (expected.data ?? []).map((line) => ({
+      productId: line.product_id,
+      sku: line.products?.sku ?? "",
+      productName: line.products?.name ?? "",
+      lotNo: line.lot_no,
+      expiryDate: line.expiry_date,
+      expectedQty: line.expected_qty,
+    })),
+    lines: (lines.data ?? []).map((line) => ({
+      id: line.id,
+      createdAt: line.created_at,
+      sku: line.products?.sku ?? "",
+      productName: line.products?.name ?? "",
+      unit: line.products?.unit ?? "EA",
+      lotNo: line.lots?.lot_no ?? null,
+      expiryDate: line.lots?.expiry_date ?? null,
+      qtyEa: line.qty_change,
+      enteredUom: line.entered_uom,
+      enteredQty: line.entered_qty,
+      balanceAfter: line.balance_after,
+      locationCode: line.locations?.code ?? "",
+      kind: line.movement_type === "import" ? "import" : "receive",
+    })),
+  };
+}
