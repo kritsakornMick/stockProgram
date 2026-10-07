@@ -224,6 +224,10 @@ export const stockAtSchema = z.object({
     .nullable()
     .optional()
     .transform((value) => value ?? null),
+  warehouseId: uuid
+    .nullable()
+    .optional()
+    .transform((value) => value ?? null),
 });
 
 // ---- report / export parameters -------------------------------------------------------------

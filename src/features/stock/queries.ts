@@ -169,3 +169,97 @@ export async function loadReceipt(id: string): Promise<{
     })),
   };
 }
+
+export type IssueDetail = {
+  id: string;
+  issueNo: string;
+  status: "open" | "closed";
+  customerId: string;
+  customerCode: string;
+  customerName: string;
+  warehouseId: string;
+  warehouseCode: string;
+  deliveryDocNo: string | null;
+  activityRef: string | null;
+  shipTo: string | null;
+  deliveredDate: string | null;
+  note: string | null;
+  createdAt: string;
+  closedAt: string | null;
+};
+
+export type IssueLine = {
+  id: number;
+  createdAt: string;
+  sku: string;
+  productName: string;
+  unit: string;
+  lotNo: string | null;
+  expiryDate: string | null;
+  qtyEa: number;
+  enteredUom: string | null;
+  enteredQty: number | null;
+  locationCode: string;
+  reason: string | null;
+};
+
+export async function loadIssue(
+  id: string,
+): Promise<{ issue: IssueDetail; lines: IssueLine[] } | null> {
+  const supabase = await createGuardedClient(["admin", "staff"]);
+  const [issue, lines] = await Promise.all([
+    supabase
+      .from("outbound_issues")
+      .select(
+        "id, issue_no, status, customer_id, warehouse_id, delivery_doc_no, activity_ref, ship_to, delivered_date, note, created_at, closed_at, customers(code, name), warehouses(code)",
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("stock_movements")
+      .select(
+        "id, created_at, qty_change, entered_uom, entered_qty, reason, products(sku, name, unit), locations(code), lots(lot_no, expiry_date)",
+      )
+      .eq("reference_id", id)
+      .eq("reference_type", "outbound_issue")
+      .order("id", { ascending: false })
+      .limit(1000),
+  ]);
+  if (issue.error) logger.error("issues.detail_failed", issue.error);
+  if (lines.error) logger.error("issues.lines_failed", lines.error);
+  const row = issue.data;
+  if (!row) return null;
+  return {
+    issue: {
+      id: row.id,
+      issueNo: row.issue_no,
+      status: row.status as "open" | "closed",
+      customerId: row.customer_id,
+      customerCode: row.customers?.code ?? "",
+      customerName: row.customers?.name ?? "",
+      warehouseId: row.warehouse_id,
+      warehouseCode: row.warehouses?.code ?? "",
+      deliveryDocNo: row.delivery_doc_no,
+      activityRef: row.activity_ref,
+      shipTo: row.ship_to,
+      deliveredDate: row.delivered_date,
+      note: row.note,
+      createdAt: row.created_at,
+      closedAt: row.closed_at,
+    },
+    lines: (lines.data ?? []).map((line) => ({
+      id: line.id,
+      createdAt: line.created_at,
+      sku: line.products?.sku ?? "",
+      productName: line.products?.name ?? "",
+      unit: line.products?.unit ?? "EA",
+      lotNo: line.lots?.lot_no ?? null,
+      expiryDate: line.lots?.expiry_date ?? null,
+      qtyEa: line.qty_change,
+      enteredUom: line.entered_uom,
+      enteredQty: line.entered_qty,
+      locationCode: line.locations?.code ?? "",
+      reason: line.reason,
+    })),
+  };
+}

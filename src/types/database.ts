@@ -1317,6 +1317,22 @@ export type Database = {
         };
         Returns: Json;
       };
+      stock_on_hand_totals: {
+        Args: {
+          p_customer_id?: string;
+          p_location_kind?: Database["public"]["Enums"]["location_kind"];
+          p_search?: string;
+          p_warehouse_id?: string;
+          p_within_days?: number;
+        };
+        Returns: {
+          expired_rows: number;
+          product_count: number;
+          row_count: number;
+          soon_rows: number;
+          total_on_hand: number;
+        }[];
+      };
       suggest_fefo: {
         Args: { p_issue_id: string; p_product_id: string; p_qty_ea: number };
         Returns: {

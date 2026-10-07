@@ -623,7 +623,7 @@ export async function stockAtAction(
   if (!auth.ok) return fail(auth.error);
   const parsed = stockAtSchema.safeParse(input);
   if (!parsed.success) return invalid();
-  const { productId, locationId } = parsed.data;
+  const { productId, locationId, warehouseId } = parsed.data;
 
   const supabase = await createClient();
   let query = supabase
@@ -636,6 +636,7 @@ export async function stockAtAction(
     .order("location_code")
     .limit(500);
   if (locationId) query = query.eq("location_id", locationId);
+  if (warehouseId) query = query.eq("warehouse_id", warehouseId);
   const { data, error } = await query;
   if (error) {
     logger.error("stock.stock_at_failed", error);
