@@ -1,8 +1,10 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { KeyRoundIcon } from "lucide-react";
 import { useActionState } from "react";
 
+import { HardRedirect } from "@/components/hard-redirect";
 import { FormField, FormMessage } from "@/components/form-controls";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
@@ -14,8 +16,12 @@ export function PasswordForm() {
   const fieldErrors = state?.ok === false ? state.fieldErrors : undefined;
   const error = state?.ok === false ? state.error : undefined;
 
+  if (state?.ok && state.data?.redirectTo) {
+    return <HardRedirect to={state.data.redirectTo} />;
+  }
+
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} className="flex flex-col gap-4" noValidate>
       {error ? <FormMessage>{error}</FormMessage> : null}
       <FormField
         label="รหัสผ่านปัจจุบัน"
@@ -61,6 +67,6 @@ export function PasswordForm() {
         <KeyRoundIcon aria-hidden="true" />
         เปลี่ยนรหัสผ่าน
       </SubmitButton>
-    </form>
+    </ActionForm>
   );
 }

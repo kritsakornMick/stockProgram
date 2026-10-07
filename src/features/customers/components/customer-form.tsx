@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { SaveIcon, StoreIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
@@ -61,7 +62,7 @@ export function CustomerForm({
   }, [state, mode, router]);
 
   return (
-    <form
+    <ActionForm
       action={formAction}
       className="flex max-w-2xl flex-col gap-4"
       noValidate
@@ -203,6 +204,6 @@ export function CustomerForm({
           ยกเลิก
         </LinkButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

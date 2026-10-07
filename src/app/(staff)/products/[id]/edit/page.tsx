@@ -1,0 +1,117 @@
+import { UserCheckIcon, UserXIcon } from "lucide-react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { ConfirmAction } from "@/components/confirm-action";
+import { PageHeader } from "@/components/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  deactivateProductAction,
+  reactivateProductAction,
+} from "@/features/products/actions";
+import { PackSizes } from "@/features/products/components/pack-sizes";
+import { ProductForm } from "@/features/products/components/product-form";
+import { logger } from "@/lib/logger";
+import { createClient } from "@/lib/supabase/server";
+import { uuid } from "@/lib/zod-helpers";
+
+export const metadata: Metadata = { title: "แก้ไขสินค้า · Pinnacle Express" };
+
+async function EditProduct({
+  params,
+}: {
+  params: PageProps<"/products/[id]/edit">["params"];
+}) {
+  const { id } = await params;
+  if (!uuid.safeParse(id).success) notFound();
+
+  const supabase = await createClient();
+  const [product, uoms] = await Promise.all([
+    supabase
+      .from("products")
+      .select("*, customers(code, name)")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("product_uoms")
+      .select("id, uom, label, qty_per_unit, barcode, is_active")
+      .eq("product_id", id)
+      .order("qty_per_unit"),
+  ]);
+  if (product.error) logger.error("product.edit_failed", product.error);
+  const row = product.data;
+  if (!row) notFound();
+
+  return (
+    <div className="flex flex-col gap-8">
+      <ProductForm
+        mode="edit"
+        defaults={{
+          id: row.id,
+          customerLabel: `${row.customers?.code ?? ""} · ${row.customers?.name ?? ""}`,
+          sku: row.sku,
+          name: row.name,
+          description: row.description,
+          unit: row.unit,
+          barcode: row.barcode,
+          reorderPoint: row.reorder_point,
+          trackLots: row.track_lots,
+          trackExpiry: row.track_expiry,
+          trackSerial: row.track_serial,
+        }}
+      />
+
+      <section className="flex max-w-3xl flex-col gap-3 border-t border-border pt-6">
+        <h2 className="text-[22px] font-semibold">ขนาดบรรจุ</h2>
+        <PackSizes
+          productId={row.id}
+          baseUnit={row.unit}
+          rows={uoms.data ?? []}
+        />
+      </section>
+
+      <section className="flex max-w-2xl flex-col gap-3 border-t border-border pt-6">
+        <h2 className="text-[22px] font-semibold">สถานะ</h2>
+        <div>
+          {row.is_active ? (
+            <ConfirmAction
+              triggerLabel="ปิดใช้งานสินค้า"
+              triggerIcon={<UserXIcon aria-hidden="true" />}
+              title="ปิดใช้งานสินค้านี้?"
+              description="สินค้าจะไม่ถูกใช้ในงานใหม่ ประวัติเดิมยังอยู่ครบ เปิดใช้งานกลับได้"
+              confirmLabel="ปิดใช้งาน"
+              danger
+              action={deactivateProductAction}
+              fields={{ id: row.id }}
+            />
+          ) : (
+            <ConfirmAction
+              triggerLabel="เปิดใช้งานสินค้า"
+              triggerIcon={<UserCheckIcon aria-hidden="true" />}
+              triggerVariant="secondary"
+              title="เปิดใช้งานสินค้านี้อีกครั้ง?"
+              description="สินค้าจะกลับมาใช้ในงานใหม่ได้"
+              confirmLabel="เปิดใช้งาน"
+              action={reactivateProductAction}
+              fields={{ id: row.id }}
+            />
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default function EditProductPage(
+  props: PageProps<"/products/[id]/edit">,
+) {
+  return (
+    <>
+      <PageHeader title="แก้ไขสินค้า" />
+      <Suspense fallback={<Skeleton className="h-96 w-full max-w-2xl" />}>
+        <EditProduct params={props.params} />
+      </Suspense>
+    </>
+  );
+}

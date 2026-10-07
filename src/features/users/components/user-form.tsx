@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { SaveIcon, UserPlusIcon } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -14,7 +15,7 @@ import { OneTimeSecret } from "@/components/one-time-secret";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
 import { createUserAction, updateUserAction } from "@/features/users/actions";
-import type { CustomerOption } from "@/features/users/queries";
+import type { CustomerOption } from "@/features/customers/queries";
 import type { AppRole } from "@/lib/access";
 
 type Defaults = {
@@ -80,7 +81,7 @@ export function UserForm({
   }
 
   return (
-    <form
+    <ActionForm
       action={formAction}
       className="flex max-w-xl flex-col gap-4"
       noValidate
@@ -190,6 +191,6 @@ export function UserForm({
           ยกเลิก
         </LinkButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

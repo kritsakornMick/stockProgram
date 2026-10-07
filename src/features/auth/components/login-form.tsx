@@ -1,8 +1,10 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { LogInIcon } from "lucide-react";
 import { useActionState } from "react";
 
+import { HardRedirect } from "@/components/hard-redirect";
 import { FormField, FormMessage } from "@/components/form-controls";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
@@ -13,8 +15,12 @@ export function LoginForm({ initialError }: { initialError?: string }) {
   const fieldErrors = state?.ok === false ? state.fieldErrors : undefined;
   const error = state?.ok === false ? state.error : initialError;
 
+  if (state?.ok && state.data?.redirectTo) {
+    return <HardRedirect to={state.data.redirectTo} />;
+  }
+
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <ActionForm action={formAction} className="flex flex-col gap-4" noValidate>
       {error ? <FormMessage>{error}</FormMessage> : null}
       <FormField label="อีเมล" htmlFor="email" error={fieldErrors?.email}>
         <Input
@@ -44,6 +50,6 @@ export function LoginForm({ initialError }: { initialError?: string }) {
         <LogInIcon aria-hidden="true" />
         เข้าสู่ระบบ
       </SubmitButton>
-    </form>
+    </ActionForm>
   );
 }

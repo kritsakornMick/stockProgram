@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { LayersIcon, PlusIcon } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -29,7 +30,7 @@ export function AddLocationForm({ warehouseId }: { warehouseId: string }) {
   }, [state]);
 
   return (
-    <form
+    <ActionForm
       action={formAction}
       key={state?.ok ? "added" : "editing"}
       className="flex flex-col gap-3"
@@ -40,7 +41,12 @@ export function AddLocationForm({ warehouseId }: { warehouseId: string }) {
         <FormMessage>{state.error}</FormMessage>
       ) : null}
       <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
-        <FormField label="รหัสตำแหน่ง" htmlFor="location-code" error={fieldErrors?.code} hint="เช่น A-01-01">
+        <FormField
+          label="รหัสตำแหน่ง"
+          htmlFor="location-code"
+          error={fieldErrors?.code}
+          hint="เช่น A-01-01"
+        >
           <Input
             id="location-code"
             name="code"
@@ -49,7 +55,11 @@ export function AddLocationForm({ warehouseId }: { warehouseId: string }) {
             aria-invalid={fieldErrors?.code ? true : undefined}
           />
         </FormField>
-        <FormField label="ประเภท" htmlFor="location-kind" error={fieldErrors?.kind}>
+        <FormField
+          label="ประเภท"
+          htmlFor="location-kind"
+          error={fieldErrors?.kind}
+        >
           <NativeSelect id="location-kind" name="kind" defaultValue="storage">
             <option value="storage">จัดเก็บ</option>
             <option value="shipping">รอส่ง</option>
@@ -62,18 +72,28 @@ export function AddLocationForm({ warehouseId }: { warehouseId: string }) {
           เพิ่มตำแหน่ง
         </SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }
 
-type Range = { rowFrom: string; rowTo: string; levelFrom: string; levelTo: string };
+type Range = {
+  rowFrom: string;
+  rowTo: string;
+  levelFrom: string;
+  levelTo: string;
+};
 
 function parsedCount(range: Range): number | null {
   const numbers = Object.values(range).map((value) =>
     /^[0-9]{1,2}$/.test(value.trim()) ? Number(value) : NaN,
   );
   if (numbers.some((value) => Number.isNaN(value))) return null;
-  const [rowFrom, rowTo, levelFrom, levelTo] = numbers as [number, number, number, number];
+  const [rowFrom, rowTo, levelFrom, levelTo] = numbers as [
+    number,
+    number,
+    number,
+    number,
+  ];
   return locationCount({ rowFrom, rowTo, levelFrom, levelTo });
 }
 
@@ -94,19 +114,23 @@ export function BulkLocationForm({ warehouseId }: { warehouseId: string }) {
     if (state?.ok && state.message) toast.success(state.message);
   }, [state]);
 
-  function numberField(
-    name: keyof Range,
-    label: string,
-  ) {
+  function numberField(name: keyof Range, label: string) {
     return (
-      <FormField label={label} htmlFor={`bulk-${name}`} error={fieldErrors?.[name]}>
+      <FormField
+        label={label}
+        htmlFor={`bulk-${name}`}
+        error={fieldErrors?.[name]}
+      >
         <Input
           id={`bulk-${name}`}
           name={name}
           inputMode="numeric"
           value={range[name]}
           onChange={(event) =>
-            setRange((previous) => ({ ...previous, [name]: event.target.value }))
+            setRange((previous) => ({
+              ...previous,
+              [name]: event.target.value,
+            }))
           }
           aria-invalid={fieldErrors?.[name] ? true : undefined}
         />
@@ -115,12 +139,17 @@ export function BulkLocationForm({ warehouseId }: { warehouseId: string }) {
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-3" noValidate>
+    <ActionForm action={formAction} className="flex flex-col gap-3" noValidate>
       <input type="hidden" name="warehouseId" value={warehouseId} />
       {state?.ok === false && state.error ? (
         <FormMessage>{state.error}</FormMessage>
       ) : null}
-      <FormField label="โซน" htmlFor="bulk-zone" error={fieldErrors?.zone} hint="เช่น A จะได้รหัสแบบ A-01-01">
+      <FormField
+        label="โซน"
+        htmlFor="bulk-zone"
+        error={fieldErrors?.zone}
+        hint="เช่น A จะได้รหัสแบบ A-01-01"
+      >
         <Input
           id="bulk-zone"
           name="zone"
@@ -153,11 +182,14 @@ export function BulkLocationForm({ warehouseId }: { warehouseId: string }) {
             : `จะสร้าง ${count.toLocaleString("th-TH")} ตำแหน่ง`}
       </p>
       <div>
-        <SubmitButton disabled={count === null || count < 1 || tooMany} pendingLabel="กำลังสร้างตำแหน่ง…">
+        <SubmitButton
+          disabled={count === null || count < 1 || tooMany}
+          pendingLabel="กำลังสร้างตำแหน่ง…"
+        >
           <LayersIcon aria-hidden="true" />
           สร้างตำแหน่งทั้งหมด
         </SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

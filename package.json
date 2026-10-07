@@ -16,7 +16,8 @@
     "db:push": "tsx scripts/db-push.ts",
     "db:types": "tsx scripts/db-types.ts",
     "seed:dev": "tsx scripts/seed-dev.ts",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run test:db && npm run build"
+    "check": "npm run lint && npm run typecheck && npm run test && npm run test:db && npm run build",
+    "bootstrap:admin": "tsx scripts/bootstrap-admin.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

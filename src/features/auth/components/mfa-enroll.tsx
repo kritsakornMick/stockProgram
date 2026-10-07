@@ -1,10 +1,9 @@
 "use client";
 
 import { ShieldCheckIcon, SmartphoneIcon } from "lucide-react";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { HardRedirect } from "@/components/hard-redirect";
 import { FormField, FormMessage } from "@/components/form-controls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,11 +15,11 @@ type Enrollment = { factorId: string; qrCode: string; secret: string };
 // Enrols an authenticator app (TOTP). The QR code and the secret come from Supabase's
 // mfa.enroll(); the factor only counts once a 6-digit code has been verified.
 export function MfaEnroll() {
-  const router = useRouter();
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [error, setError] = useState<string>();
   const [codeError, setCodeError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
 
   async function start() {
     setBusy(true);
@@ -73,9 +72,10 @@ export function MfaEnroll() {
       setCodeError("รหัสไม่ถูกต้องหรือหมดอายุ กรุณาลองใหม่");
       return;
     }
-    router.replace("/");
-    router.refresh();
+    setDone(true);
   }
+
+  if (done) return <HardRedirect to="/" />;
 
   if (!enrollment) {
     return (
@@ -101,12 +101,13 @@ export function MfaEnroll() {
         <li>กรอกรหัส 6 หลักที่แอปแสดง แล้วกดยืนยัน</li>
       </ol>
       <div className="flex justify-center rounded-md border border-border bg-white p-2">
-        <Image
+        {/* A data: URL from Supabase: nothing to optimise, so a plain img is the right element. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           src={enrollment.qrCode}
           alt="QR code สำหรับแอป Authenticator"
           width={200}
           height={200}
-          unoptimized
         />
       </div>
       <p className="text-sm text-muted-foreground">

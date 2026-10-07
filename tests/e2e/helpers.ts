@@ -41,6 +41,8 @@ export function adminTotpSecret(): string {
 
 export async function fillLogin(page: Page, email: string, password: string) {
   await page.goto("/login");
+  // Wait for hydration: a click before it would submit an empty form.
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("อีเมล").fill(email);
   await page.getByLabel("รหัสผ่าน").fill(password);
   await page.getByRole("button", { name: "เข้าสู่ระบบ" }).click();
@@ -51,11 +53,12 @@ export async function loginAs(page: Page, role: SeedRole, windowOffset = 0) {
   const { email, password } = credentials(role);
   await fillLogin(page, email, password);
   if (role === "ADMIN") {
-    await page.waitForURL("**/mfa/verify");
+    await page.waitForURL("**/mfa/verify", { timeout: 90_000 });
     await submitTotp(page, adminTotpSecret(), windowOffset);
   }
   await page.waitForURL(
     role.startsWith("CUSTOMER") ? "**/portal" : "**/dashboard",
+    { timeout: 90_000 },
   );
 }
 

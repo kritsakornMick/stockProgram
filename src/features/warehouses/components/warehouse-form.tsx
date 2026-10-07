@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { SaveIcon, WarehouseIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
@@ -19,7 +20,12 @@ export function WarehouseForm({
   defaults = {},
 }: {
   mode: "create" | "edit";
-  defaults?: { id?: string; code?: string; name?: string; address?: string | null };
+  defaults?: {
+    id?: string;
+    code?: string;
+    name?: string;
+    address?: string | null;
+  };
 }) {
   const router = useRouter();
   const [state, formAction] = useActionState(
@@ -37,11 +43,17 @@ export function WarehouseForm({
   }, [state, mode, router]);
 
   return (
-    <form action={formAction} className="flex max-w-xl flex-col gap-4" noValidate>
+    <ActionForm
+      action={formAction}
+      className="flex max-w-xl flex-col gap-4"
+      noValidate
+    >
       {state?.ok === false && state.error ? (
         <FormMessage>{state.error}</FormMessage>
       ) : null}
-      {defaults.id ? <input type="hidden" name="id" value={defaults.id} /> : null}
+      {defaults.id ? (
+        <input type="hidden" name="id" value={defaults.id} />
+      ) : null}
 
       {mode === "create" ? (
         <FormField
@@ -61,10 +73,21 @@ export function WarehouseForm({
         </FormField>
       ) : (
         <FormField label="รหัสคลัง" htmlFor="code-readonly">
-          <Input id="code-readonly" value={defaults.code ?? ""} className="font-mono" disabled readOnly />
+          <Input
+            id="code-readonly"
+            value={defaults.code ?? ""}
+            className="font-mono"
+            disabled
+            readOnly
+          />
         </FormField>
       )}
-      <FormField label="ชื่อคลัง" htmlFor="name" required error={fieldErrors?.name}>
+      <FormField
+        label="ชื่อคลัง"
+        htmlFor="name"
+        required
+        error={fieldErrors?.name}
+      >
         <Input
           id="name"
           name="name"
@@ -73,7 +96,11 @@ export function WarehouseForm({
         />
       </FormField>
       <FormField label="ที่อยู่" htmlFor="address" error={fieldErrors?.address}>
-        <Input id="address" name="address" defaultValue={defaults.address ?? ""} />
+        <Input
+          id="address"
+          name="address"
+          defaultValue={defaults.address ?? ""}
+        />
       </FormField>
       <div className="flex flex-wrap gap-2">
         <SubmitButton>
@@ -88,6 +115,6 @@ export function WarehouseForm({
           ยกเลิก
         </LinkButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

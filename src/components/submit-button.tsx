@@ -4,6 +4,7 @@ import { Loader2Icon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
+import { useActionFormPending } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 
 // Submit button for forms driven by server actions: disabled while the action runs, which
@@ -17,7 +18,10 @@ export function SubmitButton({
   children: ReactNode;
   pendingLabel?: string;
 }) {
-  const { pending } = useFormStatus();
+  // useFormStatus covers <form action={serverAction}> (sign out); ActionForm covers the rest.
+  const { pending: formPending } = useFormStatus();
+  const actionFormPending = useActionFormPending();
+  const pending = formPending || actionFormPending;
   return (
     <Button type="submit" disabled={pending || disabled} {...props}>
       {pending ? (

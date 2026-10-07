@@ -15,7 +15,10 @@ import { createClient } from "@/lib/supabase/server";
 import { checkbox, nonNegativeInt } from "@/lib/zod-helpers";
 
 const settingsSchema = z.object({
-  adjustAdminThreshold: nonNegativeInt("จำนวนที่ต้องให้แอดมินอนุมัติ", 1_000_000),
+  adjustAdminThreshold: nonNegativeInt(
+    "จำนวนที่ต้องให้แอดมินอนุมัติ",
+    1_000_000,
+  ),
   serialDefaultNewProducts: checkbox,
 });
 

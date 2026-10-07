@@ -1,9 +1,9 @@
 "use client";
 
 import { ShieldCheckIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { HardRedirect } from "@/components/hard-redirect";
 import { FormField, FormMessage } from "@/components/form-controls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,10 +12,10 @@ import { createClient } from "@/lib/supabase/client";
 
 // Second step of sign-in: the 6-digit code from the authenticator app raises the session to aal2.
 export function MfaVerify() {
-  const router = useRouter();
   const [codeError, setCodeError] = useState<string>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
 
   async function verify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,9 +49,10 @@ export function MfaVerify() {
       setCodeError("รหัสไม่ถูกต้องหรือหมดอายุ กรุณาลองใหม่");
       return;
     }
-    router.replace("/");
-    router.refresh();
+    setDone(true);
   }
+
+  if (done) return <HardRedirect to="/" />;
 
   return (
     <form onSubmit={verify} className="flex flex-col gap-4" noValidate>

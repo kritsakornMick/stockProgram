@@ -66,7 +66,7 @@ export function DataTable<Row>({
                   className={cn(
                     "flex items-start justify-between gap-3 py-1 text-base before:text-[13px] before:font-medium before:text-muted-foreground before:content-[attr(data-label)] md:table-cell md:px-3 md:py-2.5 md:text-[14px] md:before:hidden",
                     column.align === "right" && "tabular-nums md:text-right",
-                    column.mono && "font-mono",
+                    column.mono && "font-mono whitespace-nowrap",
                     column.className,
                   )}
                 >

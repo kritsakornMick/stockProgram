@@ -16,6 +16,12 @@ import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
+// After login or a password change the browser does a full page load of "/" (see HardRedirect).
+// A client-side navigation could reuse a cached redirect that was computed before the change.
+function signedInResult(): FormState {
+  return { ok: true, data: { redirectTo: "/" } };
+}
+
 // Signs the user out and returns to the login page. Safe to call when already signed out.
 export async function signOutAction(): Promise<void> {
   const supabase = await createClient();
@@ -56,7 +62,7 @@ export async function loginAction(
     return { ok: false, error: actionError("ACCOUNT_DISABLED").message };
   }
 
-  redirect("/");
+  return signedInResult();
 }
 
 // Sets a new password for the signed-in user and clears must_change_password.
@@ -112,5 +118,5 @@ export async function changePasswordAction(
     return { ok: false, error: actionError("UNKNOWN").message };
   }
 
-  redirect("/");
+  return signedInResult();
 }

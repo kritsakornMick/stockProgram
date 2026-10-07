@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { customerCode, optionalText, requiredText, uuid } from "@/lib/zod-helpers";
+import {
+  customerCode,
+  optionalText,
+  requiredText,
+  uuid,
+} from "@/lib/zod-helpers";
 
 export const createWarehouseSchema = z.object({
   code: customerCode,

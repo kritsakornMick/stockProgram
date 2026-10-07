@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { useActionState, useEffect } from "react";
 import { toast } from "sonner";
 
@@ -31,12 +32,12 @@ export function LocationToggle({
   }, [state]);
 
   return (
-    <form action={formAction}>
+    <ActionForm action={formAction}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="warehouseId" value={warehouseId} />
       <SubmitButton variant="secondary" size="sm" pendingLabel="กำลังบันทึก…">
         {isActive ? "ปิดใช้งาน" : "เปิดใช้งาน"}
       </SubmitButton>
-    </form>
+    </ActionForm>
   );
 }

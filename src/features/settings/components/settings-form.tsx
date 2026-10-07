@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { SaveIcon } from "lucide-react";
 import { useActionState, useEffect } from "react";
 import { toast } from "sonner";
@@ -28,7 +29,11 @@ export function SettingsForm({
   }, [state]);
 
   return (
-    <form action={formAction} className="flex max-w-xl flex-col gap-5" noValidate>
+    <ActionForm
+      action={formAction}
+      className="flex max-w-xl flex-col gap-5"
+      noValidate
+    >
       {state?.ok === false && state.error ? (
         <FormMessage>{state.error}</FormMessage>
       ) : null}
@@ -59,6 +64,6 @@ export function SettingsForm({
           บันทึกการตั้งค่า
         </SubmitButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }

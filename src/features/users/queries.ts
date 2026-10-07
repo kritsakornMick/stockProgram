@@ -21,8 +21,6 @@ export type UserRow = {
   lastSignInAt: string | null;
 };
 
-export type CustomerOption = { id: string; code: string; name: string };
-
 // Only called from admin pages (the layout enforces requireRole(["admin"], { mfa: true })).
 // Auth data (email, last sign-in, MFA factors) exists only in Supabase Auth, which only the
 // secret-key client can list, so the admin client is needed here. Profiles come from the same
@@ -86,15 +84,4 @@ export const listUsers = cache(async (): Promise<UserRow[]> => {
 export async function getUser(id: string): Promise<UserRow | null> {
   const users = await listUsers();
   return users.find((user) => user.id === id) ?? null;
-}
-
-export async function listCustomerOptions(): Promise<CustomerOption[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("customers")
-    .select("id, code, name")
-    .eq("is_active", true)
-    .order("code");
-  if (error) logger.error("customers.options_failed", error);
-  return data ?? [];
 }

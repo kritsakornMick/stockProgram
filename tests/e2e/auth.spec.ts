@@ -25,11 +25,15 @@ test.describe("signing in", () => {
 
   test("staff land on the dashboard and customers on the portal", async ({
     page,
-  }) => {
+  }, testInfo) => {
     const staff = credentials("STAFF");
     await fillLogin(page, staff.email, staff.password);
     await expect(page).toHaveURL(/\/dashboard$/);
 
+    // On a phone the sign-out button lives in the bottom "เมนู" panel.
+    if (testInfo.project.name === "mobile") {
+      await page.getByRole("button", { name: "เมนู", exact: true }).click();
+    }
     await page.getByRole("button", { name: "ออกจากระบบ" }).first().click();
     await expect(page).toHaveURL(/\/login$/);
 

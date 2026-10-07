@@ -1,0 +1,208 @@
+import { PencilIcon, PrinterIcon } from "lucide-react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { LinkButton } from "@/components/link-button";
+import { PageHeader } from "@/components/page-header";
+import { QrSvg } from "@/components/qr-svg";
+import { StatusBadge } from "@/components/status-badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AddLotForm } from "@/features/products/components/add-lot-form";
+import { formatDate } from "@/lib/dates";
+import { logger } from "@/lib/logger";
+import { createClient } from "@/lib/supabase/server";
+import { uuid } from "@/lib/zod-helpers";
+
+export const metadata: Metadata = {
+  title: "รายละเอียดสินค้า · Pinnacle Express",
+};
+
+function Info({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-[13px] font-medium text-muted-foreground">{label}</dt>
+      <dd className="text-base">{children}</dd>
+    </div>
+  );
+}
+
+async function ProductDetail({
+  params,
+}: {
+  params: PageProps<"/products/[id]">["params"];
+}) {
+  const { id } = await params;
+  if (!uuid.safeParse(id).success) notFound();
+
+  const supabase = await createClient();
+  const [product, lots, uoms] = await Promise.all([
+    supabase
+      .from("products")
+      .select("*, customers(code, name)")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("lots")
+      .select("id, lot_no, expiry_date")
+      .eq("product_id", id)
+      .order("expiry_date", { ascending: true, nullsFirst: false })
+      .limit(200),
+    supabase
+      .from("product_uoms")
+      .select("id, uom, label, qty_per_unit, barcode, is_active")
+      .eq("product_id", id)
+      .order("qty_per_unit"),
+  ]);
+  if (product.error) logger.error("product.detail_failed", product.error);
+  const row = product.data;
+  if (!row) notFound();
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-center gap-3">
+        <StatusBadge status={row.is_active ? "active" : "inactive"} />
+        <span className="font-mono text-base">{row.customers?.code}</span>
+        <span className="text-base text-muted-foreground">
+          {row.customers?.name}
+        </span>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_16rem]">
+        <dl className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 md:p-5">
+          <Info label="รหัสสินค้า (Material Code)">
+            <span className="font-mono font-semibold">{row.sku}</span>
+          </Info>
+          <Info label="ชื่อสินค้า">{row.name}</Info>
+          <Info label="คำอธิบาย">{row.description ?? "-"}</Info>
+          <Info label="หน่วยนับ (หน่วยฐาน)">{row.unit}</Info>
+          <Info label="บาร์โค้ด">
+            <span className="font-mono">{row.barcode ?? "-"}</span>
+          </Info>
+          <Info label="จุดสั่งเติม">
+            {row.reorder_point.toLocaleString("th-TH")} {row.unit}
+          </Info>
+          <Info label="ติดตามล็อต">{row.track_lots ? "เปิด" : "ปิด"}</Info>
+          <Info label="ติดตามวันหมดอายุ (BBD)">
+            {row.track_expiry ? "เปิด" : "ปิด"}
+          </Info>
+          <Info label="ติดตาม Serial">{row.track_serial ? "เปิด" : "ปิด"}</Info>
+        </dl>
+
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-4">
+          <QrSvg
+            value={row.qr_code}
+            label={`QR code ${row.qr_code}`}
+            className="size-44"
+          />
+          <span
+            data-testid="product-qr-code"
+            className="font-mono text-base font-semibold"
+          >
+            {row.qr_code}
+          </span>
+          <LinkButton
+            href={`/labels/products?ids=${row.id}&copies=1`}
+            className="w-full"
+          >
+            <PrinterIcon aria-hidden="true" />
+            พิมพ์ฉลาก
+          </LinkButton>
+        </div>
+      </div>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-[22px] font-semibold">ขนาดบรรจุ</h2>
+        {(uoms.data ?? []).length === 0 ? (
+          <p className="text-base text-muted-foreground">
+            ยังไม่มีหน่วยบรรจุ (แก้ไขสินค้าเพื่อเพิ่ม)
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {(uoms.data ?? []).map((uom) => (
+              <li
+                key={uom.id}
+                data-testid="pack-size"
+                className="rounded-md border border-border bg-card p-3 text-base"
+              >
+                <span className="font-mono font-semibold">{uom.uom}</span>{" "}
+                {uom.label} = {uom.qty_per_unit.toLocaleString("th-TH")}{" "}
+                {row.unit}
+                {uom.is_active ? null : (
+                  <span className="ml-2 text-muted-foreground">
+                    (ปิดใช้งาน)
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {row.track_lots ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-[22px] font-semibold">ล็อต</h2>
+          {(lots.data ?? []).length === 0 ? (
+            <p className="text-base text-muted-foreground">ยังไม่มีล็อต</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {(lots.data ?? []).map((lot) => (
+                <li
+                  key={lot.id}
+                  className="flex flex-wrap justify-between gap-2 rounded-md border border-border bg-card p-3 text-base"
+                >
+                  <span className="font-mono font-semibold">{lot.lot_no}</span>
+                  <span>BBD / วันหมดอายุ: {formatDate(lot.expiry_date)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="max-w-xl rounded-md border border-border bg-card p-4">
+            <h3 className="mb-2 text-lg font-semibold">เพิ่มล็อต</h3>
+            <AddLotForm productId={row.id} trackExpiry={row.track_expiry} />
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+export default function ProductDetailPage(props: PageProps<"/products/[id]">) {
+  return (
+    <>
+      <PageHeader
+        title="รายละเอียดสินค้า"
+        backHref="/products"
+        backLabel="สินค้า"
+        actions={
+          <Suspense fallback={null}>
+            <EditLink params={props.params} />
+          </Suspense>
+        }
+      />
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <ProductDetail params={props.params} />
+      </Suspense>
+    </>
+  );
+}
+
+async function EditLink({
+  params,
+}: {
+  params: PageProps<"/products/[id]">["params"];
+}) {
+  const { id } = await params;
+  return (
+    <LinkButton href={`/products/${id}/edit`} variant="secondary">
+      <PencilIcon aria-hidden="true" />
+      แก้ไข
+    </LinkButton>
+  );
+}

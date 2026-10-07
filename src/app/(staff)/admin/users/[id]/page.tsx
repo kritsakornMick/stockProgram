@@ -7,7 +7,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserActions } from "@/features/users/components/user-actions";
 import { UserForm } from "@/features/users/components/user-form";
-import { getUser, listCustomerOptions } from "@/features/users/queries";
+import { listCustomerOptions } from "@/features/customers/queries";
+import { getUser } from "@/features/users/queries";
 import { requireRole } from "@/lib/auth";
 import { uuid } from "@/lib/zod-helpers";
 

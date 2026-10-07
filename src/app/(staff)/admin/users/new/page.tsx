@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserForm } from "@/features/users/components/user-form";
-import { listCustomerOptions } from "@/features/users/queries";
+import { listCustomerOptions } from "@/features/customers/queries";
 
 export const metadata: Metadata = { title: "เพิ่มผู้ใช้ · Pinnacle Express" };
 

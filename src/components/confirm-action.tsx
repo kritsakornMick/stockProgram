@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { useActionState, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -77,7 +78,7 @@ export function ConfirmAction({
             {description}
           </DialogDescription>
         </DialogHeader>
-        <form action={formAction} className="flex flex-col gap-4">
+        <ActionForm action={formAction} className="flex flex-col gap-4">
           {Object.entries(fields).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
@@ -96,7 +97,7 @@ export function ConfirmAction({
               {confirmLabel}
             </SubmitButton>
           </DialogFooter>
-        </form>
+        </ActionForm>
       </DialogContent>
     </Dialog>
   );

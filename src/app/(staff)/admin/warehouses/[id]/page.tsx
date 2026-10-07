@@ -1,10 +1,11 @@
-import { UserCheckIcon, UserXIcon } from "lucide-react";
+import { PrinterIcon, UserCheckIcon, UserXIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { ConfirmAction } from "@/components/confirm-action";
 import { DataTable, type Column } from "@/components/data-table";
+import { LinkButton } from "@/components/link-button";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -45,7 +46,9 @@ function columnsFor(warehouseId: string): Column<LocationRow>[] {
     {
       key: "status",
       header: "สถานะ",
-      cell: (row) => <StatusBadge status={row.is_active ? "active" : "inactive"} />,
+      cell: (row) => (
+        <StatusBadge status={row.is_active ? "active" : "inactive"} />
+      ),
     },
     {
       key: "toggle",
@@ -54,7 +57,11 @@ function columnsFor(warehouseId: string): Column<LocationRow>[] {
         row.kind === "receiving" || row.kind === "damaged" ? (
           <span className="text-muted-foreground">ตำแหน่งประจำคลัง</span>
         ) : (
-          <LocationToggle id={row.id} warehouseId={warehouseId} isActive={row.is_active} />
+          <LocationToggle
+            id={row.id}
+            warehouseId={warehouseId}
+            isActive={row.is_active}
+          />
         ),
     },
   ];
@@ -72,16 +79,15 @@ async function WarehouseDetail({
   const [
     { data: warehouse, error },
     { data: locations, error: locationError, count: locationTotal },
-  ] =
-    await Promise.all([
-      supabase.from("warehouses").select("*").eq("id", id).maybeSingle(),
-      supabase
-        .from("locations")
-        .select("id, code, kind, qr_code, is_active", { count: "exact" })
-        .eq("warehouse_id", id)
-        .order("code")
-        .limit(500),
-    ]);
+  ] = await Promise.all([
+    supabase.from("warehouses").select("*").eq("id", id).maybeSingle(),
+    supabase
+      .from("locations")
+      .select("id, code, kind, qr_code, is_active", { count: "exact" })
+      .eq("warehouse_id", id)
+      .order("code")
+      .limit(500),
+  ]);
   if (error) logger.error("warehouses.detail_failed", error);
   if (locationError) logger.error("locations.list_failed", locationError);
   if (!warehouse) notFound();
@@ -139,7 +145,8 @@ async function WarehouseDetail({
       <section className="flex max-w-2xl flex-col gap-3 border-t border-border pt-6">
         <h2 className="text-[22px] font-semibold">เพิ่มตำแหน่งเป็นช่วง</h2>
         <p className="text-base text-muted-foreground">
-          เช่น โซน A แถว 1-10 ชั้น 1-5 จะได้ A-01-01 ถึง A-10-05 ตำแหน่งที่มีอยู่แล้วจะถูกข้าม
+          เช่น โซน A แถว 1-10 ชั้น 1-5 จะได้ A-01-01 ถึง A-10-05
+          ตำแหน่งที่มีอยู่แล้วจะถูกข้าม
         </p>
         <BulkLocationForm warehouseId={warehouse.id} />
       </section>
@@ -150,9 +157,19 @@ async function WarehouseDetail({
         </h2>
         {(locationTotal ?? 0) > (locations ?? []).length ? (
           <p className="text-base text-muted-foreground">
-            แสดง {(locations ?? []).length.toLocaleString("th-TH")} ตำแหน่งแรก (เรียงตามรหัส)
+            แสดง {(locations ?? []).length.toLocaleString("th-TH")} ตำแหน่งแรก
+            (เรียงตามรหัส)
           </p>
         ) : null}
+        <div>
+          <LinkButton
+            href={`/labels/locations?warehouse=${warehouse.id}`}
+            variant="secondary"
+          >
+            <PrinterIcon aria-hidden="true" />
+            พิมพ์ฉลากตำแหน่งทั้งคลัง
+          </LinkButton>
+        </div>
         <DataTable
           caption="ตำแหน่งในคลัง"
           columns={columnsFor(warehouse.id)}

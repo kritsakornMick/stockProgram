@@ -28,13 +28,19 @@ const COLUMNS: Column<WarehouseRow>[] = [
   {
     key: "status",
     header: "สถานะ",
-    cell: (row) => <StatusBadge status={row.is_active ? "active" : "inactive"} />,
+    cell: (row) => (
+      <StatusBadge status={row.is_active ? "active" : "inactive"} />
+    ),
   },
   {
     key: "manage",
     header: "จัดการ",
     cell: (row) => (
-      <LinkButton href={`/admin/warehouses/${row.id}`} variant="secondary" size="sm">
+      <LinkButton
+        href={`/admin/warehouses/${row.id}`}
+        variant="secondary"
+        size="sm"
+      >
         จัดการคลังและตำแหน่ง
       </LinkButton>
     ),
@@ -50,7 +56,10 @@ async function WarehouseList() {
   if (error) {
     logger.error("warehouses.list_failed", error);
     return (
-      <EmptyState icon={WarehouseIcon} title="โหลดรายการคลังไม่สำเร็จ กรุณาลองใหม่อีกครั้ง" />
+      <EmptyState
+        icon={WarehouseIcon}
+        title="โหลดรายการคลังไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
+      />
     );
   }
   if (data.length === 0) {
@@ -78,7 +87,9 @@ export default function WarehousesPage() {
       <PageHeader
         title="คลังสินค้า"
         description="ระบบรองรับหลายคลัง แต่ละคลังมีตำแหน่งจัดเก็บของตัวเอง"
-        actions={<LinkButton href="/admin/warehouses/new">เพิ่มคลัง</LinkButton>}
+        actions={
+          <LinkButton href="/admin/warehouses/new">เพิ่มคลัง</LinkButton>
+        }
       />
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <WarehouseList />
