@@ -1,4 +1,5 @@
 import { connectDb } from "../../scripts/lib/db";
+import { assertNoForeignStock } from "../../scripts/lib/foreign-stock";
 import { assertDevEnvironment } from "../../scripts/lib/guard";
 
 // Removes everything the E2E tests created (all of it is named E2E-... or e2e-...@seed.example.com)
@@ -18,6 +19,14 @@ export default async function globalTeardown() {
     const products = `(select id from public.products where sku like 'E2E-%' or customer_id in ${customers})`;
     const warehouses =
       "(select id from public.warehouses where code like 'E2E-%')";
+
+    // The deletes below run with triggers off. Stop if a product that is not an E2E product has
+    // stock or history in an E2E warehouse: deleting by location would destroy real history.
+    await assertNoForeignStock(
+      db,
+      "select id from public.warehouses where code like 'E2E-%'",
+      "select id from public.products where sku like 'E2E-%' or customer_id in (select id from public.customers where code like 'E2E-%')",
+    );
 
     await db.query(
       `delete from public.serial_events where serial_id in (select id from public.serials where product_id in ${products})`,

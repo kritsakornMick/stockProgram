@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type pg from "pg";
 
 import { connectDb } from "../../scripts/lib/db";
+import { assertNoForeignStock } from "../../scripts/lib/foreign-stock";
 import { readTestEnv } from "../../scripts/lib/env-file";
 import { rpc, type RpcInput } from "../../src/lib/supabase/rpc";
 import type { Database } from "../../src/types/database";
@@ -157,6 +158,14 @@ async function removeFixture(
   await db.query("begin");
   try {
     await db.query("set local session_replication_role = replica");
+    // Triggers are off for this transaction: refuse to delete the warehouse if a product that is
+    // not one of this fixture's products has stock or history in it (Phase 2 review MINOR-3).
+    await assertNoForeignStock(
+      db,
+      "select id from public.warehouses where id = $2 and code like 'TC-%'",
+      "select id from public.products where customer_id = $1",
+      [customerId, warehouseId],
+    );
     const products =
       "(select id from public.products where customer_id = $1 and exists (select 1 from public.customers c where c.id = $1 and c.code like 'TEST-CONC-%'))";
     await db.query(
