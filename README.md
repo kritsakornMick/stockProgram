@@ -38,23 +38,23 @@ Fill `.env.local` from the Supabase dashboard. Each variable in [`.env.example`]
 
 ## npm scripts
 
-| Script              | What it does                                                                                         |
-| ------------------- | ---------------------------------------------------------------------------------------------------- |
-| `npm run dev`       | Next.js dev server                                                                                   |
-| `npm run build`     | Production build                                                                                     |
-| `npm run start`     | Serve the production build                                                                           |
-| `npm run lint`      | ESLint with zero warnings allowed                                                                    |
-| `npm run typecheck` | `next typegen` (generates the route types) then `tsc --noEmit`                                       |
-| `npm run format`    | Prettier, writes changes                                                                             |
-| `npm run test`      | Vitest unit tests (`tests/unit`)                                                                     |
-| `npm run test:db`   | SQL tests in `supabase/tests/*.test.sql` against the dev DB, each inside `BEGIN ... ROLLBACK`        |
-| `npm run test:conc` | Concurrency tests. Prints "No concurrency tests yet." until stock RPCs exist (Phase 2) |
-| `npm run test:e2e`  | Playwright, desktop Chromium and mobile (Pixel 7). Needs `npm run seed:dev` first. Starts `npm run dev` unless it is already running, signs the seed users in once, and removes its own `E2E-` records afterwards |
-| `npm run db:push`   | Applies new files in `supabase/migrations` to the dev DB. Extra flags pass through (`-- --dry-run`)  |
-| `npm run db:types`  | Regenerates `src/types/database.ts` (see below)                                                      |
-| `npm run seed:dev`  | Seeds the dev DB (customers, warehouse, demo products, 4 test users) and writes test credentials to `.env.test.local`. Safe to run again |
-| `npm run bootstrap:admin -- <email>` | Promotes an existing Supabase Auth user to the first admin. Refuses if any admin exists |
-| `npm run check`     | lint, typecheck, test, test:db, build, stopping at the first failure                                 |
+| Script                               | What it does                                                                                                                                                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                        | Next.js dev server                                                                                                                                                                                                |
+| `npm run build`                      | Production build                                                                                                                                                                                                  |
+| `npm run start`                      | Serve the production build                                                                                                                                                                                        |
+| `npm run lint`                       | ESLint with zero warnings allowed                                                                                                                                                                                 |
+| `npm run typecheck`                  | `next typegen` (generates the route types) then `tsc --noEmit`                                                                                                                                                    |
+| `npm run format`                     | Prettier, writes changes                                                                                                                                                                                          |
+| `npm run test`                       | Vitest unit tests (`tests/unit`)                                                                                                                                                                                  |
+| `npm run test:db`                    | SQL tests in `supabase/tests/*.test.sql` against the dev DB, each inside `BEGIN ... ROLLBACK`                                                                                                                     |
+| `npm run test:conc`                  | Concurrency tests. Prints "No concurrency tests yet." until stock RPCs exist (Phase 2)                                                                                                                            |
+| `npm run test:e2e`                   | Playwright, desktop Chromium and mobile (Pixel 7). Needs `npm run seed:dev` first. Starts `npm run dev` unless it is already running, signs the seed users in once, and removes its own `E2E-` records afterwards |
+| `npm run db:push`                    | Applies new files in `supabase/migrations` to the dev DB. Extra flags pass through (`-- --dry-run`)                                                                                                               |
+| `npm run db:types`                   | Regenerates `src/types/database.ts` (see below)                                                                                                                                                                   |
+| `npm run seed:dev`                   | Seeds the dev DB (customers, warehouse, demo products, 4 test users) and writes test credentials to `.env.test.local`. Safe to run again                                                                          |
+| `npm run bootstrap:admin -- <email>` | Promotes an existing Supabase Auth user to the first admin. Refuses if any admin exists                                                                                                                           |
+| `npm run check`                      | lint, typecheck, test, test:db, build, stopping at the first failure                                                                                                                                              |
 
 ### Generating database types
 

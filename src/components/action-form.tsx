@@ -43,7 +43,8 @@ export function ActionForm({
 
   return (
     <PendingContext value={pending}>
-      <form {...props} onSubmit={onSubmit}>
+      {/* method=post: if the form is ever submitted natively, fields never reach the URL. */}
+      <form method="post" {...props} onSubmit={onSubmit}>
         {children}
       </form>
     </PendingContext>

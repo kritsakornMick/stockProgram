@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 import { useActionFormPending } from "@/components/action-form";
+import { useHydrated } from "@/components/use-hydrated";
 import { Button } from "@/components/ui/button";
 
 // Submit button for forms driven by server actions: disabled while the action runs, which
@@ -21,9 +22,14 @@ export function SubmitButton({
   // useFormStatus covers <form action={serverAction}> (sign out); ActionForm covers the rest.
   const { pending: formPending } = useFormStatus();
   const actionFormPending = useActionFormPending();
+  const hydrated = useHydrated();
   const pending = formPending || actionFormPending;
   return (
-    <Button type="submit" disabled={pending || disabled} {...props}>
+    <Button
+      type="submit"
+      disabled={pending || disabled || !hydrated}
+      {...props}
+    >
       {pending ? (
         <>
           <Loader2Icon className="animate-spin" aria-hidden="true" />

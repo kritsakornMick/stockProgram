@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { useHydrated } from "@/components/use-hydrated";
 import { staffNavItems } from "@/components/nav-items";
 import type { AppRole } from "@/lib/access";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,7 @@ export function BottomNav({
   const items = staffNavItems(role);
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const hydrated = useHydrated();
   const primary = items.filter((item) => item.primary);
 
   return (
@@ -109,6 +111,7 @@ export function BottomNav({
         })}
         <button
           type="button"
+          disabled={!hydrated}
           aria-expanded={open}
           aria-controls="mobile-menu"
           onClick={() => setOpen((value) => !value)}

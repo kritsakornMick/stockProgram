@@ -3,6 +3,7 @@
 import { ShieldCheckIcon, SmartphoneIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { useHydrated } from "@/components/use-hydrated";
 import { HardRedirect } from "@/components/hard-redirect";
 import { FormField, FormMessage } from "@/components/form-controls";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ export function MfaEnroll() {
   const [codeError, setCodeError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const hydrated = useHydrated();
 
   async function start() {
     setBusy(true);
@@ -86,7 +88,7 @@ export function MfaEnroll() {
           แล้วกดปุ่มด้านล่างเพื่อเริ่มตั้งค่า
         </p>
         {error ? <FormMessage>{error}</FormMessage> : null}
-        <Button size="lg" onClick={start} disabled={busy}>
+        <Button size="lg" onClick={start} disabled={busy || !hydrated}>
           <SmartphoneIcon aria-hidden="true" />
           {busy ? "กำลังเตรียม…" : "เริ่มตั้งค่า"}
         </Button>
@@ -95,7 +97,12 @@ export function MfaEnroll() {
   }
 
   return (
-    <form onSubmit={verify} className="flex flex-col gap-4" noValidate>
+    <form
+      method="post"
+      onSubmit={verify}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       <ol className="flex list-decimal flex-col gap-1 pl-5 text-base">
         <li>เปิดแอป Authenticator แล้วสแกน QR code นี้</li>
         <li>กรอกรหัส 6 หลักที่แอปแสดง แล้วกดยืนยัน</li>
@@ -132,7 +139,7 @@ export function MfaEnroll() {
           autoFocus
         />
       </FormField>
-      <Button type="submit" size="lg" disabled={busy}>
+      <Button type="submit" size="lg" disabled={busy || !hydrated}>
         <ShieldCheckIcon aria-hidden="true" />
         {busy ? "กำลังตรวจสอบ…" : "ยืนยันและเข้าใช้งาน"}
       </Button>

@@ -3,6 +3,7 @@
 import { ShieldCheckIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { useHydrated } from "@/components/use-hydrated";
 import { HardRedirect } from "@/components/hard-redirect";
 import { FormField, FormMessage } from "@/components/form-controls";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ export function MfaVerify() {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const hydrated = useHydrated();
 
   async function verify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,7 +57,12 @@ export function MfaVerify() {
   if (done) return <HardRedirect to="/" />;
 
   return (
-    <form onSubmit={verify} className="flex flex-col gap-4" noValidate>
+    <form
+      method="post"
+      onSubmit={verify}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       <p className="text-base">
         เปิดแอป Authenticator บนโทรศัพท์ แล้วกรอกรหัส 6 หลักของ Pinnacle Express
       </p>
@@ -73,7 +80,7 @@ export function MfaVerify() {
           autoFocus
         />
       </FormField>
-      <Button type="submit" size="lg" disabled={busy}>
+      <Button type="submit" size="lg" disabled={busy || !hydrated}>
         <ShieldCheckIcon aria-hidden="true" />
         {busy ? "กำลังตรวจสอบ…" : "ยืนยัน"}
       </Button>

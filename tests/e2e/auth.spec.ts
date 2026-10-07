@@ -34,7 +34,10 @@ test.describe("signing in", () => {
     if (testInfo.project.name === "mobile") {
       await page.getByRole("button", { name: "เมนู", exact: true }).click();
     }
-    await page.getByRole("button", { name: "ออกจากระบบ" }).first().click();
+    await page
+      .getByRole("button", { name: "ออกจากระบบ" })
+      .locator("visible=true")
+      .click();
     await expect(page).toHaveURL(/\/login$/);
 
     const customer = credentials("CUSTOMER_A");

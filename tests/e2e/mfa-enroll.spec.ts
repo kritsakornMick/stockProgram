@@ -34,7 +34,9 @@ test("a new admin changes the password, enrols an authenticator app and reaches 
   await expect(page).toHaveURL(/\/mfa\/enroll$/);
 
   await page.getByRole("button", { name: "เริ่มตั้งค่า" }).click();
-  await expect(page.getByAltText("QR code สำหรับแอป Authenticator")).toBeVisible();
+  await expect(
+    page.getByAltText("QR code สำหรับแอป Authenticator"),
+  ).toBeVisible();
   const secret = (await page.getByTestId("mfa-secret").textContent()) ?? "";
   expect(secret).toMatch(/^[A-Z2-7]{16,}$/);
 
@@ -46,9 +48,11 @@ test("a new admin changes the password, enrols an authenticator app and reaches 
   await page.getByLabel("รหัส 6 หลัก").fill(totpCode(secret));
   await page.getByRole("button", { name: "ยืนยันและเข้าใช้งาน" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("link", { name: "ผู้ใช้" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "แดชบอร์ด" })).toBeVisible();
 
   // Admin pages now work (aal2).
   await page.goto("/admin/users");
-  await expect(page.getByRole("heading", { name: "ผู้ใช้", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "ผู้ใช้", exact: true }),
+  ).toBeVisible();
 });
