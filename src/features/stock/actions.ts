@@ -662,3 +662,35 @@ export async function stockAtAction(
     ),
   };
 }
+
+// The lots of a product, for the adjust screen.
+export async function listLotsAction(
+  input: unknown,
+): Promise<
+  ActionResult<{ id: string; lotNo: string; expiryDate: string | null }[]>
+> {
+  const auth = await authorizeAction(STAFF);
+  if (!auth.ok) return fail(auth.error);
+  const parsed = z.object({ productId: z.uuid() }).safeParse(input);
+  if (!parsed.success) return invalid();
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("lots")
+    .select("id, lot_no, expiry_date")
+    .eq("product_id", parsed.data.productId)
+    .order("expiry_date", { ascending: true, nullsFirst: false })
+    .limit(300);
+  if (error) {
+    logger.error("stock.list_lots_failed", error);
+    return fail(actionError("UNKNOWN"));
+  }
+  return {
+    ok: true,
+    data: data.map((lot) => ({
+      id: lot.id,
+      lotNo: lot.lot_no,
+      expiryDate: lot.expiry_date,
+    })),
+  };
+}

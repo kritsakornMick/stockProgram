@@ -83,15 +83,49 @@ export async function GET(request: Request) {
         title: `Stock Card · ${sku} ${product.data.name}`,
         filterLines: [`${value.from} - ${value.to}`],
         columns: [
-          { header: "Time", thai: "เวลา", type: "datetime", value: (r) => r.created_at },
-          { header: "Entry", thai: "รายการ", value: (r) => ROW_LABELS[r.row_type as keyof typeof ROW_LABELS] || r.movement_type },
+          {
+            header: "Time",
+            thai: "เวลา",
+            type: "datetime",
+            value: (r) => r.created_at,
+          },
+          {
+            header: "Entry",
+            thai: "รายการ",
+            value: (r) =>
+              ROW_LABELS[r.row_type as keyof typeof ROW_LABELS] ||
+              r.movement_type,
+          },
           { header: "Warehouse", thai: "คลัง", value: (r) => r.warehouse_code },
-          { header: "Location", thai: "ตำแหน่ง", value: (r) => r.location_code },
+          {
+            header: "Location",
+            thai: "ตำแหน่ง",
+            value: (r) => r.location_code,
+          },
           { header: "Lot No.", thai: "เลขล็อต", value: (r) => r.lot_no },
-          { header: "BBD", thai: "วันหมดอายุ", type: "date", value: (r) => r.expiry_date },
-          { header: "In / Out (EA)", thai: "รับ / จ่าย", type: "integer", value: (r) => r.qty_change },
-          { header: "Balance (EA)", thai: "คงเหลือ", type: "integer", value: (r) => r.balance },
-          { header: "Document No.", thai: "เลขที่เอกสาร", value: (r) => r.reference_no },
+          {
+            header: "BBD",
+            thai: "วันหมดอายุ",
+            type: "date",
+            value: (r) => r.expiry_date,
+          },
+          {
+            header: "In / Out (EA)",
+            thai: "รับ / จ่าย",
+            type: "integer",
+            value: (r) => r.qty_change,
+          },
+          {
+            header: "Balance (EA)",
+            thai: "คงเหลือ",
+            type: "integer",
+            value: (r) => r.balance,
+          },
+          {
+            header: "Document No.",
+            thai: "เลขที่เอกสาร",
+            value: (r) => r.reference_no,
+          },
           { header: "Reason", thai: "เหตุผล", value: (r) => r.reason },
           { header: "By", thai: "ผู้ทำรายการ", value: (r) => r.actor_name },
         ],

@@ -1,0 +1,20 @@
+import type { Metadata } from "next";
+
+import { PageHeader } from "@/components/page-header";
+import { MoveFlow } from "@/features/stock/components/move-flow";
+
+export const metadata: Metadata = { title: "ย้ายสินค้า · Pinnacle Express" };
+
+export default function MovePage() {
+  return (
+    <>
+      <PageHeader
+        title="ย้ายสินค้า"
+        description="สแกนต้นทาง → สแกนสินค้าและเลือกล็อต → ใส่จำนวน → สแกนปลายทาง → ยืนยัน"
+      />
+      <div className="max-w-2xl">
+        <MoveFlow />
+      </div>
+    </>
+  );
+}

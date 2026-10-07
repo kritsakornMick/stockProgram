@@ -212,7 +212,10 @@ export default function ProductDetailPage(props: PageProps<"/products/[id]">) {
         }
       />
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <ProductDetail params={props.params} searchParams={props.searchParams} />
+        <ProductDetail
+          params={props.params}
+          searchParams={props.searchParams}
+        />
       </Suspense>
     </>
   );

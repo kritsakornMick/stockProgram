@@ -6,11 +6,7 @@ import {
 } from "@/features/stock/report-types";
 import { movementsParamsSchema } from "@/features/stock/schemas";
 import { authorizeAction } from "@/lib/auth";
-import {
-  actionError,
-  toActionError,
-  type ActionResult,
-} from "@/lib/errors";
+import { actionError, toActionError, type ActionResult } from "@/lib/errors";
 import { daysBetween } from "@/lib/report-dates";
 import { rpc } from "@/lib/supabase/rpc";
 import { createClient } from "@/lib/supabase/server";

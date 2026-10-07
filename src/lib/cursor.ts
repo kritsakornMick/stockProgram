@@ -21,7 +21,6 @@ export function decodeCursor(value: string | undefined): Cursor | null {
     if (typeof t !== "string" || typeof id !== "string") return null;
     if (t.length === 0 || t.length > 200) return null;
     // No control characters in the sort key.
-    // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
     if (/[\u0000-\u001f\u007f]/.test(t)) return null;
     if (!UUID.test(id)) return null;
     return { t, id };

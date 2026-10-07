@@ -56,7 +56,12 @@ async function Controls({ params }: { params: RawParams }) {
   const [customers, warehouses, staff] = await Promise.all([
     listCustomerOptions({ activeOnly: false }),
     listWarehouseOptions(),
-    supabase.from("profiles").select("id, full_name").in("role", ["admin", "staff"]).order("full_name").limit(200),
+    supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("role", ["admin", "staff"])
+      .order("full_name")
+      .limit(200),
   ]);
   const keep: Record<string, string> = {};
   if (filters.customerId) keep.customer = filters.customerId;
@@ -65,7 +70,13 @@ async function Controls({ params }: { params: RawParams }) {
 
   return (
     <div className="mb-4 flex flex-col gap-4">
-      <PresetLinks basePath="/reports/movements" params={keep} from={filters.from} to={filters.to} now={new Date()} />
+      <PresetLinks
+        basePath="/reports/movements"
+        params={keep}
+        from={filters.from}
+        to={filters.to}
+        now={new Date()}
+      />
       <form
         method="get"
         action="/reports/movements"
@@ -84,7 +95,9 @@ async function Controls({ params }: { params: RawParams }) {
           <NativeSelect name="customer" defaultValue={filters.customerId}>
             <option value="">ทั้งหมด</option>
             {customers.map((customer) => (
-              <option key={customer.id} value={customer.id}>{customer.code}</option>
+              <option key={customer.id} value={customer.id}>
+                {customer.code}
+              </option>
             ))}
           </NativeSelect>
         </label>
@@ -93,7 +106,9 @@ async function Controls({ params }: { params: RawParams }) {
           <NativeSelect name="warehouse" defaultValue={filters.warehouseId}>
             <option value="">ทั้งหมด</option>
             {warehouses.map((warehouse) => (
-              <option key={warehouse.id} value={warehouse.id}>{warehouse.code}</option>
+              <option key={warehouse.id} value={warehouse.id}>
+                {warehouse.code}
+              </option>
             ))}
           </NativeSelect>
         </label>
@@ -102,7 +117,9 @@ async function Controls({ params }: { params: RawParams }) {
           <NativeSelect name="actor" defaultValue={filters.actorId}>
             <option value="">ทั้งหมด</option>
             {(staff.data ?? []).map((person) => (
-              <option key={person.id} value={person.id}>{person.full_name || person.id.slice(0, 8)}</option>
+              <option key={person.id} value={person.id}>
+                {person.full_name || person.id.slice(0, 8)}
+              </option>
             ))}
           </NativeSelect>
         </label>
@@ -111,9 +128,14 @@ async function Controls({ params }: { params: RawParams }) {
           แสดง
         </Button>
         <fieldset className="flex flex-wrap gap-x-5 gap-y-2 md:col-span-3 lg:col-span-6">
-          <legend className="mb-1 text-base font-semibold">ประเภทรายการ (ไม่เลือก = ทั้งหมด)</legend>
+          <legend className="mb-1 text-base font-semibold">
+            ประเภทรายการ (ไม่เลือก = ทั้งหมด)
+          </legend>
           {TYPE_OPTIONS.map(([value, label]) => (
-            <label key={value} className="flex min-h-11 items-center gap-2 text-base">
+            <label
+              key={value}
+              className="flex min-h-11 items-center gap-2 text-base"
+            >
               <input
                 type="checkbox"
                 name="type"
@@ -134,7 +156,12 @@ async function Results({ params }: { params: RawParams }) {
   const filters = filtersOf(params);
   const range = daysBetween(filters.from, filters.to);
   if (range === null || range < 0 || range > 365) {
-    return <EmptyState icon={HistoryIcon} title="ช่วงวันที่ไม่ถูกต้อง (ต้องไม่เกิน 366 วัน และวันเริ่มต้องไม่เกินวันสิ้นสุด)" />;
+    return (
+      <EmptyState
+        icon={HistoryIcon}
+        title="ช่วงวันที่ไม่ถูกต้อง (ต้องไม่เกิน 366 วัน และวันเริ่มต้องไม่เกินวันสิ้นสุด)"
+      />
+    );
   }
   const apiFilters = {
     from: filters.from,
@@ -149,7 +176,12 @@ async function Results({ params }: { params: RawParams }) {
     return <EmptyState icon={HistoryIcon} title={result.error.message} />;
   }
   if (result.data.rows.length === 0) {
-    return <EmptyState icon={HistoryIcon} title="ไม่มีการเคลื่อนไหวสต็อกในช่วงที่เลือก" />;
+    return (
+      <EmptyState
+        icon={HistoryIcon}
+        title="ไม่มีการเคลื่อนไหวสต็อกในช่วงที่เลือก"
+      />
+    );
   }
 
   const query = new URLSearchParams({ from: filters.from, to: filters.to });
@@ -173,15 +205,25 @@ async function Results({ params }: { params: RawParams }) {
   );
 }
 
-async function ControlsFromParams({ searchParams }: { searchParams: PageProps<"/reports/movements">["searchParams"] }) {
+async function ControlsFromParams({
+  searchParams,
+}: {
+  searchParams: PageProps<"/reports/movements">["searchParams"];
+}) {
   return <Controls params={await searchParams} />;
 }
 
-async function ResultsFromParams({ searchParams }: { searchParams: PageProps<"/reports/movements">["searchParams"] }) {
+async function ResultsFromParams({
+  searchParams,
+}: {
+  searchParams: PageProps<"/reports/movements">["searchParams"];
+}) {
   return <Results params={await searchParams} />;
 }
 
-export default function MovementsReportPage(props: PageProps<"/reports/movements">) {
+export default function MovementsReportPage(
+  props: PageProps<"/reports/movements">,
+) {
   return (
     <>
       <PageHeader

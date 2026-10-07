@@ -3,7 +3,11 @@ import "server-only";
 import { NextResponse } from "next/server";
 
 import { authorizeAction } from "@/lib/auth";
-import { buildReportWorkbook, MAX_EXPORT_ROWS, type WorkbookInput } from "@/lib/excel";
+import {
+  buildReportWorkbook,
+  MAX_EXPORT_ROWS,
+  type WorkbookInput,
+} from "@/lib/excel";
 import { ERROR_MESSAGES } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
@@ -48,7 +52,10 @@ export async function fetchAllRows<T>(
 
 export function exportErrorResponse(error: unknown): NextResponse {
   if (error instanceof ExportError) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
+    return NextResponse.json(
+      { ok: false, error: error.message },
+      { status: error.status },
+    );
   }
   logger.error("export.failed", error);
   return NextResponse.json(
@@ -87,7 +94,10 @@ export async function sendWorkbook<Row>(input: {
   });
   if (error) {
     logger.error("export.audit_failed", error);
-    throw new ExportError("บันทึกประวัติการส่งออกไม่สำเร็จ จึงยังไม่ส่งออกไฟล์", 500);
+    throw new ExportError(
+      "บันทึกประวัติการส่งออกไม่สำเร็จ จึงยังไม่ส่งออกไฟล์",
+      500,
+    );
   }
 
   const buffer = await buildReportWorkbook({
