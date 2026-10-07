@@ -10,8 +10,9 @@
 |---|---|
 | `phase-0-setup.md` | ✅ เสร็จและรีวิวผ่านแล้ว (docs/phase-0-review.md) |
 | `phase-1-auth-catalog.md` | ✅ เสร็จและรีวิวแล้ว (`docs/phase-1-review.md`) |
-| `phase-2-stock.md` | ✅ **พร้อมใช้:** รับเข้าตาม Invoice, เบิกออกแบบ FEFO, รายงานรูปแบบลูกค้ารายแรก |
-| `drafts/phase-3 … phase-7` | 📝 ร่าง: **ยังไม่ต้องใช้** Opus จะปรับให้ตรงกับโค้ดจริงหลังรีวิวเฟสก่อนหน้า แล้วย้ายออกมาไว้ที่ `prompts/` ทีละไฟล์ |
+| `phase-2-stock.md` | ✅ เสร็จและรีวิวแล้ว (`docs/phase-2-review.md`) |
+| `phase-3-realtime.md` | ✅ **พร้อมใช้:** real time, dashboard พนักงาน + เจ้าของสินค้า, แจ้งเตือน, PWA, เตรียม demo |
+| `drafts/phase-4 … phase-7` | 📝 ร่าง: **ยังไม่ต้องใช้** Opus จะปรับให้ตรงกับโค้ดจริงหลังรีวิวเฟสก่อนหน้า แล้วย้ายออกมาไว้ที่ `prompts/` ทีละไฟล์ |
 | `review.md` | Part B: prompt ให้ Sonnet แก้ตามผลรีวิว |
 
 กฎกลางที่ทุกเฟสต้องทำตามอยู่ใน `docs/STANDARDS.md`
