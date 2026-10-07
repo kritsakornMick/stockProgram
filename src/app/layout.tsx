@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans_Thai } from "next/font/google";
+import { DevChannelCount } from "@/components/dev-channel-count";
 import { OfflineBanner } from "@/components/offline-banner";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -20,7 +21,11 @@ const plexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: "Pinnacle Express · ระบบคลังสินค้า",
+  // iOS: opens full screen from the home screen with the app name below the icon.
+  appleWebApp: { capable: true, title: "Pinnacle", statusBarStyle: "default" },
 };
+
+export const viewport: Viewport = { themeColor: "#2C2C2A" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -32,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <OfflineBanner />
         {children}
         <Toaster position="top-center" />
+        <DevChannelCount />
       </body>
     </html>
   );

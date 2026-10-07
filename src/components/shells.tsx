@@ -2,6 +2,7 @@ import { LogOutIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { BrandLockup } from "@/components/brand-mark";
+import { NotificationBellLoader } from "@/features/notifications/components/bell-loader";
 import { BottomNav, SidebarNav } from "@/components/nav-links";
 import { SubmitButton } from "@/components/submit-button";
 import type { CurrentUser } from "@/lib/access";
@@ -64,6 +65,7 @@ export function StaffShell({
             <BrandLockup />
           </div>
           <div className="ml-auto flex items-center gap-4">
+            <NotificationBellLoader audience="staff" />
             <UserChip user={user} />
             <div className="hidden lg:block">
               <SignOutButton />
@@ -104,6 +106,7 @@ export function PortalShell({
             </span>
           </div>
           <div className="flex items-center gap-3">
+            <NotificationBellLoader audience="customer" tone="dark" />
             <span className="hidden max-w-[10rem] truncate text-base text-sidebar-foreground md:block">
               {user.fullName || user.email}
             </span>
