@@ -279,11 +279,7 @@ begin
   perform tests.assert_throws(format('select tests.issue(%L, gen_random_uuid(), 1)', v_issue), 'NOT_FOUND');
   perform tests.assert_throws(format($q$select public.issue_stock(%L, %L, 1, null, null, null, null)$q$, v_issue, v_pn), 'VALIDATION_FAILED');
   perform tests.logout();
-  update public.products set is_active = false where id = v_pn;
-  perform tests.login_as(v_staff);
-  perform tests.assert_throws(format('select tests.issue(%L, %L, 1)', v_issue, v_pn), 'PRODUCT_INACTIVE');
-  perform tests.logout();
-  update public.products set is_active = true where id = v_pn;
+  -- an inactive product can still be issued (Phase 2 review MINOR-1): see 260_inactive_decrease.test.sql
 
   -- authorization
   perform tests.login_as(v_cust);

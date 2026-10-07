@@ -112,7 +112,7 @@ begin
   v_res := tests.adjust(v_p, v_s1, null, 1, 'damaged');
   perform tests.assert(v_res ->> 'damaged_movement_id' is null, 'only a negative damaged adjustment moves stock to DAMAGED');
   -- the damaged transfer fails as a whole when the source is short
-  perform tests.assert_throws(format('select tests.adjust(%L, %L, null, -9, ''damaged'')', v_p, v_off), 'LOCATION_INACTIVE');
+  perform tests.assert_throws(format('select tests.adjust(%L, %L, null, -9, ''damaged'')', v_p, v_off), 'INSUFFICIENT_STOCK');
   perform tests.logout();
 
   -- lots
@@ -207,7 +207,7 @@ begin
   perform tests.assert_throws(format('select tests.transfer(%L, null, %L, %L, 0)', v_p, v_s1, v_s2), 'INVALID_QUANTITY');
   perform tests.assert_throws(format('select tests.transfer(%L, null, %L, %L, 1000001)', v_p, v_s1, v_s2), 'INVALID_QUANTITY');
   perform tests.assert_throws(format('select tests.transfer(%L, null, %L, %L, 1)', v_p, v_s1, v_off), 'LOCATION_INACTIVE');
-  perform tests.assert_throws(format('select tests.transfer(%L, null, %L, %L, 1)', v_p, v_off, v_s1), 'LOCATION_INACTIVE');
+  perform tests.assert_throws(format('select tests.transfer(%L, null, %L, %L, 1)', v_p, v_off, v_s1), 'INSUFFICIENT_STOCK');
   perform tests.assert_throws(format('select tests.transfer(%L, null, gen_random_uuid(), %L, 1)', v_p, v_s1), 'NOT_FOUND');
   perform tests.assert_throws(format('select tests.transfer(%L, null, %L, gen_random_uuid(), 1)', v_p, v_s1), 'NOT_FOUND');
   perform tests.assert_throws(format('select tests.transfer(gen_random_uuid(), null, %L, %L, 1)', v_s1, v_s2), 'NOT_FOUND');
