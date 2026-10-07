@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 
 // One idempotency key per request, created when the request is first made and kept for retries
 // of the same request (docs/STANDARDS.md §6). If the user changes anything in the request, the
@@ -24,4 +24,13 @@ export function useRequestKey(): {
   }, []);
 
   return { keyFor, done };
+}
+
+// A key for a plain form: made once when the form is first rendered. The hidden input that
+// carries it must have suppressHydrationWarning, because the server render and the browser make
+// different keys; the one in the DOM (the server one) is what the form submits, and it is just as
+// unique.
+export function useFormKey(): string {
+  const [key] = useState(() => crypto.randomUUID());
+  return key;
 }

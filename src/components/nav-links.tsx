@@ -10,8 +10,16 @@ import { staffNavItems } from "@/components/nav-items";
 import type { AppRole } from "@/lib/access";
 import { cn } from "@/lib/utils";
 
-function isActive(pathname: string, href: string): boolean {
+function matches(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+// The item with the longest matching path is the active one, so /stock/adjust highlights
+// "ปรับยอด" and not "สต็อก" as well.
+function activeHref(pathname: string, hrefs: string[]): string | undefined {
+  return hrefs
+    .filter((href) => matches(pathname, href))
+    .sort((a, b) => b.length - a.length)[0];
 }
 
 // Sidebar list for desktop (DESIGN §5.1): the active item has amber text, a charcoal-light
@@ -19,10 +27,14 @@ function isActive(pathname: string, href: string): boolean {
 export function SidebarNav({ role }: { role: AppRole }) {
   const pathname = usePathname();
   const items = staffNavItems(role);
+  const current = activeHref(
+    pathname,
+    items.map((item) => item.href),
+  );
   return (
     <nav aria-label="เมนูหลัก" className="flex flex-col gap-1 px-3">
       {items.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
+        const active = href === current;
         return (
           <Link
             key={href}
@@ -58,6 +70,10 @@ export function BottomNav({
   const [open, setOpen] = useState(false);
   const hydrated = useHydrated();
   const primary = items.filter((item) => item.primary);
+  const current = activeHref(
+    pathname,
+    items.map((item) => item.href),
+  );
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden">
@@ -73,7 +89,7 @@ export function BottomNav({
               onClick={() => setOpen(false)}
               className={cn(
                 "flex min-h-12 items-center gap-3 rounded-md px-3 text-base font-medium",
-                isActive(pathname, href)
+                href === current
                   ? "bg-sidebar-accent text-sidebar-accent-foreground"
                   : "hover:bg-sidebar-accent/60",
               )}
@@ -92,7 +108,7 @@ export function BottomNav({
         className="flex border-t border-sidebar-border bg-sidebar text-sidebar-foreground"
       >
         {primary.map(({ href, label, icon: Icon }) => {
-          const active = isActive(pathname, href);
+          const active = href === current;
           return (
             <Link
               key={href}

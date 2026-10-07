@@ -1,8 +1,14 @@
 import {
+  ArrowRightLeftIcon,
+  BarChart3Icon,
+  BoxesIcon,
+  InboxIcon,
   LayoutDashboardIcon,
   PackageIcon,
   SettingsIcon,
+  SlidersHorizontalIcon,
   StoreIcon,
+  TruckIcon,
   UsersIcon,
   WarehouseIcon,
   type LucideIcon,
@@ -19,13 +25,19 @@ export type NavItem = {
 };
 
 const STAFF_ITEMS: NavItem[] = [
+  { href: "/dashboard", label: "แดชบอร์ด", icon: LayoutDashboardIcon },
+  { href: "/receiving", label: "รับสินค้า", icon: InboxIcon, primary: true },
+  { href: "/issues", label: "เบิก/ส่งออก", icon: TruckIcon, primary: true },
+  { href: "/stock", label: "สต็อก", icon: BoxesIcon, primary: true },
   {
-    href: "/dashboard",
-    label: "แดชบอร์ด",
-    icon: LayoutDashboardIcon,
+    href: "/scan/move",
+    label: "ย้าย",
+    icon: ArrowRightLeftIcon,
     primary: true,
   },
-  { href: "/products", label: "สินค้า", icon: PackageIcon, primary: true },
+  { href: "/stock/adjust", label: "ปรับยอด", icon: SlidersHorizontalIcon },
+  { href: "/products", label: "สินค้า", icon: PackageIcon },
+  { href: "/reports/client", label: "รายงาน", icon: BarChart3Icon },
 ];
 
 const ADMIN_ITEMS: NavItem[] = [

@@ -64,6 +64,46 @@ export const STATUS_MAP = {
     tone: "neutral",
     icon: ClipboardCheckIcon,
   },
+  // receipt reconciliation (expected on the invoice against received)
+  "recon.ok": { label: "ตรงกัน", tone: "success", icon: CheckCircle2Icon },
+  "recon.short": { label: "ขาด", tone: "danger-soft", icon: AlertTriangleIcon },
+  "recon.over": {
+    label: "เกิน",
+    tone: "warning-soft",
+    icon: AlertTriangleIcon,
+  },
+  "recon.unexpected": {
+    label: "ไม่อยู่ในรายการ",
+    tone: "warning-soft",
+    icon: AlertCircleIcon,
+  },
+  "recon.bbd_mismatch": {
+    label: "BBD ไม่ตรง",
+    tone: "danger-soft",
+    icon: AlertTriangleIcon,
+  },
+  // goods issues
+  "issue.open": {
+    label: "เปิดอยู่",
+    tone: "warning-soft",
+    icon: ClipboardListIcon,
+  },
+  "issue.closed": {
+    label: "ปิดแล้ว",
+    tone: "neutral",
+    icon: ClipboardCheckIcon,
+  },
+  // best-before state of a lot
+  "expiry.expired": {
+    label: "หมดอายุแล้ว",
+    tone: "danger",
+    icon: AlertTriangleIcon,
+  },
+  "expiry.soon": {
+    label: "ใกล้หมดอายุ",
+    tone: "warning-soft",
+    icon: AlertCircleIcon,
+  },
   // locations
   "location.storage": { label: "จัดเก็บ", tone: "neutral", icon: LayersIcon },
   "location.receiving": {
