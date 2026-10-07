@@ -1,0 +1,75 @@
+import { createClient } from "@supabase/supabase-js";
+import type { Page } from "@playwright/test";
+import * as OTPAuth from "otpauth";
+
+import { readTestEnv } from "../../scripts/lib/env-file";
+
+// Credentials of the users created by `npm run seed:dev` (in .env.test.local, never printed).
+export type SeedRole = "ADMIN" | "STAFF" | "CUSTOMER_A" | "CUSTOMER_B";
+
+export function credentials(role: SeedRole): {
+  email: string;
+  password: string;
+} {
+  const env = readTestEnv();
+  const email = env[`E2E_${role}_EMAIL`];
+  const password = env[`E2E_${role}_PASSWORD`];
+  if (!email || !password) {
+    throw new Error("Missing test credentials: run `npm run seed:dev` first.");
+  }
+  return { email, password };
+}
+
+// windowOffset 1 gives the code of the next 30-second window (Supabase accepts one window of
+// clock skew). Parallel Playwright projects use different offsets so two logins in the same
+// moment never submit the same code.
+export function totpCode(secret: string, windowOffset = 0): string {
+  return new OTPAuth.TOTP({
+    secret: OTPAuth.Secret.fromBase32(secret),
+    algorithm: "SHA1",
+    digits: 6,
+    period: 30,
+  }).generate({ timestamp: Date.now() + windowOffset * 30_000 });
+}
+
+export function adminTotpSecret(): string {
+  const secret = readTestEnv().E2E_ADMIN_TOTP_SECRET;
+  if (!secret)
+    throw new Error("Missing E2E_ADMIN_TOTP_SECRET: run `npm run seed:dev`.");
+  return secret;
+}
+
+export async function fillLogin(page: Page, email: string, password: string) {
+  await page.goto("/login");
+  await page.getByLabel("อีเมล").fill(email);
+  await page.getByLabel("รหัสผ่าน").fill(password);
+  await page.getByRole("button", { name: "เข้าสู่ระบบ" }).click();
+}
+
+// Signs in as a seed user. The admin also passes the TOTP step.
+export async function loginAs(page: Page, role: SeedRole, windowOffset = 0) {
+  const { email, password } = credentials(role);
+  await fillLogin(page, email, password);
+  if (role === "ADMIN") {
+    await page.waitForURL("**/mfa/verify");
+    await submitTotp(page, adminTotpSecret(), windowOffset);
+  }
+  await page.waitForURL(
+    role.startsWith("CUSTOMER") ? "**/portal" : "**/dashboard",
+  );
+}
+
+export async function submitTotp(page: Page, secret: string, windowOffset = 0) {
+  await page.getByLabel("รหัส 6 หลัก").fill(totpCode(secret, windowOffset));
+  await page.getByRole("button", { name: "ยืนยัน" }).click();
+}
+
+// Admin API client for fixtures that tests create and remove themselves (dev project only,
+// guarded by globalSetup). Never used for assertions about what a user may see.
+export function adminApi() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    process.env.SUPABASE_SECRET_KEY ?? "",
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+}

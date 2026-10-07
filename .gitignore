@@ -50,3 +50,6 @@ next-env.d.ts
 
 # confidential client documents (never commit)
 docs/private/
+
+# saved browser sessions of the E2E seed users
+tests/e2e/.auth/

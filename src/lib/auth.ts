@@ -1,0 +1,112 @@
+import "server-only";
+
+import { redirect } from "next/navigation";
+import { cache } from "react";
+
+import {
+  decideAccess,
+  pathForDenial,
+  needsMfa,
+  type AccessFacts,
+  type AppRole,
+  type AssuranceLevel,
+  type CurrentUser,
+  type GuardOptions,
+} from "@/lib/access";
+import { actionError, type ActionResult } from "@/lib/errors";
+import { logger } from "@/lib/logger";
+import { createClient } from "@/lib/supabase/server";
+
+export type { AppRole, CurrentUser, GuardOptions } from "@/lib/access";
+
+// Reads the verified identity (getClaims validates the JWT; getSession is never trusted on the
+// server) and the user's own profile through the user-scoped client, so RLS applies. A missing
+// or inactive profile reads as "no-profile": the user has zero access (docs/STANDARDS.md §5.5).
+// Memoised per request.
+const readAccessFacts = cache(async (): Promise<AccessFacts> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (error || !claims?.sub) return { status: "anonymous" };
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role, customer_id, full_name, must_change_password")
+    .eq("id", claims.sub)
+    .maybeSingle();
+
+  if (profileError) {
+    logger.error("auth.profile_read_failed", profileError);
+    return { status: "no-profile" };
+  }
+  if (!profile) return { status: "no-profile" };
+
+  const aal: AssuranceLevel = claims.aal === "aal2" ? "aal2" : "aal1";
+  return {
+    status: "ok",
+    user: {
+      id: claims.sub,
+      email: typeof claims.email === "string" ? claims.email : "",
+      role: profile.role,
+      customerId: profile.customer_id,
+      fullName: profile.full_name,
+      mustChangePassword: profile.must_change_password,
+      aal,
+    },
+  };
+});
+
+// Only asked for when an aal1 session needs aal2, so most requests skip this extra call.
+async function hasVerifiedTotpFactor(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  if (error) {
+    logger.error("auth.list_factors_failed", error);
+    return false;
+  }
+  return data.totp.some((factor) => factor.status === "verified");
+}
+
+async function evaluate(options: GuardOptions) {
+  const facts = await readAccessFacts();
+  const needsFactorLookup =
+    facts.status === "ok" &&
+    needsMfa(facts.user.role, options) &&
+    facts.user.aal !== "aal2" &&
+    !options.allowAal1;
+  const hasFactor = needsFactorLookup ? await hasVerifiedTotpFactor() : false;
+  return {
+    outcome: decideAccess(facts, hasFactor, options),
+    role: facts.status === "ok" ? facts.user.role : undefined,
+  };
+}
+
+// For pages and layouts: returns the user or redirects to the right page. This is UX; the real
+// enforcement is RLS and the RPC checks.
+export async function requireRole(
+  roles: readonly AppRole[],
+  options: Omit<GuardOptions, "roles"> = {},
+): Promise<CurrentUser> {
+  const { outcome, role } = await evaluate({ ...options, roles });
+  if (!outcome.ok) redirect(pathForDenial(outcome.reason, role));
+  return outcome.user;
+}
+
+export async function requireUser(
+  options: Omit<GuardOptions, "roles"> = {},
+): Promise<CurrentUser> {
+  const { outcome, role } = await evaluate(options);
+  if (!outcome.ok) redirect(pathForDenial(outcome.reason, role));
+  return outcome.user;
+}
+
+// For server actions: the same rules, but a refusal is returned as FORBIDDEN instead of a
+// redirect, so the client can react (for example by opening /mfa/verify).
+export async function authorizeAction(
+  roles: readonly AppRole[] | undefined,
+  options: Omit<GuardOptions, "roles"> = {},
+): Promise<ActionResult<CurrentUser>> {
+  const { outcome } = await evaluate({ ...options, roles });
+  if (!outcome.ok) return { ok: false, error: actionError("FORBIDDEN") };
+  return { ok: true, data: outcome.user };
+}

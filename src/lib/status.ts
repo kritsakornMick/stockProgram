@@ -1,0 +1,119 @@
+import {
+  AlertCircleIcon,
+  AlertTriangleIcon,
+  BanIcon,
+  CheckCircle2Icon,
+  CircleOffIcon,
+  ClipboardCheckIcon,
+  ClipboardListIcon,
+  ClockIcon,
+  HandIcon,
+  InboxIcon,
+  LayersIcon,
+  PackageIcon,
+  SendIcon,
+  TruckIcon,
+  XCircleIcon,
+  type LucideIcon,
+} from "lucide-react";
+
+// The single status map (docs/DESIGN.md §2). Every status is icon + Thai label + color:
+// never color alone. Components use these tokens through StatusBadge.
+export type StatusTone =
+  | "neutral"
+  | "amber"
+  | "charcoal"
+  | "success"
+  | "danger-soft"
+  | "danger"
+  | "warning-soft"
+  | "info-soft";
+
+export type StatusDefinition = {
+  label: string;
+  tone: StatusTone;
+  icon: LucideIcon;
+};
+
+export const STATUS_MAP = {
+  // orders
+  "order.pending": { label: "รอดำเนินการ", tone: "neutral", icon: ClockIcon },
+  "order.picking": { label: "กำลังหยิบ", tone: "amber", icon: HandIcon },
+  "order.packed": { label: "แพ็กแล้ว", tone: "charcoal", icon: PackageIcon },
+  "order.shipped": { label: "ส่งแล้ว", tone: "success", icon: TruckIcon },
+  "order.cancelled": {
+    label: "ยกเลิก",
+    tone: "danger-soft",
+    icon: XCircleIcon,
+  },
+  // flags
+  overdue: { label: "เกินกำหนด", tone: "danger", icon: AlertTriangleIcon },
+  "low-stock": {
+    label: "ใกล้หมด",
+    tone: "warning-soft",
+    icon: AlertCircleIcon,
+  },
+  // goods receipts
+  "receipt.open": {
+    label: "เปิดอยู่",
+    tone: "warning-soft",
+    icon: ClipboardListIcon,
+  },
+  "receipt.closed": {
+    label: "ปิดแล้ว",
+    tone: "neutral",
+    icon: ClipboardCheckIcon,
+  },
+  // locations
+  "location.storage": { label: "จัดเก็บ", tone: "neutral", icon: LayersIcon },
+  "location.receiving": {
+    label: "รับเข้า",
+    tone: "info-soft",
+    icon: InboxIcon,
+  },
+  "location.damaged": {
+    label: "ชำรุด",
+    tone: "danger-soft",
+    icon: BanIcon,
+  },
+  "location.shipping": { label: "รอส่ง", tone: "charcoal", icon: SendIcon },
+  // generic record state (users, customers, warehouses, products)
+  active: {
+    label: "ใช้งาน",
+    tone: "success",
+    icon: CheckCircle2Icon,
+  },
+  inactive: {
+    label: "ปิดใช้งาน",
+    tone: "neutral",
+    icon: CircleOffIcon,
+  },
+} as const satisfies Record<string, StatusDefinition>;
+
+export type StatusKey = keyof typeof STATUS_MAP;
+
+export function locationKindStatus(
+  kind: "storage" | "receiving" | "damaged" | "shipping",
+): StatusKey {
+  return `location.${kind}`;
+}
+
+// Movement quantities always show their sign, in green (in) or red (out): "+5" / "−3".
+export function formatSignedQuantity(quantity: number): {
+  text: string;
+  className: string;
+} {
+  if (quantity > 0) {
+    return {
+      text: `+${quantity.toLocaleString("th-TH")}`,
+      className: "text-success-soft-foreground",
+    };
+  }
+  if (quantity < 0) {
+    return {
+      text: `−${Math.abs(quantity).toLocaleString("th-TH")}`,
+      className: "text-danger-soft-foreground",
+    };
+  }
+  return { text: "0", className: "text-muted-foreground" };
+}

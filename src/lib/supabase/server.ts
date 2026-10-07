@@ -2,6 +2,7 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 import { publicEnv } from "@/lib/env";
 import type { Database } from "@/types/database";
@@ -9,6 +10,10 @@ import type { Database } from "@/types/database";
 // Server client bound to the current user's cookies, so RLS applies as that user.
 // Create a new client per request; never share one between requests.
 export async function createClient() {
+  // Everything that talks to Supabase on behalf of a user happens at request time. Without this,
+  // Cache Components tries to run the auth code (which reads Date.now()) while prerendering the
+  // App Shell and reports "unstable value while prerendering".
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient<Database>(

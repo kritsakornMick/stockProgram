@@ -1,0 +1,128 @@
+import { LogOutIcon } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { BrandLockup } from "@/components/brand-mark";
+import { BottomNav, SidebarNav } from "@/components/nav-links";
+import { SubmitButton } from "@/components/submit-button";
+import type { CurrentUser } from "@/lib/access";
+import { signOutAction } from "@/features/auth/actions";
+
+const ROLE_LABELS = {
+  admin: "ผู้ดูแลระบบ",
+  staff: "พนักงานคลัง",
+  customer: "เจ้าของสินค้า",
+} as const;
+
+function SignOutButton({
+  variant = "secondary",
+}: {
+  variant?: "secondary" | "ghost";
+}) {
+  return (
+    <form action={signOutAction}>
+      <SubmitButton variant={variant} size="sm" pendingLabel="กำลังออก…">
+        <LogOutIcon aria-hidden="true" />
+        ออกจากระบบ
+      </SubmitButton>
+    </form>
+  );
+}
+
+function UserChip({ user }: { user: CurrentUser }) {
+  return (
+    <div className="flex min-w-0 flex-col items-end leading-tight">
+      <span className="max-w-[12rem] truncate text-base font-semibold">
+        {user.fullName || user.email}
+      </span>
+      <span className="text-[13px] text-muted-foreground">
+        {ROLE_LABELS[user.role]}
+      </span>
+    </div>
+  );
+}
+
+// Staff and admin shell (DESIGN §5.1): charcoal sidebar on desktop, white top bar, and a
+// charcoal bottom bar on phones. The user comes from requireRole() in the layout.
+export function StaffShell({
+  user,
+  children,
+}: {
+  user: CurrentUser;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 bg-sidebar py-5 text-sidebar-foreground lg:flex">
+        <div className="px-6 text-background">
+          <BrandLockup variant="light" />
+        </div>
+        <SidebarNav role={user.role} />
+      </aside>
+      <div className="flex min-w-0 flex-col">
+        <header className="flex h-16 items-center justify-between gap-3 border-b border-border bg-card px-4 md:px-6">
+          <div className="lg:hidden">
+            <BrandLockup />
+          </div>
+          <div className="ml-auto flex items-center gap-4">
+            <UserChip user={user} />
+            <div className="hidden lg:block">
+              <SignOutButton />
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-28 md:p-6 lg:pb-6">
+          {children}
+        </main>
+      </div>
+      <BottomNav
+        role={user.role}
+        menuFooter={<SignOutButton variant="ghost" />}
+      />
+    </div>
+  );
+}
+
+// Merchant portal shell (DESIGN §5.3): calmer, a charcoal top bar with the merchant name and
+// no sidebar.
+export function PortalShell({
+  user,
+  customerName,
+  children,
+}: {
+  user: CurrentUser;
+  customerName: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-h-dvh">
+      <header className="bg-sidebar text-background">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 md:px-6">
+          <div className="flex min-w-0 items-center gap-4">
+            <BrandLockup variant="light" />
+            <span className="hidden truncate border-l border-sidebar-border pl-4 text-base font-medium text-sidebar-foreground sm:block">
+              {customerName}
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="hidden max-w-[10rem] truncate text-base text-sidebar-foreground md:block">
+              {user.fullName || user.email}
+            </span>
+            <form action={signOutAction}>
+              <SubmitButton
+                variant="secondary"
+                size="sm"
+                pendingLabel="กำลังออก…"
+              >
+                <LogOutIcon aria-hidden="true" />
+                ออกจากระบบ
+              </SubmitButton>
+            </form>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-[1200px] p-4 md:p-6">
+        {children}
+      </main>
+    </div>
+  );
+}

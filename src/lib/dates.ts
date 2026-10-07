@@ -1,0 +1,43 @@
+// Dates are shown in Thai, in the Asia/Bangkok time zone (docs/STANDARDS.md §7). Timestamps come
+// from the database as ISO 8601 strings (timestamptz); business dates (expiry) come as YYYY-MM-DD.
+
+const TIME_ZONE = "Asia/Bangkok";
+
+const dateTimeFormat = new Intl.DateTimeFormat("th-TH", {
+  timeZone: TIME_ZONE,
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+const dateFormat = new Intl.DateTimeFormat("th-TH", {
+  timeZone: TIME_ZONE,
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+});
+
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "-";
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "-" : dateTimeFormat.format(date);
+}
+
+// A date without a time (for example a lot's BBD). It is formatted from the calendar date
+// itself, so the viewer's time zone can never shift it by a day.
+export function formatDate(value: string | null | undefined): string {
+  if (!value) return "-";
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return "-";
+  const [, year, month, day] = match;
+  const date = new Date(
+    Date.UTC(Number(year), Number(month) - 1, Number(day), 12),
+  );
+  return dateFormat.format(date);
+}
+
+export function formatNumber(value: number): string {
+  return value.toLocaleString("th-TH");
+}

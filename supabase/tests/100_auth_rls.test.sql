@@ -296,3 +296,26 @@ begin
   perform tests.logout();
 end;
 $$;
+
+-- Auth admin API: the user row is inserted first and app_metadata is written afterwards.
+do $$
+declare
+  v_cust uuid := tests.make_customer();
+  v_id uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
+  values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          v_id::text || '@test.invalid', '{"provider": "email"}'::jsonb, '{}'::jsonb);
+  perform tests.assert_eq((select count(*) from public.profiles where id = v_id), 0::bigint, 'no role yet -> no profile');
+
+  update auth.users set raw_app_meta_data = raw_app_meta_data || jsonb_build_object('role', 'customer', 'customer_id', v_cust, 'full_name', 'Late')
+   where id = v_id;
+  perform tests.assert(
+    (select role = 'customer' and customer_id = v_cust and full_name = 'Late' from public.profiles where id = v_id),
+    'profile is created when app_metadata gains a role');
+
+  -- A later metadata change does not rewrite an existing profile.
+  update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role": "admin"}'::jsonb where id = v_id;
+  perform tests.assert_eq((select role::text from public.profiles where id = v_id), 'customer'::text, 'existing profile is left alone');
+end;
+$$;
