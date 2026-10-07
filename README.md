@@ -54,6 +54,7 @@ Fill `.env.local` from the Supabase dashboard. Each variable in [`.env.example`]
 | `npm run db:types`                   | Regenerates `src/types/database.ts` (see below)                                                                                                                                                                   |
 | `npm run seed:dev`                   | Seeds the dev DB (customers, warehouse, demo products, 4 test users) and writes test credentials to `.env.test.local`. Safe to run again                                                                          |
 | `npm run bootstrap:admin -- <email>` | Promotes an existing Supabase Auth user to the first admin. Refuses if any admin exists                                                                                                                           |
+| `npm run demo:prepare`               | Gets the dev DB ready for a rehearsal or the demo: runs the seed, re-arms the low-stock demo product, creates a **fresh** open receipt (with an invoice list) and a fresh open issue, prints the document numbers and the codes to scan. Safe to repeat; never deletes ledger rows. See `docs/DEMO.md` |
 | `npm run check`                      | lint, typecheck, test, test:db, build, stopping at the first failure                                                                                                                                              |
 
 ### Generating database types
@@ -106,3 +107,11 @@ npm run bootstrap:admin -- you@example.com
 Then log in at `/login` and enrol MFA with an authenticator app. Further users are created by the admin at `/admin/users`.
 
 `/dev/design` is the living style guide (returns 404 when `APP_ENV=production`).
+
+## Realtime, the portal and the PWA (Phase 3)
+
+- **Live screens.** `useLiveQuery` (`src/lib/realtime/use-live-query.ts`) subscribes to Postgres Changes (`stock_levels`, `inbound_receipts`, `outbound_issues`, `notifications` are in the `supabase_realtime` publication; `stock_movements` is not) and refetches through a server action: debounced 300 ms, never two fetches at once, a refetch after every (re)subscribe, on window focus and every 60 s on the dashboards. If the channel fails the screen shows "กำลังเชื่อมต่อใหม่…" and rebuilds the channel with backoff (1 s up to 30 s). Realtime respects row-level security: a customer never receives events for another customer.
+- **Dev channel counter.** In development a small badge at the bottom-left shows how many realtime channels are open (it must stay flat while you navigate).
+- **Brand-owner portal** (`/portal`): live and read only; its data comes from the `portal_*` database functions, which take the customer from the session.
+- **PWA.** `src/app/manifest.ts` + icons in `public/icons` (regenerate with `npx tsx scripts/generate-pwa-icons.ts`). There is deliberately no service worker: stock numbers must always come from the server. While the browser is offline a red banner shows and every button that changes stock is disabled.
+- **Demo.** `docs/DEMO.md` (Thai) is the 10-minute script; `npm run demo:prepare` resets the starting point.
