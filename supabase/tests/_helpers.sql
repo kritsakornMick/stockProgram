@@ -111,3 +111,97 @@ begin
     p_expected_message, p_sql;
 end;
 $$;
+
+-- Runs a write (insert/update/delete) and passes only if it is blocked: either an error
+-- (permission denied / row-level security violation) or zero affected rows.
+create function tests.assert_write_blocked(p_sql text, p_message text)
+returns void
+language plpgsql
+as $$
+declare
+  v_rows bigint;
+begin
+  begin
+    execute p_sql;
+    get diagnostics v_rows = row_count;
+  exception
+    when insufficient_privilege then
+      return;
+  end;
+  if v_rows <> 0 then
+    raise exception 'ASSERT FAILED: write was NOT blocked (% rows): % [%]', v_rows, p_message, p_sql;
+  end if;
+end;
+$$;
+
+-- Runs a write and passes only if it succeeds and affects at least one row.
+create function tests.assert_write_allowed(p_sql text, p_message text)
+returns void
+language plpgsql
+as $$
+declare
+  v_rows bigint;
+begin
+  execute p_sql;
+  get diagnostics v_rows = row_count;
+  if v_rows < 1 then
+    raise exception 'ASSERT FAILED: write affected no rows: % [%]', p_message, p_sql;
+  end if;
+end;
+$$;
+
+-- Number of rows a select (given as a full query text) returns for the current role.
+create function tests.visible(p_query text)
+returns bigint
+language plpgsql
+as $$
+declare
+  v_count bigint;
+begin
+  execute 'select count(*) from (' || p_query || ') q' into v_count;
+  return v_count;
+end;
+$$;
+
+-- Fixture builders. Call them as the superuser (before login_as or after logout).
+create function tests.make_customer(p_code text default null)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_id uuid;
+begin
+  insert into public.customers (code, name)
+  values (coalesce(p_code, 'T' || upper(substr(md5(random()::text), 1, 8))), 'Test customer')
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create function tests.make_warehouse(p_code text default null)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_id uuid;
+begin
+  insert into public.warehouses (code, name)
+  values (coalesce(p_code, 'W' || upper(substr(md5(random()::text), 1, 8))), 'Test warehouse')
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create function tests.make_product(p_customer_id uuid, p_sku text default null)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_id uuid;
+begin
+  insert into public.products (customer_id, sku, name)
+  values (p_customer_id, coalesce(p_sku, 'SKU-' || substr(md5(random()::text), 1, 8)), 'Test product')
+  returning id into v_id;
+  return v_id;
+end;
+$$;

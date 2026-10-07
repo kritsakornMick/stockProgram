@@ -24,8 +24,12 @@ describe("toActionError", () => {
     "FORBIDDEN",
     "IDEMPOTENCY_CONFLICT",
     "IMMUTABLE_RECORD",
-    "VALIDATION_FAILED",
     "NOT_FOUND",
+    "CUSTOMER_LOCKED",
+    "SERIAL_MODE_LOCKED",
+    "CUSTOMER_INACTIVE",
+    "LOCATION_PROTECTED",
+    "LAST_ADMIN",
   ];
 
   it.each(knownCodes)(
@@ -43,6 +47,25 @@ describe("toActionError", () => {
       });
     },
   );
+
+  it.each([
+    "VALIDATION_FAILED",
+    "DUPLICATE_SKU_IN_FILE",
+    "SKU_EXISTS",
+  ] as const)(
+    "keeps the database detail for %s so the UI can show row numbers and SKUs",
+    (code) => {
+      expect(
+        toActionError({ message: code, code: "P0001", details: "row 3: sku" }),
+      ).toEqual({ code, message: ERROR_MESSAGES[code], detail: "row 3: sku" });
+    },
+  );
+
+  it("drops the database detail for other codes", () => {
+    expect(
+      toActionError({ message: "FORBIDDEN", details: "staff only" }),
+    ).toEqual(actionError("FORBIDDEN"));
+  });
 
   it("maps a node-postgres style Error whose message is a known code", () => {
     expect(toActionError(new Error("FORBIDDEN"))).toEqual(

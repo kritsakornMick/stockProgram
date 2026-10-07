@@ -9,15 +9,37 @@ export const ERROR_MESSAGES = {
   IMMUTABLE_RECORD: "ไม่สามารถแก้ไขหรือลบบันทึกนี้ได้",
   VALIDATION_FAILED: "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง",
   NOT_FOUND: "ไม่พบข้อมูลที่ต้องการ",
+  CUSTOMER_LOCKED: "ไม่สามารถย้ายสินค้าไปเจ้าของสินค้ารายอื่นได้",
+  SERIAL_MODE_LOCKED:
+    "เปลี่ยนการติดตาม Serial ไม่ได้ เพราะสินค้านี้มีสต็อกหรือประวัติ Serial แล้ว",
+  SKU_EXISTS: "มีรหัสสินค้านี้อยู่ในระบบแล้ว",
+  DUPLICATE_SKU_IN_FILE: "มีรหัสสินค้าซ้ำกันในไฟล์",
+  CUSTOMER_INACTIVE: "เจ้าของสินค้ารายนี้ถูกปิดใช้งานอยู่",
+  LOCATION_PROTECTED: "ไม่สามารถปิดหรือแก้ไขตำแหน่งรับเข้า/ชำรุดได้",
+  LAST_ADMIN: "ต้องมีผู้ดูแลระบบที่ใช้งานอยู่อย่างน้อย 1 คน",
+  SELF_CHANGE_FORBIDDEN: "ไม่สามารถปิดการใช้งานหรือลดสิทธิ์ของตัวเองได้",
+  EMAIL_EXISTS: "อีเมลนี้มีบัญชีอยู่แล้ว",
+  INVALID_CREDENTIALS: "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
+  ACCOUNT_DISABLED: "บัญชีนี้ไม่มีสิทธิ์เข้าใช้งาน",
+  DUPLICATE_CODE: "รหัสนี้ถูกใช้แล้ว",
   UNKNOWN: "เกิดข้อผิดพลาด กรุณาลองใหม่",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES;
 
-export type ActionError = { code: ErrorCode; message: string };
+// detail is set only for codes whose database detail is safe and useful to show (see DETAIL_CODES).
+export type ActionError = { code: ErrorCode; message: string; detail?: string };
 
 export type ActionResult<T> =
   { ok: true; data: T } | { ok: false; error: ActionError };
+
+// Codes whose database detail (row numbers, SKUs) is shown to the user. Other details may hold
+// internal context and are dropped.
+const DETAIL_CODES: readonly ErrorCode[] = [
+  "VALIDATION_FAILED",
+  "DUPLICATE_SKU_IN_FILE",
+  "SKU_EXISTS",
+];
 
 function isErrorCode(value: string): value is ErrorCode {
   // hasOwn, not `in`: a message like "constructor" must not match an inherited property.
@@ -35,13 +57,20 @@ export function actionError(code: ErrorCode): ActionError {
 // personal data).
 export function toActionError(error: unknown): ActionError {
   if (typeof error === "object" && error !== null) {
-    const { message } = error as { message?: unknown };
+    const { message, details } = error as {
+      message?: unknown;
+      details?: unknown;
+    };
     if (
       typeof message === "string" &&
       isErrorCode(message) &&
       message !== "UNKNOWN"
     ) {
-      return actionError(message);
+      const result = actionError(message);
+      if (typeof details === "string" && DETAIL_CODES.includes(message)) {
+        result.detail = details;
+      }
+      return result;
     }
   }
 
