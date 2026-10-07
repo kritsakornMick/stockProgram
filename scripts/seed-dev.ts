@@ -9,6 +9,7 @@ import type pg from "pg";
 import { connectDb } from "./lib/db";
 import { readTestEnv, writeTestEnv } from "./lib/env-file";
 import { assertDevEnvironment } from "./lib/guard";
+import { seedDemoDocuments } from "./lib/seed-demo";
 
 // Seeds the dev database (docs/prompts/phase-1): customers, a warehouse with locations, demo
 // products and four test users. Safe to run again: nothing is duplicated. User passwords and the
@@ -434,6 +435,12 @@ async function main() {
   try {
     const customerIds = await seedCatalog(db);
     await seedUsers(db, customerIds);
+    const created = await seedDemoDocuments(db, customerIds["BRAND-DEMO"] as string);
+    console.log(
+      created
+        ? "Demo receipts, issues and stock for BRAND-DEMO were created."
+        : "Demo documents for BRAND-DEMO already exist (skipped).",
+    );
     console.log(
       "Seed finished. Test credentials were written to .env.test.local.",
     );
