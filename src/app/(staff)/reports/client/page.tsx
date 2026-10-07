@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { FileSpreadsheetIcon, SearchIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -72,6 +73,8 @@ function filtersOf(params: RawParams) {
 }
 
 async function MovementReport({ params }: { params: RawParams }) {
+  // The default date range depends on the current time.
+  await connection();
   const filters = filtersOf(params);
   if (!filters.customerId) {
     return (
@@ -209,6 +212,7 @@ async function MovementReport({ params }: { params: RawParams }) {
 }
 
 async function StockReport({ params }: { params: RawParams }) {
+  await connection();
   const filters = filtersOf(params);
   if (!filters.customerId) {
     return (
@@ -311,6 +315,7 @@ async function StockReport({ params }: { params: RawParams }) {
 }
 
 async function Controls({ params }: { params: RawParams }) {
+  await connection();
   const customers = await listCustomerOptions({ activeOnly: false });
   const filters = filtersOf(params);
   const keep: Record<string, string> = { tab: filters.tab };

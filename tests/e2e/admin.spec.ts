@@ -254,3 +254,79 @@ test("admin changes a setting and it is saved", async ({ page }) => {
   await page.getByRole("button", { name: "บันทึกการตั้งค่า" }).click();
   await expect(page.getByText("บันทึกการตั้งค่าเรียบร้อย")).toBeVisible();
 });
+
+test("deactivating a customer blocks its portal users, reactivating restores them", async ({
+  page,
+  browser,
+}, testInfo) => {
+  const stampValue = `${testInfo.project.name.slice(0, 3)}${Date.now().toString(36)}`;
+  const api = adminApi();
+  const { data: customer, error: customerError } = await api
+    .from("customers")
+    .insert({
+      code: `E2E-DE-${stampValue.toUpperCase().slice(-8)}`,
+      name: "ร้านปิดใช้งาน (E2E)",
+    })
+    .select("id")
+    .single();
+  expect(customerError).toBeNull();
+  const customerId = (customer as { id: string }).id;
+
+  const email = `e2e-${stampValue}@seed.example.com`;
+  const password = `E2e-${stampValue}-pw-1`;
+  const created = await api.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    app_metadata: {
+      role: "customer",
+      customer_id: customerId,
+      full_name: "ผู้ใช้ร้านปิดใช้งาน",
+    },
+  });
+  expect(created.error).toBeNull();
+  const { error: flagError } = await api
+    .from("profiles")
+    .update({ must_change_password: false })
+    .eq("id", created.data.user?.id ?? "");
+  expect(flagError).toBeNull();
+
+  const userContext = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  const userPage = await userContext.newPage();
+  await fillLogin(userPage, email, password);
+  await expect(userPage).toHaveURL(/\/portal$/, { timeout: 30_000 });
+
+  // The admin deactivates the customer (confirm dialog).
+  await page.goto(`/admin/customers/${customerId}`);
+  await page.getByRole("button", { name: "ปิดใช้งานเจ้าของสินค้า" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "ปิดใช้งาน" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "เปิดใช้งานเจ้าของสินค้า" }),
+  ).toBeVisible();
+
+  // The user is refused at the next page load.
+  await userPage.goto("/portal");
+  await expect(userPage).toHaveURL(/\/login\?error=no-access$/);
+  await expect(
+    userPage.getByText("บัญชีนี้ไม่มีสิทธิ์เข้าใช้งาน"),
+  ).toBeVisible();
+
+  // Reactivating the customer restores access.
+  await page.getByRole("button", { name: "เปิดใช้งานเจ้าของสินค้า" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "เปิดใช้งาน" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "ปิดใช้งานเจ้าของสินค้า" }),
+  ).toBeVisible();
+  await fillLogin(userPage, email, password);
+  await expect(userPage).toHaveURL(/\/portal$/, { timeout: 30_000 });
+
+  await userContext.close();
+});

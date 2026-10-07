@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/empty-state";
@@ -179,6 +180,7 @@ export async function ProductCardTab({
   productId: string;
   params: RawParams;
 }) {
+  await connection();
   const today = bangkokDateString();
   const todayYmd = parseYmd(today);
   const monthAgo = todayYmd ? formatYmd({ ...todayYmd, day: 1 }) : today;

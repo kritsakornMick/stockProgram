@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { HistoryIcon, SearchIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -51,6 +52,7 @@ function filtersOf(params: RawParams) {
 }
 
 async function Controls({ params }: { params: RawParams }) {
+  await connection();
   const filters = filtersOf(params);
   const supabase = await createGuardedClient(["admin", "staff"]);
   const [customers, warehouses, staff] = await Promise.all([
@@ -153,6 +155,7 @@ async function Controls({ params }: { params: RawParams }) {
 }
 
 async function Results({ params }: { params: RawParams }) {
+  await connection();
   const filters = filtersOf(params);
   const range = daysBetween(filters.from, filters.to);
   if (range === null || range < 0 || range > 365) {

@@ -39,7 +39,7 @@ test("receiving against an invoice: expected list, scan, reconciliation, close a
   page,
 }) => {
   await page.goto("/receiving/new");
-  await page.getByLabel("เจ้าของสินค้า").selectOption(fx.customerA.id);
+  await page.getByRole("combobox", { name: "เจ้าของสินค้า" }).selectOption(fx.customerA.id);
   await page.getByLabel("คลังที่รับเข้า").selectOption(fx.warehouse.id);
   await page.getByLabel("เลขที่ Invoice เจ้าของสินค้า").fill(invoice);
   await page.getByLabel("กิจกรรม/แคมเปญ").fill("Pet Expo E2E");
@@ -75,8 +75,8 @@ test("receiving against an invoice: expected list, scan, reconciliation, close a
   // The second product: 60 of the expected 100 (lot and BBD are prefilled from the invoice).
   await scan(page, fx.p2.qr);
   await expect(page.getByTestId("product-sku")).toHaveText(fx.p2.sku);
-  await expect(page.getByLabel("เลขล็อต", { exact: true })).toHaveValue("LOT-A");
-  await expect(page.getByLabel("BBD / วันหมดอายุ")).toHaveValue("2027-12-31");
+  await expect(page.locator("#receive-lot")).toHaveValue("LOT-A");
+  await expect(page.locator("#receive-expiry")).toHaveValue("2027-12-31");
   await page.getByLabel("จำนวน", { exact: true }).fill("60");
   await page.getByTestId("receive-save").click();
   await expect(page.getByTestId("result-band")).toContainText("+60");
@@ -86,8 +86,8 @@ test("receiving against an invoice: expected list, scan, reconciliation, close a
 
   // A second lot of the same product with an earlier BBD (it is not on the invoice).
   await scan(page, fx.p2.qr);
-  await page.getByLabel("เลขล็อต", { exact: true }).fill("LOT-B");
-  await page.getByLabel("BBD / วันหมดอายุ").fill("2027-06-30");
+  await page.locator("#receive-lot").fill("LOT-B");
+  await page.locator("#receive-expiry").fill("2027-06-30");
   await page.getByLabel("จำนวน", { exact: true }).fill("40");
   await page.getByTestId("receive-save").click();
   await expect(page.getByTestId("result-band")).toContainText("+40");
@@ -121,7 +121,7 @@ test("goods issue follows FEFO, closes with a delivery document, and the client 
   page,
 }) => {
   await page.goto("/issues/new");
-  await page.getByLabel("เจ้าของสินค้า").selectOption(fx.customerA.id);
+  await page.getByRole("combobox", { name: "เจ้าของสินค้า" }).selectOption(fx.customerA.id);
   await page.getByLabel("คลังที่เบิก").selectOption(fx.warehouse.id);
   await page.getByLabel("กิจกรรม/แคมเปญ").fill("Pet Expo E2E");
   await page.getByLabel("ปลายทาง").fill("Booth E2E");
@@ -238,8 +238,8 @@ test("move, adjust, stock list and stock card agree", async ({ page }) => {
   await scan(page, fx.p1.qr);
   await page.getByRole("button", { name: /S1/ }).click();
   await expect(page.getByTestId("adjust-current")).toContainText("2");
-  await page.getByLabel("จำนวนที่ปรับ", { exact: true }).fill("1");
-  await page.getByLabel("เหตุผล", { exact: true }).selectOption("count_mismatch");
+  await page.getByRole("textbox", { name: "จำนวนที่ปรับ" }).fill("1");
+  await page.locator("#adjust-reason").selectOption("count_mismatch");
   await expect(page.getByTestId("adjust-resulting")).toContainText("1");
   await page.getByTestId("adjust-confirm").click();
   await expect(page.getByTestId("result-band")).toContainText("ปรับยอด −1");
@@ -278,8 +278,8 @@ test("stock import shows the bad row number, then commits after the file is fixe
 }) => {
   const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   await page.goto("/stock/import");
-  await page.getByLabel("เจ้าของสินค้า").selectOption(fx.customerA.id);
-  await page.getByLabel("คลัง", { exact: true }).selectOption(fx.warehouse.id);
+  await page.getByRole("combobox", { name: "เจ้าของสินค้า" }).selectOption(fx.customerA.id);
+  await page.locator("#si-warehouse").selectOption(fx.warehouse.id);
   await page.getByLabel("เลขที่ Invoice เจ้าของสินค้า").fill(`IMP-${tag}`);
 
   const bad = await importFile([
@@ -287,7 +287,7 @@ test("stock import shows the bad row number, then commits after the file is fixe
     [fx.p2.sku, 3, "", "IMP-1", "2027-05-31", "S2"],
     ["NO-SUCH-SKU", 1, "", "", "", ""],
   ]);
-  await page.getByLabel("ไฟล์ Excel หรือ CSV").setInputFiles({ name: "stock.xlsx", mimeType: mime, buffer: bad });
+  await page.locator("#si-file").setInputFiles({ name: "stock.xlsx", mimeType: mime, buffer: bad });
   await page.getByRole("button", { name: "ตรวจไฟล์" }).click();
   const preview = page.getByTestId("import-preview");
   await expect(preview).toBeVisible();
@@ -302,7 +302,7 @@ test("stock import shows the bad row number, then commits after the file is fixe
     [fx.p2.sku, 3, "", "IMP-1", "2027-05-31", "S2"],
     [fx.p1.sku, 2, "CS", "", "", "S1"],
   ]);
-  await page.getByLabel("ไฟล์ Excel หรือ CSV").setInputFiles({ name: "stock.xlsx", mimeType: mime, buffer: fixed });
+  await page.locator("#si-file").setInputFiles({ name: "stock.xlsx", mimeType: mime, buffer: fixed });
   await page.getByRole("button", { name: "ตรวจไฟล์" }).click();
   await expect(preview.locator('[data-row-status="error"]')).toHaveCount(0);
   await page.getByTestId("import-commit").click();

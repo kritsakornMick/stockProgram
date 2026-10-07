@@ -48,7 +48,7 @@ Fill `.env.local` from the Supabase dashboard. Each variable in [`.env.example`]
 | `npm run format`                     | Prettier, writes changes                                                                                                                                                                                          |
 | `npm run test`                       | Vitest unit tests (`tests/unit`)                                                                                                                                                                                  |
 | `npm run test:db`                    | SQL tests in `supabase/tests/*.test.sql` against the dev DB, each inside `BEGIN ... ROLLBACK`                                                                                                                     |
-| `npm run test:conc`                  | Concurrency tests. Prints "No concurrency tests yet." until stock RPCs exist (Phase 2)                                                                                                                            |
+| `npm run test:conc`                  | Concurrency tests (`tests/concurrency`): parallel stock RPC calls against dev as the seeded staff user, with `TEST-CONC-` fixtures that are removed afterwards                                                |
 | `npm run test:e2e`                   | Playwright, desktop Chromium and mobile (Pixel 7). Needs `npm run seed:dev` first. Starts `npm run dev` unless it is already running, signs the seed users in once, and removes its own `E2E-` records afterwards |
 | `npm run db:push`                    | Applies new files in `supabase/migrations` to the dev DB. Extra flags pass through (`-- --dry-run`)                                                                                                               |
 | `npm run db:types`                   | Regenerates `src/types/database.ts` (see below)                                                                                                                                                                   |
@@ -58,7 +58,7 @@ Fill `.env.local` from the Supabase dashboard. Each variable in [`.env.example`]
 
 ### Generating database types
 
-`npm run db:types` runs `supabase gen types typescript --project-id <SUPABASE_DEV_PROJECT_REF> --schema public` and formats the result. It needs a one-time `npx supabase login` with the account that owns the dev project. Without that, generate the types with the Supabase MCP `generate_typescript_types` tool for the dev project and save the output to `src/types/database.ts`. Never edit that file by hand.
+`npm run db:types` runs `supabase gen types typescript --db-url <SUPABASE_DB_URL> --schema public` and formats the result. It reads the schema straight from the dev database, so no `supabase login` is needed. Never edit `src/types/database.ts` by hand.
 
 ## Testing approach
 
@@ -85,6 +85,15 @@ DB tests prepend [`supabase/tests/_helpers.sql`](supabase/tests/_helpers.sql) (a
   It should only match placeholders in `.env.example`, documentation and unit-test fixtures.
 
 - **No push without asking.** Work is committed locally; pushing and anything touching production need the owner's approval.
+
+## Testing the camera scanner from a phone (Phase 2)
+
+The scan screens (`/receiving/[id]`, `/issues/[id]`, `/scan/move`, `/stock/adjust`) have a "สแกนด้วยกล้อง" button. Browsers only give a page the camera over **HTTPS** (`localhost` counts as secure on the computer itself, but a phone opening `http://192.168.x.x:3000` does not). Two ways to test on a phone:
+
+1. **A tunnel (easiest).** Run `npm run dev`, then in another terminal `npx cloudflared tunnel --url http://localhost:3000` (or `npx ngrok http 3000`). Open the `https://…` address it prints on the phone. Add that address to the Supabase dashboard under Authentication, URL Configuration, Redirect URLs if login redirects fail.
+2. **Local HTTPS.** Run `npx next dev --experimental-https`, then open `https://<computer-LAN-IP>:3000` on the phone and accept the self-signed certificate warning.
+
+The same page also works with a USB or Bluetooth barcode scanner in keyboard mode (it types the code and presses Enter), on any address. If the camera cannot open, the screen says so in Thai and the scanner or typing still works.
 
 ## First admin (Phase 1)
 
