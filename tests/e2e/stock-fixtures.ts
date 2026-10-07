@@ -13,6 +13,7 @@ export type StockFixture = {
   p1: { id: string; sku: string; qr: string; name: string };
   p2: { id: string; sku: string; qr: string; name: string };
   pb: { id: string; sku: string; qr: string };
+  p3: { id: string; sku: string; qr: string };
 };
 
 export async function createStockFixture(tag: string): Promise<StockFixture> {
@@ -67,6 +68,12 @@ export async function createStockFixture(tag: string): Promise<StockFixture> {
        values ($1, $2, 'สินค้าร้าน B (E2E)', false, false, false) returning id, qr_code`,
       [customerB.id, skuB],
     );
+    const sku3 = `E2E-P3-${short}`;
+    const p3 = await one<{ id: string; qr_code: string }>(
+      `insert into public.products (customer_id, sku, name, track_lots, track_expiry, track_serial)
+       values ($1, $2, 'เครื่องทดสอบ Serial (E2E)', false, false, true) returning id, qr_code`,
+      [customerA.id, sku3],
+    );
     await db.query(
       "insert into public.product_uoms (product_id, uom, label, qty_per_unit) values ($1, 'CS', 'ลัง', 24)",
       [p1.id],
@@ -82,6 +89,7 @@ export async function createStockFixture(tag: string): Promise<StockFixture> {
       p1: { id: p1.id, sku: sku1, qr: p1.qr_code, name: "อาหารแมวทดสอบ (E2E)" },
       p2: { id: p2.id, sku: sku2, qr: p2.qr_code, name: "ขนมแมวทดสอบ (E2E)" },
       pb: { id: pb.id, sku: skuB, qr: pb.qr_code },
+      p3: { id: p3.id, sku: sku3, qr: p3.qr_code },
     };
   } finally {
     await db.end();

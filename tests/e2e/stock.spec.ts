@@ -117,6 +117,41 @@ test("receiving against an invoice: expected list, scan, reconciliation, close a
   await expect(page.getByTestId("print-lines")).toContainText(fx.p1.sku);
 });
 
+test("a serial product is received with generated serials, labels print and the serial can be found", async ({
+  page,
+}) => {
+  await page.goto("/receiving/new");
+  await page.getByRole("combobox", { name: "เจ้าของสินค้า" }).selectOption(fx.customerA.id);
+  await page.getByLabel("คลังที่รับเข้า").selectOption(fx.warehouse.id);
+  await page.getByRole("button", { name: "สร้างใบรับสินค้า" }).click();
+  await expect(page).toHaveURL(//receiving/[0-9a-f-]{36}$/);
+
+  await scan(page, fx.p3.qr);
+  await expect(page.getByTestId("product-sku")).toHaveText(fx.p3.sku);
+  // Without serials the save button stays disabled; ask the system to generate them.
+  await page.getByLabel("จำนวน", { exact: true }).fill("3");
+  await expect(page.getByTestId("receive-save")).toBeDisabled();
+  await page.getByLabel("ให้ระบบสร้าง Serial ให้").check();
+  await page.getByTestId("receive-save").click();
+  await expect(page.getByTestId("result-band")).toContainText("+3");
+
+  const printLink = page.getByTestId("print-serials");
+  await expect(printLink).toContainText("พิมพ์ฉลาก Serial 3 ดวง");
+  const href = (await printLink.getAttribute("href")) ?? "";
+  const numbers = decodeURIComponent(href.split("numbers=")[1] ?? "").split(",");
+  expect(numbers).toHaveLength(3);
+  for (const number of numbers) expect(number).toMatch(/^S-[0-9A-HJKMNP-TV-Z]{8}$/);
+
+  await printLink.click();
+  await expect(page.getByTestId("label")).toHaveCount(3);
+
+  await page.goto(`/serials?q=${numbers[0]}`);
+  const result = page.getByTestId("serial-results");
+  await expect(result).toContainText(fx.p3.sku);
+  await expect(result).toContainText("อยู่ในสต็อก");
+  await expect(result).toContainText("รับเข้า");
+});
+
 test("goods issue follows FEFO, closes with a delivery document, and the client report shows every field", async ({
   page,
 }) => {
@@ -164,7 +199,7 @@ test("goods issue follows FEFO, closes with a delivery document, and the client 
     `/reports/client?customer=${fx.customerA.id}&from=${yesterday()}&to=${today()}`,
   );
   const table = page.getByTestId("client-movements");
-  await expect(table.locator("tbody tr")).toHaveCount(5);
+  await expect(table.locator("tbody tr")).toHaveCount(6);
   const receiveRow = table.locator("tbody tr", { hasText: fx.p1.sku }).filter({ hasText: "รับเข้า" });
   await expect(receiveRow).toHaveCount(1);
   await expect(receiveRow).toContainText("+48");
@@ -212,9 +247,9 @@ test("the Excel export of the client report opens with exceljs and has the clien
     "Date of delivery",
     "Delivery document",
   ]);
-  expect(sheet.rowCount).toBe(5 + 5);
+  expect(sheet.rowCount).toBe(5 + 6);
   const issueRow = sheet
-    .getRows(6, 5)
+    .getRows(6, 6)
     ?.find((row) => row.getCell(9).value === deliveryDoc && row.getCell(1).value === fx.p1.sku);
   expect(issueRow?.getCell(4).value).toBe(-24);
   expect(typeof issueRow?.getCell(4).value).toBe("number");

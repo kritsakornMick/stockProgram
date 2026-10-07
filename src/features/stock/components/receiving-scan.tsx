@@ -1,6 +1,7 @@
 "use client";
 
 import { MinusIcon, PlusIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -88,6 +89,7 @@ export function ReceivingScan({
   const [confirmedUnexpected, setConfirmedUnexpected] = useState(false);
   const [band, setBand] = useState<Band | null>(null);
   const [busy, setBusy] = useState(false);
+  const [printSerials, setPrintSerials] = useState<string[]>([]);
   const { keyFor, done } = useRequestKey();
   const qtyRef = useRef<HTMLInputElement>(null);
   const fadeTimer = useRef<number | undefined>(undefined);
@@ -284,6 +286,9 @@ export function ReceivingScan({
           ? `Serial: ${result.data.serials.slice(0, 5).join(", ")}${result.data.serials.length > 5 ? " ..." : ""}`
           : `${product.sku} · ${location.code}`,
     });
+    setPrintSerials(
+      entry.generate && result.data.serials.length > 0 ? result.data.serials : [],
+    );
     setProduct(null);
     setEntry(EMPTY_ENTRY);
     router.refresh();
@@ -318,6 +323,16 @@ export function ReceivingScan({
         ) : null
       }
     >
+      {printSerials.length > 0 ? (
+        <Link
+          href={`/labels/serials?numbers=${printSerials.slice(0, 200).join(",")}`}
+          prefetch={false}
+          className="inline-flex min-h-12 w-fit items-center rounded-md border border-border bg-card px-4 text-base font-semibold text-info hover:underline"
+          data-testid="print-serials"
+        >
+          พิมพ์ฉลาก Serial {printSerials.length.toLocaleString("th-TH")} ดวง
+        </Link>
+      ) : null}
       {closed ? (
         <p className="rounded-md bg-muted p-3 text-base">
           ใบรับนี้ปิดแล้ว รับสินค้าเพิ่มไม่ได้

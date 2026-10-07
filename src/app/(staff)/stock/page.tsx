@@ -2,6 +2,7 @@ import {
   BoxesIcon,
   SearchIcon,
   SlidersHorizontalIcon,
+  TagsIcon,
   UploadIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -357,6 +358,10 @@ export default function StockPage(props: PageProps<"/stock">) {
         description="สต็อกคงเหลือตามสินค้า ตำแหน่ง และล็อต (แถวสีเหลืองใกล้หมดอายุ สีแดงหมดอายุแล้ว)"
         actions={
           <>
+            <LinkButton href="/serials" variant="secondary">
+              <TagsIcon aria-hidden="true" />
+              ค้นหา Serial
+            </LinkButton>
             <LinkButton href="/stock/import" variant="secondary">
               <UploadIcon aria-hidden="true" />
               นำเข้าสต็อกตั้งต้น
