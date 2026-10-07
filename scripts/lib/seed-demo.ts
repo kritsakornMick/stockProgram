@@ -12,13 +12,13 @@ import { readTestEnv } from "./env-file";
 
 type Args = Record<string, unknown>;
 
-function addDays(days: number): string {
+export function addDays(days: number): string {
   const now = new Date(Date.now() + 7 * 3_600_000);
   now.setUTCDate(now.getUTCDate() + days);
   return now.toISOString().slice(0, 10);
 }
 
-async function staffClient(): Promise<SupabaseClient> {
+export async function staffClient(): Promise<SupabaseClient> {
   const env = readTestEnv();
   const email = env.E2E_STAFF_EMAIL;
   const password = env.E2E_STAFF_PASSWORD;
@@ -33,7 +33,7 @@ async function staffClient(): Promise<SupabaseClient> {
   return client;
 }
 
-async function call<T>(
+export async function call<T>(
   client: SupabaseClient,
   name: string,
   args: Args,
