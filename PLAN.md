@@ -236,6 +236,7 @@
 - [ ] รัน Supabase Security Advisor หลังแก้โครงสร้างฐานข้อมูลทุกครั้ง
 - [ ] อัปเดต library สม่ำเสมอ (`npm audit` / Dependabot)
 - [ ] ทำ security review ก่อนเปิดใช้งานจริง
+- [ ] **ประสิทธิภาพรายงาน (Phase 2 review MINOR-4):** `report_client_movements` (และ `portal_client_movements` ที่ใช้ตัวเดียวกัน) สแกนทุก movement ของลูกค้าแล้วค่อยกรองตามวันที่เอกสาร ซึ่งช้าเมื่อมีราว 1 ล้านรายการต่อปี ให้เพิ่ม index ที่คอลัมน์วันที่ของเอกสาร (`inbound_receipts.received_date`, `outbound_issues.delivered_date`) และวัดเวลาด้วยข้อมูลปริมาณจริงก่อนเปิดใช้
 
 ---
 
