@@ -376,6 +376,89 @@ export type Database = {
           },
         ];
       };
+      notification_reads: {
+        Row: {
+          notification_id: string;
+          read_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          notification_id: string;
+          read_at?: string;
+          user_id: string;
+        };
+        Update: {
+          notification_id?: string;
+          read_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_reads_notification_id_fkey";
+            columns: ["notification_id"];
+            isOneToOne: false;
+            referencedRelation: "notifications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_reads_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          audience: string;
+          body: string;
+          created_at: string;
+          customer_id: string | null;
+          id: string;
+          payload: NonNullable<Json>;
+          title: string;
+          type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience: string;
+          body: string;
+          created_at?: string;
+          customer_id?: string | null;
+          id?: string;
+          payload?: NonNullable<Json>;
+          title: string;
+          type: string;
+        };
+        Update: {
+          audience?: string;
+          body?: string;
+          created_at?: string;
+          customer_id?: string | null;
+          id?: string;
+          payload?: NonNullable<Json>;
+          title?: string;
+          type?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notifications_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+        ];
+      };
       outbound_issues: {
         Row: {
           activity_ref: string | null;
@@ -1112,6 +1195,57 @@ export type Database = {
         };
         Returns: Json;
       };
+      dashboard_movements_daily: {
+        Args: { p_days?: number; p_warehouse_id?: string };
+        Returns: {
+          day: string;
+          qty_in: number;
+          qty_out: number;
+        }[];
+      };
+      dashboard_pending_documents: {
+        Args: { p_limit?: number; p_warehouse_id?: string };
+        Returns: {
+          created_at: string;
+          customer_code: string;
+          doc_id: string;
+          doc_kind: string;
+          doc_no: string;
+          problem: string;
+          reference_no: string;
+        }[];
+      };
+      dashboard_stock_kpis: {
+        Args: { p_warehouse_id?: string };
+        Returns: {
+          active_skus_with_stock: number;
+          expired_lots_on_hand: number;
+          low_stock_count: number;
+          near_expiry_lots: number;
+          open_issues_missing_delivery_info: number;
+          open_receipts_with_discrepancy: number;
+          receipts_today: number;
+          total_units_ea: number;
+          units_issued_today: number;
+          units_received_today: number;
+        }[];
+      };
+      expiring_lots: {
+        Args: { p_days?: number; p_limit?: number; p_warehouse_id?: string };
+        Returns: {
+          customer_code: string;
+          customer_id: string;
+          days_left: number;
+          expiry_date: string;
+          location_count: number;
+          lot_id: string;
+          lot_no: string;
+          on_hand: number;
+          product_id: string;
+          product_name: string;
+          sku: string;
+        }[];
+      };
       get_receipt_reconciliation: {
         Args: { p_receipt_id: string };
         Returns: {
@@ -1174,6 +1308,101 @@ export type Database = {
         Args: { p_params: Json; p_report: string };
         Returns: undefined;
       };
+      low_stock_products: {
+        Args: { p_limit?: number };
+        Returns: {
+          available: number;
+          customer_code: string;
+          customer_id: string;
+          product_id: string;
+          product_name: string;
+          reorder_point: number;
+          sku: string;
+          unit: string;
+        }[];
+      };
+      mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number };
+      my_notifications: {
+        Args: { p_limit?: number };
+        Returns: {
+          body: string;
+          created_at: string;
+          id: string;
+          is_read: boolean;
+          payload: Json;
+          title: string;
+          type: string;
+        }[];
+      };
+      my_unread_notification_count: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      portal_client_movements: {
+        Args: { p_activity_ref?: string; p_from: string; p_to: string };
+        Returns: {
+          activity: string;
+          actor_name: string;
+          bbd: string;
+          delivered_date: string;
+          delivery_doc_no: string;
+          doc_no: string;
+          doc_type: string;
+          invoice_no: string;
+          location_code: string;
+          material_code: string;
+          material_description: string;
+          movement_date: string;
+          qty_ea: number;
+          received_date: string;
+        }[];
+      };
+      portal_documents: {
+        Args: {
+          p_cursor?: string;
+          p_from: string;
+          p_kind?: string;
+          p_limit?: number;
+          p_to: string;
+        };
+        Returns: {
+          activity: string;
+          delivered_date: string;
+          doc_date: string;
+          doc_no: string;
+          doc_type: string;
+          reference_no: string;
+          sort_key: string;
+          status: string;
+          total_ea: number;
+        }[];
+      };
+      portal_kpis: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          expired_lots: number;
+          issued_week_ea: number;
+          lots_near_bbd: number;
+          open_documents: number;
+          received_week_ea: number;
+          skus_with_stock: number;
+          total_ea_on_hand: number;
+        }[];
+      };
+      portal_stock: {
+        Args: { p_cursor?: string; p_limit?: number; p_search?: string };
+        Returns: {
+          bbd: string;
+          days_left: number;
+          lot_no: string;
+          material_code: string;
+          material_description: string;
+          pack_display: string;
+          qty_damaged_ea: number;
+          qty_ea: number;
+          sort_key: string;
+        }[];
+      };
       receive_stock: {
         Args: {
           p_expiry_date: string;
@@ -1189,6 +1418,20 @@ export type Database = {
           p_uom: string;
         };
         Returns: Json;
+      };
+      recent_movements: {
+        Args: { p_limit?: number; p_warehouse_id?: string };
+        Returns: {
+          actor_name: string;
+          created_at: string;
+          doc_no: string;
+          id: number;
+          location_code: string;
+          movement_type: Database["public"]["Enums"]["movement_type"];
+          product_name: string;
+          qty_change: number;
+          sku: string;
+        }[];
       };
       report_client_movements: {
         Args: {
