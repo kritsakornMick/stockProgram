@@ -71,6 +71,7 @@ async function evaluate(options: GuardOptions) {
   const facts = await readAccessFacts();
   const needsFactorLookup =
     facts.status === "ok" &&
+    (!options.roles || options.roles.includes(facts.user.role)) &&
     needsMfa(facts.user.role, options) &&
     facts.user.aal !== "aal2" &&
     !options.allowAal1;

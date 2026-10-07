@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 export function SubmitButton({
   children,
   pendingLabel = "กำลังบันทึก…",
+  disabled,
   ...props
 }: Omit<ComponentProps<typeof Button>, "type"> & {
   children: ReactNode;
@@ -18,7 +19,7 @@ export function SubmitButton({
 }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} {...props}>
+    <Button type="submit" disabled={pending || disabled} {...props}>
       {pending ? (
         <>
           <Loader2Icon className="animate-spin" aria-hidden="true" />

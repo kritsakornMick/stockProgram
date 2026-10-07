@@ -21,7 +21,7 @@ export const ERROR_MESSAGES = {
   EMAIL_EXISTS: "อีเมลนี้มีบัญชีอยู่แล้ว",
   INVALID_CREDENTIALS: "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
   ACCOUNT_DISABLED: "บัญชีนี้ไม่มีสิทธิ์เข้าใช้งาน",
-  DUPLICATE_CODE: "รหัสนี้ถูกใช้แล้ว",
+  DUPLICATE_CODE: "รหัสนี้ถูกใช้แล้ว กรุณาใช้รหัสอื่น",
   UNKNOWN: "เกิดข้อผิดพลาด กรุณาลองใหม่",
 } as const;
 
@@ -72,6 +72,13 @@ export function toActionError(error: unknown): ActionError {
       }
       return result;
     }
+  }
+
+  // Constraint violations that reach the app are mapped by SQLSTATE, never by message.
+  if (typeof error === "object" && error !== null) {
+    const { code } = error as { code?: unknown };
+    if (code === "23505") return actionError("DUPLICATE_CODE");
+    if (code === "23514") return actionError("VALIDATION_FAILED");
   }
 
   logger.error("action.unknown_error", error);

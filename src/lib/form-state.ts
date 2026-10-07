@@ -1,5 +1,7 @@
 import type { z } from "zod";
 
+import type { ActionError } from "@/lib/errors";
+
 // State returned by server actions used with useActionState: a form-level error, field-level
 // Thai errors keyed by field name, or success. Never carries raw database errors.
 export type FormState =
@@ -11,7 +13,8 @@ export type FormState =
       // Extra lines shown under the error (for example the SKUs of an import conflict).
       detail?: string;
     }
-  | { ok: true; message?: string };
+  // data carries values the page shows once (for example a temporary password).
+  | { ok: true; message?: string; data?: Record<string, string> };
 
 // First message per field. Nested paths are joined with dots ("sizes.0.qty").
 export function fieldErrorsFrom(error: z.ZodError): Record<string, string> {
@@ -31,4 +34,9 @@ export function formDataToObject(formData: FormData): Record<string, unknown> {
     if (typeof value === "string") result[key] = value;
   }
   return result;
+}
+
+// Turns an ActionError into the form-level failure state.
+export function failureFrom(error: ActionError): FormState {
+  return { ok: false, error: error.message, detail: error.detail };
 }

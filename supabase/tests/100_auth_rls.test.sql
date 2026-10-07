@@ -319,3 +319,26 @@ begin
   perform tests.assert_eq((select role::text from public.profiles where id = v_id), 'customer'::text, 'existing profile is left alone');
 end;
 $$;
+
+-- LAST_ADMIN: the last active admin cannot be demoted or deactivated.
+do $$
+declare
+  v_a uuid := tests.create_user('admin');
+  v_b uuid := tests.create_user('admin');
+begin
+  -- Other admins may exist in the dev database (seed), so make these two the only active ones.
+  update public.profiles set is_active = false
+   where role = 'admin' and is_active and id not in (v_a, v_b);
+
+  update public.profiles set is_active = false where id = v_a;
+  perform tests.assert_throws(format('update public.profiles set is_active = false where id = %L', v_b), 'LAST_ADMIN');
+  perform tests.assert_throws(format('update public.profiles set role = ''staff'' where id = %L', v_b), 'LAST_ADMIN');
+  perform tests.assert(
+    (select role = 'admin' and is_active from public.profiles where id = v_b), 'the last admin is untouched');
+
+  -- With a second active admin the first can be demoted.
+  update public.profiles set is_active = true where id = v_a;
+  update public.profiles set role = 'staff' where id = v_b;
+  perform tests.assert_throws(format('update public.profiles set role = ''staff'' where id = %L', v_a), 'LAST_ADMIN');
+end;
+$$;

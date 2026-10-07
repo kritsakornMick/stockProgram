@@ -100,7 +100,7 @@ describe("decideAccess", () => {
     ).toBe(true);
   });
 
-  it("enforces roles after the MFA and password steps", () => {
+  it("sends a user of the wrong role home before any MFA or password step", () => {
     expect(decideAccess(user("staff"), false, { roles: ["admin"] })).toEqual({
       ok: false,
       reason: "wrong-role",

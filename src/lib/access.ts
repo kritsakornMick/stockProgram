@@ -60,6 +60,12 @@ export function decideAccess(
   if (facts.status === "no-profile") return { ok: false, reason: "no-access" };
   const { user } = facts;
 
+  // A user who may not see this page at all is sent home first, instead of being asked to
+  // enrol in MFA for a page they cannot use.
+  if (options.roles && !options.roles.includes(user.role)) {
+    return { ok: false, reason: "wrong-role" };
+  }
+
   const missingMfa =
     needsMfa(user.role, options) && user.aal !== "aal2" && !options.allowAal1;
 
@@ -71,9 +77,6 @@ export function decideAccess(
   }
   if (missingMfa) {
     return { ok: false, reason: "mfa-enroll" };
-  }
-  if (options.roles && !options.roles.includes(user.role)) {
-    return { ok: false, reason: "wrong-role" };
   }
   return { ok: true, user };
 }

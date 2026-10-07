@@ -133,3 +133,22 @@ describe("toActionError", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe("toActionError for constraint violations", () => {
+  it("maps a unique violation to DUPLICATE_CODE without logging", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(
+      toActionError({
+        code: "23505",
+        message: 'duplicate key value violates unique constraint "x"',
+      }),
+    ).toEqual(actionError("DUPLICATE_CODE"));
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("maps a check violation to VALIDATION_FAILED", () => {
+    expect(toActionError({ code: "23514", message: "check" }).code).toBe(
+      "VALIDATION_FAILED",
+    );
+  });
+});
