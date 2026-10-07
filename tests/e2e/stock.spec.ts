@@ -124,7 +124,7 @@ test("a serial product is received with generated serials, labels print and the 
   await page.getByRole("combobox", { name: "เจ้าของสินค้า" }).selectOption(fx.customerA.id);
   await page.getByLabel("คลังที่รับเข้า").selectOption(fx.warehouse.id);
   await page.getByRole("button", { name: "สร้างใบรับสินค้า" }).click();
-  await expect(page).toHaveURL(//receiving/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/receiving\/[0-9a-f-]{36}$/);
 
   await scan(page, fx.p3.qr);
   await expect(page.getByTestId("product-sku")).toHaveText(fx.p3.sku);

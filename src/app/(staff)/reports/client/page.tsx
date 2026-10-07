@@ -434,6 +434,7 @@ async function ReportFromParams({
 }: {
   searchParams: PageProps<"/reports/client">["searchParams"];
 }) {
+  await connection();
   const params = await searchParams;
   return filtersOf(params).tab === "stock" ? (
     <StockReport params={params} />
