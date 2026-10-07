@@ -13,6 +13,7 @@ import { toast } from "sonner";
 
 import { FormMessage } from "@/components/form-controls";
 import { Button } from "@/components/ui/button";
+import { useOnline } from "@/lib/realtime/online";
 import { Input } from "@/components/ui/input";
 import { saveExpectedAction } from "@/features/stock/actions";
 import { useRequestKey } from "@/features/stock/hooks";
@@ -68,6 +69,7 @@ export function ExpectedListEditor({
   initial: EditorLine[];
 }) {
   const router = useRouter();
+  const online = useOnline();
   const [lines, setLines] = useState<EditorLine[]>(
     initial.length > 0 ? initial : [{ ...EMPTY_LINE }],
   );
@@ -282,7 +284,7 @@ export function ExpectedListEditor({
           <PlusIcon aria-hidden="true" />
           เพิ่มแถว
         </Button>
-        <Button type="button" onClick={save} disabled={busy}>
+        <Button type="button" onClick={save} disabled={busy || !online}>
           <SaveIcon aria-hidden="true" />
           {busy ? "กำลังบันทึก…" : "บันทึกรายการตาม Invoice"}
         </Button>

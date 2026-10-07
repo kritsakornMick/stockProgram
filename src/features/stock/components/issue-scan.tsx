@@ -9,6 +9,7 @@ import { ResultBand, ScanLayout } from "@/components/scan-layout";
 import { ScanInput, useScanCompletion } from "@/components/scan-input";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
+import { useOnline } from "@/lib/realtime/online";
 import { Input } from "@/components/ui/input";
 import {
   issueStockAction,
@@ -73,6 +74,7 @@ export function IssueScan({
   canOverrideExpired: boolean;
 }) {
   const router = useRouter();
+  const online = useOnline();
   const [product, setProduct] = useState<ProductMatch | null>(null);
   const [choices, setChoices] = useState<ProductMatch[] | null>(null);
   const [qty, setQty] = useState("");
@@ -407,7 +409,7 @@ export function IssueScan({
             <Button
               type="button"
               className="h-16 w-full text-lg"
-              disabled={!canSerial}
+              disabled={!canSerial || !online}
               onClick={() => submit("fefo")}
               data-testid="issue-confirm"
             >
@@ -417,7 +419,7 @@ export function IssueScan({
             <Button
               type="button"
               className="h-16 w-full text-lg"
-              disabled={!canManual}
+              disabled={!canManual || !online}
               onClick={() => submit("manual")}
               data-testid="issue-confirm-manual"
             >
@@ -427,7 +429,7 @@ export function IssueScan({
             <Button
               type="button"
               className="h-16 w-full text-lg"
-              disabled={!canFefo}
+              disabled={!canFefo || !online}
               onClick={() => submit("fefo")}
               data-testid="issue-confirm-fefo"
             >

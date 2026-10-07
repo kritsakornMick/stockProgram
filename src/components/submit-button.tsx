@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 
 import { useActionFormPending } from "@/components/action-form";
 import { useHydrated } from "@/components/use-hydrated";
+import { useOnline } from "@/lib/realtime/online";
 import { Button } from "@/components/ui/button";
 
 // Submit button for forms driven by server actions: disabled while the action runs, which
@@ -23,11 +24,13 @@ export function SubmitButton({
   const { pending: formPending } = useFormStatus();
   const actionFormPending = useActionFormPending();
   const hydrated = useHydrated();
+  // Every form that uses this button changes data on the server: none can be sent offline.
+  const online = useOnline();
   const pending = formPending || actionFormPending;
   return (
     <Button
       type="submit"
-      disabled={pending || disabled || !hydrated}
+      disabled={pending || disabled || !hydrated || !online}
       {...props}
     >
       {pending ? (

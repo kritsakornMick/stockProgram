@@ -13,6 +13,7 @@ import { FormField } from "@/components/form-controls";
 import { ResultBand, ScanLayout } from "@/components/scan-layout";
 import { ScanInput, useScanCompletion } from "@/components/scan-input";
 import { Button } from "@/components/ui/button";
+import { useOnline } from "@/lib/realtime/online";
 import { Input } from "@/components/ui/input";
 import {
   lookupLocationAction,
@@ -83,6 +84,7 @@ function Step({
 // pick the lot, enter the quantity, scan the destination, confirm.
 export function MoveFlow() {
   const [source, setSource] = useState<LocationMatch | null>(null);
+  const online = useOnline();
   const [product, setProduct] = useState<ProductMatch | null>(null);
   const [choices, setChoices] = useState<ProductMatch[] | null>(null);
   const [lots, setLots] = useState<StockRow[]>([]);
@@ -338,7 +340,7 @@ export function MoveFlow() {
         <Button
           type="button"
           className="h-16 w-full text-lg"
-          disabled={!canMove}
+          disabled={!canMove || !online}
           onClick={submit}
           data-testid="move-confirm"
         >

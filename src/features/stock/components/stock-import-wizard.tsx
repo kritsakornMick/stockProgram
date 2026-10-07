@@ -15,6 +15,7 @@ import {
   NativeSelect,
 } from "@/components/form-controls";
 import { Button } from "@/components/ui/button";
+import { useOnline } from "@/lib/realtime/online";
 import { Input } from "@/components/ui/input";
 import type { CustomerOption } from "@/features/customers/queries";
 import type { WarehouseOption } from "@/features/stock/queries";
@@ -60,6 +61,7 @@ export function StockImportWizard({
   today: string;
 }) {
   const [customerId, setCustomerId] = useState("");
+  const online = useOnline();
   const [warehouseId, setWarehouseId] = useState(
     warehouses.length === 1 ? (warehouses[0]?.id ?? "") : "",
   );
@@ -374,7 +376,7 @@ export function StockImportWizard({
             <Button
               type="button"
               onClick={runImport}
-              disabled={!canImport}
+              disabled={!canImport || !online}
               data-testid="import-commit"
             >
               <UploadIcon aria-hidden="true" />

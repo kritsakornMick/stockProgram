@@ -9,6 +9,7 @@ import { FormField } from "@/components/form-controls";
 import { ResultBand, ScanLayout } from "@/components/scan-layout";
 import { ScanInput, useScanCompletion } from "@/components/scan-input";
 import { Button } from "@/components/ui/button";
+import { useOnline } from "@/lib/realtime/online";
 import { Input } from "@/components/ui/input";
 import {
   lookupLocationAction,
@@ -82,6 +83,7 @@ export function ReceivingScan({
   expected: ExpectedInfo[];
 }) {
   const router = useRouter();
+  const online = useOnline();
   const [location, setLocation] = useState(defaultLocation);
   const [product, setProduct] = useState<ProductMatch | null>(null);
   const [choices, setChoices] = useState<ProductMatch[] | null>(null);
@@ -322,7 +324,7 @@ export function ReceivingScan({
             type="button"
             size="lg"
             className="h-16 w-full text-lg"
-            disabled={!canSave}
+            disabled={!canSave || !online}
             onClick={save}
             data-testid="receive-save"
           >

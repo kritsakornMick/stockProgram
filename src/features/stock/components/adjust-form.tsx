@@ -11,6 +11,7 @@ import {
 import { ResultBand } from "@/components/scan-layout";
 import { ScanInput, useScanCompletion } from "@/components/scan-input";
 import { Button } from "@/components/ui/button";
+import { useOnline } from "@/lib/realtime/online";
 import { Input } from "@/components/ui/input";
 import {
   adjustStockAction,
@@ -58,6 +59,7 @@ export function AdjustForm({
   canExceedThreshold: boolean;
 }) {
   const [product, setProduct] = useState<ProductMatch | null>(null);
+  const online = useOnline();
   const [choices, setChoices] = useState<ProductMatch[] | null>(null);
   const [rows, setRows] = useState<StockRow[]>([]);
   const [lots, setLots] = useState<Lot[]>([]);
@@ -509,7 +511,7 @@ export function AdjustForm({
           <Button
             type="button"
             className="h-16 w-full text-lg"
-            disabled={!canSave}
+            disabled={!canSave || !online}
             onClick={save}
             data-testid="adjust-confirm"
           >

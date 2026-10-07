@@ -1,0 +1,74 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useTransition } from "react";
+
+import { LiveStatus } from "@/components/live-status";
+import type { ActionResult } from "@/lib/errors";
+import {
+  useLiveQuery,
+  type LiveSubscription,
+} from "@/lib/realtime/use-live-query";
+
+// Makes a server-rendered page follow the database (docs/phase-3 B2): the page is rendered by the
+// server as before, and when a subscribed table changes this re-renders it with fresh data
+// (router.refresh) using the same rules as every live screen (debounce, one fetch at a time,
+// refetch after reconnect and on focus). Numbers are always the ones the server renders: nothing
+// is calculated in the browser.
+export function LiveRefresh({
+  liveKey,
+  subscriptions,
+  pollMs,
+  className,
+}: {
+  liveKey: string;
+  subscriptions: readonly LiveSubscription[];
+  pollMs?: number;
+  className?: string;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const waiting = useRef<(() => void) | null>(null);
+
+  // The refresh is finished when the transition that started it is no longer pending.
+  useEffect(() => {
+    if (!pending && waiting.current) {
+      waiting.current();
+      waiting.current = null;
+    }
+  }, [pending]);
+
+  const fetcher = useCallback(
+    () =>
+      new Promise<ActionResult<number>>((resolve) => {
+        const finish = () => resolve({ ok: true, data: Date.now() });
+        waiting.current = finish;
+        // If the transition never reports back, do not block the next refresh for long.
+        window.setTimeout(() => {
+          if (waiting.current === finish) {
+            waiting.current = null;
+            finish();
+          }
+        }, 4000);
+        startTransition(() => router.refresh());
+      }),
+    [router],
+  );
+
+  const live = useLiveQuery<number>({
+    key: liveKey,
+    fetcher,
+    initialData: 0,
+    subscriptions,
+    pollMs,
+  });
+
+  return (
+    <LiveStatus
+      status={live.status}
+      lastUpdatedAt={live.lastUpdatedAt}
+      failed={live.failed}
+      className={className}
+    />
+  );
+}

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { FormField, FormMessage } from "@/components/form-controls";
 import { Button } from "@/components/ui/button";
+import { useOnline } from "@/lib/realtime/online";
 import { Input } from "@/components/ui/input";
 import { closeIssueAction } from "@/features/stock/actions";
 import { useRequestKey } from "@/features/stock/hooks";
@@ -25,6 +26,7 @@ export function CloseIssuePanel({
   hasLines: boolean;
 }) {
   const router = useRouter();
+  const online = useOnline();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(initialDate ?? "");
   const [doc, setDoc] = useState(initialDoc ?? "");
@@ -109,7 +111,7 @@ export function CloseIssuePanel({
         <Button
           type="button"
           onClick={close}
-          disabled={busy}
+          disabled={busy || !online}
           data-testid="close-issue-confirm"
         >
           {busy ? "กำลังปิด…" : "ยืนยันปิดใบเบิก"}

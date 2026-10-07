@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { FormField, FormMessage } from "@/components/form-controls";
 import { Button } from "@/components/ui/button";
+import { useOnline } from "@/lib/realtime/online";
 import { closeReceiptAction } from "@/features/stock/actions";
 import { useRequestKey } from "@/features/stock/hooks";
 import type { ReconciliationRow } from "@/features/stock/types";
@@ -33,6 +34,7 @@ export function CloseReceiptPanel({
   hasLines: boolean;
 }) {
   const router = useRouter();
+  const online = useOnline();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState<{ text: string; detail?: string } | null>(
@@ -141,7 +143,7 @@ export function CloseReceiptPanel({
         <Button
           type="button"
           onClick={close}
-          disabled={busy || !noteOk}
+          disabled={busy || !noteOk || !online}
           data-testid="close-confirm"
         >
           {busy ? "กำลังปิด…" : "ยืนยันปิดใบรับ"}
