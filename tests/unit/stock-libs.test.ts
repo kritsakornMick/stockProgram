@@ -345,4 +345,25 @@ describe("createScanDeduper", () => {
     now += 10;
     expect(accept("P-AAAAAAAA")).toBe(false);
   });
+
+  it("accepts the same code at once after reset() (the previous scan was finished)", () => {
+    const now = 1_000;
+    const accept = createScanDeduper(1500, () => now);
+    expect(accept("P-AAAAAAAA")).toBe(true);
+    expect(accept("P-AAAAAAAA")).toBe(false);
+    accept.reset();
+    expect(accept("P-AAAAAAAA")).toBe(true);
+    // the window starts again from the accepted scan
+    expect(accept("P-AAAAAAAA")).toBe(false);
+  });
+
+  it("still ignores a scanner double-read while the scan is active", () => {
+    let now = 5_000;
+    const accept = createScanDeduper(1500, () => now);
+    expect(accept("P-BBBBBBBB")).toBe(true);
+    now += 30;
+    expect(accept("P-BBBBBBBB")).toBe(false);
+    now += 30;
+    expect(accept("P-BBBBBBBB")).toBe(false);
+  });
 });

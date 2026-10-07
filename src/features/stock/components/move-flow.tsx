@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { FormField } from "@/components/form-controls";
 import { ResultBand, ScanLayout } from "@/components/scan-layout";
-import { ScanInput } from "@/components/scan-input";
+import { ScanInput, useScanCompletion } from "@/components/scan-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -91,6 +91,7 @@ export function MoveFlow() {
   const [serialsText, setSerialsText] = useState("");
   const [destination, setDestination] = useState<LocationMatch | null>(null);
   const [band, setBand] = useState<Band | null>(null);
+  const { resetKey, scanCompleted } = useScanCompletion();
   const [busy, setBusy] = useState(false);
   const { keyFor, done } = useRequestKey();
   const qtyRef = useRef<HTMLInputElement>(null);
@@ -98,13 +99,17 @@ export function MoveFlow() {
 
   useEffect(() => () => window.clearTimeout(fadeTimer.current), []);
 
-  const show = useCallback((next: Band | null) => {
-    window.clearTimeout(fadeTimer.current);
-    setBand(next);
-    if (next?.tone === "success") {
-      fadeTimer.current = window.setTimeout(() => setBand(null), 5000);
-    }
-  }, []);
+  const show = useCallback(
+    (next: Band | null) => {
+      window.clearTimeout(fadeTimer.current);
+      setBand(next);
+      if (next?.tone === "success" || next?.tone === "danger") scanCompleted();
+      if (next?.tone === "success") {
+        fadeTimer.current = window.setTimeout(() => setBand(null), 5000);
+      }
+    },
+    [scanCompleted],
+  );
 
   const reset = useCallback(() => {
     setSource(null);
@@ -304,6 +309,7 @@ export function MoveFlow() {
       chip={source?.code}
       scanInput={
         <ScanInput
+          resetKey={resetKey}
           onScan={handleScan}
           label={
             source

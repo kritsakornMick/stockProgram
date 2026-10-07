@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { FormField } from "@/components/form-controls";
 import { ResultBand, ScanLayout } from "@/components/scan-layout";
-import { ScanInput } from "@/components/scan-input";
+import { ScanInput, useScanCompletion } from "@/components/scan-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -88,6 +88,7 @@ export function ReceivingScan({
   const [entry, setEntry] = useState<Entry>(EMPTY_ENTRY);
   const [confirmedUnexpected, setConfirmedUnexpected] = useState(false);
   const [band, setBand] = useState<Band | null>(null);
+  const { resetKey, scanCompleted } = useScanCompletion();
   const [busy, setBusy] = useState(false);
   const [printSerials, setPrintSerials] = useState<string[]>([]);
   const { keyFor, done } = useRequestKey();
@@ -96,14 +97,18 @@ export function ReceivingScan({
 
   useEffect(() => () => window.clearTimeout(fadeTimer.current), []);
 
-  const show = useCallback((next: Band | null) => {
-    window.clearTimeout(fadeTimer.current);
-    setBand(next);
-    // The success band fades after 1.5 seconds; errors stay until the next scan (DESIGN §5.2).
-    if (next?.tone === "success") {
-      fadeTimer.current = window.setTimeout(() => setBand(null), 4000);
-    }
-  }, []);
+  const show = useCallback(
+    (next: Band | null) => {
+      window.clearTimeout(fadeTimer.current);
+      setBand(next);
+      if (next?.tone === "success" || next?.tone === "danger") scanCompleted();
+      // The success band fades after 1.5 seconds; errors stay until the next scan (DESIGN §5.2).
+      if (next?.tone === "success") {
+        fadeTimer.current = window.setTimeout(() => setBand(null), 4000);
+      }
+    },
+    [scanCompleted],
+  );
 
   const productExpected = product
     ? expected.filter((line) => line.productId === product.id)
@@ -304,6 +309,7 @@ export function ReceivingScan({
       chip={location?.code ?? "ไม่มีตำแหน่ง"}
       scanInput={
         <ScanInput
+          resetKey={resetKey}
           onScan={handleScan}
           disabled={closed}
           label="สแกนสินค้า (หรือสแกนตำแหน่ง L-… เพื่อเปลี่ยนที่รับเข้า)"

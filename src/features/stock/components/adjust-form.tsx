@@ -9,7 +9,7 @@ import {
   NativeSelect,
 } from "@/components/form-controls";
 import { ResultBand } from "@/components/scan-layout";
-import { ScanInput } from "@/components/scan-input";
+import { ScanInput, useScanCompletion } from "@/components/scan-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -71,19 +71,24 @@ export function AdjustForm({
   const [note, setNote] = useState("");
   const [serialsText, setSerialsText] = useState("");
   const [band, setBand] = useState<Band | null>(null);
+  const { resetKey, scanCompleted } = useScanCompletion();
   const [busy, setBusy] = useState(false);
   const { keyFor, done } = useRequestKey();
   const fadeTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(fadeTimer.current), []);
 
-  const show = useCallback((next: Band | null) => {
-    window.clearTimeout(fadeTimer.current);
-    setBand(next);
-    if (next?.tone === "success") {
-      fadeTimer.current = window.setTimeout(() => setBand(null), 6000);
-    }
-  }, []);
+  const show = useCallback(
+    (next: Band | null) => {
+      window.clearTimeout(fadeTimer.current);
+      setBand(next);
+      if (next?.tone === "success" || next?.tone === "danger") scanCompleted();
+      if (next?.tone === "success") {
+        fadeTimer.current = window.setTimeout(() => setBand(null), 6000);
+      }
+    },
+    [scanCompleted],
+  );
 
   const loadProduct = useCallback(
     async (match: ProductMatch) => {
@@ -243,6 +248,7 @@ export function AdjustForm({
   return (
     <div className="flex max-w-2xl flex-col gap-5">
       <ScanInput
+        resetKey={resetKey}
         onScan={handleScan}
         label="สแกนหรือค้นหาสินค้า (แล้วสแกนตำแหน่ง L-… ถ้าต้องการ)"
       />

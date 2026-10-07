@@ -92,7 +92,9 @@ test("receiving against an invoice: expected list, scan, reconciliation, close a
     page.locator('[data-testid="reconciliation"] [data-status="short"]'),
   ).toContainText(fx.p2.sku);
 
-  // A second lot of the same product with an earlier BBD (it is not on the invoice).
+  // A second lot of the same product with an earlier BBD (it is not on the invoice). The same code
+  // is scanned again right after saving, with no wait: the save finished the previous scan, so it
+  // must be accepted whatever the clock says (Phase 2 review MINOR-5).
   await scan(page, fx.p2.qr);
   await page.locator("#receive-lot").fill("LOT-B");
   await page.locator("#receive-expiry").fill("2027-06-30");

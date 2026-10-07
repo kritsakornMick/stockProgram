@@ -14,7 +14,8 @@ import { createScanDeduper } from "@/lib/scan-dedupe";
 //    when the component unmounts.
 //  * It keeps the focus so the next scan lands here, but never takes it from another field the
 //    user is typing in (quantity, lot, note ...).
-//  * The same code twice within 1.5 seconds is ignored.
+//  * The same code twice within 1.5 seconds is ignored while its scan is still being handled; a
+//    screen that finishes a scan calls scanCompleted() (useScanCompletion) to clear this.
 // The code is passed on cleaned (control characters removed, upper case); it is still untrusted
 // input and the caller must look it up on the server.
 export function ScanInput({
@@ -23,17 +24,25 @@ export function ScanInput({
   placeholder = "สแกนหรือพิมพ์ แล้วกด Enter",
   disabled = false,
   id = "scan-input",
+  resetKey = 0,
 }: {
   onScan: (code: string) => void | Promise<void>;
   label?: string;
   placeholder?: string;
   disabled?: boolean;
   id?: string;
+  // Change this value when the screen has finished with a scan (saved, cancelled or an error was
+  // shown): the de-duplication window is cleared so the same code can be scanned again at once.
+  resetKey?: number;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const dedupe = useRef(createScanDeduper());
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+
+  useEffect(() => {
+    dedupe.current.reset();
+  }, [resetKey]);
 
   const handle = useCallback(
     (raw: string) => {
@@ -203,4 +212,15 @@ function CameraPanel({
       />
     </div>
   );
+}
+
+// For the screen that owns a ScanInput: call scanCompleted() whenever it has finished with a scan
+// (saved, cancelled or showed an error) and pass resetKey to the ScanInput.
+export function useScanCompletion(): {
+  resetKey: number;
+  scanCompleted: () => void;
+} {
+  const [resetKey, setResetKey] = useState(0);
+  const scanCompleted = useCallback(() => setResetKey((key) => key + 1), []);
+  return { resetKey, scanCompleted };
 }

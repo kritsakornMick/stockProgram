@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { FormField } from "@/components/form-controls";
 import { ResultBand, ScanLayout } from "@/components/scan-layout";
-import { ScanInput } from "@/components/scan-input";
+import { ScanInput, useScanCompletion } from "@/components/scan-input";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -88,6 +88,7 @@ export function IssueScan({
   const [reason, setReason] = useState("");
   const [serialsText, setSerialsText] = useState("");
   const [band, setBand] = useState<Band | null>(null);
+  const { resetKey, scanCompleted } = useScanCompletion();
   const [busy, setBusy] = useState(false);
   const { keyFor, done } = useRequestKey();
   const qtyRef = useRef<HTMLInputElement>(null);
@@ -95,13 +96,17 @@ export function IssueScan({
 
   useEffect(() => () => window.clearTimeout(fadeTimer.current), []);
 
-  const show = useCallback((next: Band | null) => {
-    window.clearTimeout(fadeTimer.current);
-    setBand(next);
-    if (next?.tone === "success") {
-      fadeTimer.current = window.setTimeout(() => setBand(null), 4000);
-    }
-  }, []);
+  const show = useCallback(
+    (next: Band | null) => {
+      window.clearTimeout(fadeTimer.current);
+      setBand(next);
+      if (next?.tone === "success" || next?.tone === "danger") scanCompleted();
+      if (next?.tone === "success") {
+        fadeTimer.current = window.setTimeout(() => setBand(null), 4000);
+      }
+    },
+    [scanCompleted],
+  );
 
   const pack = product?.uoms.find((option) => option.uom === uom) ?? null;
   const perUnit = pack?.qtyPerUnit ?? 1;
@@ -128,14 +133,14 @@ export function IssueScan({
         setSuggestion(result.data);
       } else {
         setSuggestion(null);
-        setBand(describeError(result.error));
+        show(describeError(result.error));
       }
     }, 300);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [product, qtyEa, issue.id]);
+  }, [product, qtyEa, issue.id, show]);
 
   const selectProduct = useCallback(
     (match: ProductMatch) => {
@@ -376,6 +381,7 @@ export function IssueScan({
       chip={issue.customerCode}
       scanInput={
         <ScanInput
+          resetKey={resetKey}
           onScan={handleScan}
           disabled={closed}
           label="สแกนหรือค้นหาสินค้า (รหัส QR / บาร์โค้ด / รหัสสินค้า)"
