@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { logger } from "@/lib/logger";
-import { createClient } from "@/lib/supabase/server";
+import { createGuardedClient } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "เจ้าของสินค้า · Pinnacle Express",
@@ -68,7 +68,7 @@ const COLUMNS: Column<CustomerRow>[] = [
 ];
 
 async function CustomerList() {
-  const supabase = await createClient();
+  const supabase = await createGuardedClient(["admin"], { mfa: true });
   const { data, error } = await supabase
     .from("customers")
     .select(

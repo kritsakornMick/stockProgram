@@ -26,7 +26,7 @@ import {
   searchFilter,
 } from "@/features/products/search";
 import { logger } from "@/lib/logger";
-import { createClient } from "@/lib/supabase/server";
+import { createGuardedClient } from "@/lib/auth";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = { title: "สินค้า · Pinnacle Express" };
@@ -100,7 +100,7 @@ async function ProductList({ params }: { params: Params }) {
     : "";
   const cursor = decodeCursor(one(params.after) || undefined);
 
-  const supabase = await createClient();
+  const supabase = await createGuardedClient(["admin", "staff"]);
   let query = supabase
     .from("products")
     .select(

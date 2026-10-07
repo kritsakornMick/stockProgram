@@ -22,6 +22,9 @@ export const ERROR_MESSAGES = {
   INVALID_CREDENTIALS: "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
   ACCOUNT_DISABLED: "บัญชีนี้ไม่มีสิทธิ์เข้าใช้งาน",
   DUPLICATE_CODE: "รหัสนี้ถูกใช้แล้ว กรุณาใช้รหัสอื่น",
+  USER_SESSION_UPDATE_FAILED:
+    "บันทึกสถานะผู้ใช้แล้ว แต่ยังปรับการเข้าสู่ระบบของผู้ใช้ไม่สำเร็จ กรุณากดเปิดใช้งานแล้วปิดใช้งานอีกครั้ง (หรือกลับกัน) เพื่อลองใหม่ ผู้ใช้ที่ถูกปิดจะเข้าใช้ข้อมูลไม่ได้อยู่แล้ว",
+  DEADLOCK_RETRY: "ระบบกำลังประมวลผลรายการอื่นพร้อมกัน กรุณาลองใหม่อีกครั้ง",
   UNKNOWN: "เกิดข้อผิดพลาด กรุณาลองใหม่",
 } as const;
 
@@ -77,6 +80,10 @@ export function toActionError(error: unknown): ActionError {
   // Constraint violations that reach the app are mapped by SQLSTATE, never by message.
   if (typeof error === "object" && error !== null) {
     const { code } = error as { code?: unknown };
+    // 40P01 deadlock detected, 40001 serialization failure: nothing was saved, retrying is safe.
+    if (code === "40P01" || code === "40001") {
+      return actionError("DEADLOCK_RETRY");
+    }
     if (code === "23505") return actionError("DUPLICATE_CODE");
     if (code === "23514") return actionError("VALIDATION_FAILED");
   }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { logAdminAction } from "@/features/users/admin-audit";
 import {
   createUserSchema,
   updateUserSchema,
@@ -101,6 +102,11 @@ export async function createUserAction(
     return failureFrom(actionError("UNKNOWN"));
   }
 
+  await logAdminAction("USER_CREATED", "profiles", data.user.id, {
+    role,
+    customer_id: customerId ?? null,
+  });
+
   revalidatePath("/admin/users");
   // The temporary password goes back to this page once and is never logged or stored.
   return {
@@ -149,6 +155,12 @@ export async function updateUserAction(
     return failureFrom(actionError("UNKNOWN"));
   }
 
+  await logAdminAction("USER_UPDATED", "profiles", id, {
+    role_before: target.role,
+    role_after: role,
+    customer_id: customerId,
+  });
+
   revalidatePath("/admin/users");
   revalidatePath(`/admin/users/${id}`);
   return { ok: true, message: "บันทึกเรียบร้อย" };
@@ -167,9 +179,24 @@ async function setActive(id: string, active: boolean): Promise<FormState> {
     ban_duration: active ? "none" : BAN_FOREVER,
   });
   if (banError) {
+    // The profile is already changed, which is the safe direction: a deactivated user has no
+    // access even with a live session. Tell the admin to retry the session part.
     logger.error("users.ban_update_failed", banError);
-    return failureFrom(actionError("UNKNOWN"));
+    await logAdminAction(
+      active ? "USER_REACTIVATED_PARTIAL" : "USER_DEACTIVATED_PARTIAL",
+      "profiles",
+      id,
+    );
+    revalidatePath("/admin/users");
+    revalidatePath(`/admin/users/${id}`);
+    return failureFrom(actionError("USER_SESSION_UPDATE_FAILED"));
   }
+
+  await logAdminAction(
+    active ? "USER_REACTIVATED" : "USER_DEACTIVATED",
+    "profiles",
+    id,
+  );
 
   revalidatePath("/admin/users");
   revalidatePath(`/admin/users/${id}`);
@@ -239,6 +266,9 @@ export async function resetPasswordAction(
     .update({ must_change_password: true })
     .eq("id", id);
   if (flagError) return failureFrom(toActionError(flagError));
+
+  // Never put the temporary password in the audit detail.
+  await logAdminAction("USER_PASSWORD_RESET", "profiles", id);
 
   revalidatePath(`/admin/users/${id}`);
   return {

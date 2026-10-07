@@ -20,8 +20,8 @@ import {
 import { LocationToggle } from "@/features/warehouses/components/location-toggle";
 import { WarehouseForm } from "@/features/warehouses/components/warehouse-form";
 import { logger } from "@/lib/logger";
+import { createGuardedClient } from "@/lib/auth";
 import { locationKindStatus } from "@/lib/status";
-import { createClient } from "@/lib/supabase/server";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = { title: "จัดการคลัง · Pinnacle Express" };
@@ -75,7 +75,7 @@ async function WarehouseDetail({
   const { id } = await params;
   if (!uuid.safeParse(id).success) notFound();
 
-  const supabase = await createClient();
+  const supabase = await createGuardedClient(["admin"], { mfa: true });
   const [
     { data: warehouse, error },
     { data: locations, error: locationError, count: locationTotal },

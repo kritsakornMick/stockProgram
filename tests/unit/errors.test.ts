@@ -73,6 +73,15 @@ describe("toActionError", () => {
     );
   });
 
+  it.each(["40P01", "40001"])(
+    "maps SQLSTATE %s (deadlock / serialization failure) to a retry message",
+    (code) => {
+      expect(toActionError({ message: "deadlock detected", code })).toEqual(
+        actionError("DEADLOCK_RETRY"),
+      );
+    },
+  );
+
   it("returns UNKNOWN with the generic Thai message for an unrecognised database error", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(

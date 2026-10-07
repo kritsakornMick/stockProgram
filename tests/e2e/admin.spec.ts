@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { storageStatePath } from "./auth-state";
-import { fillLogin } from "./helpers";
+import { adminApi, fillLogin } from "./helpers";
 
 test.use({ storageState: storageStatePath("ADMIN") });
 
@@ -79,6 +79,8 @@ test("admin creates a customer user, who must change the temporary password, the
   await page.getByText(email).first().click({ trial: true });
   const row = page.locator("tr", { hasText: email });
   await row.getByRole("link", { name: "แก้ไข" }).click();
+  await expect(page).toHaveURL(/\/admin\/users\/[0-9a-f-]{36}$/);
+  const userId = page.url().split("/").pop() as string;
   await page.getByRole("button", { name: "ปิดใช้งานผู้ใช้" }).click();
   await page
     .getByRole("dialog")
@@ -87,6 +89,21 @@ test("admin creates a customer user, who must change the temporary password, the
   await expect(
     page.getByRole("button", { name: "เปิดใช้งานผู้ใช้" }),
   ).toBeVisible();
+
+  // MAJOR-1: both admin actions (create, deactivate) are in the audit log with the acting admin.
+  const { data: audit, error: auditError } = await adminApi()
+    .from("audit_log")
+    .select("new_data, actor_id")
+    .eq("action", "ADMIN_ACTION")
+    .eq("record_id", userId);
+  expect(auditError).toBeNull();
+  const actions = (audit ?? []).map(
+    (row) => (row.new_data as { action: string }).action,
+  );
+  expect(actions).toEqual(
+    expect.arrayContaining(["USER_CREATED", "USER_DEACTIVATED"]),
+  );
+  for (const row of audit ?? []) expect(row.actor_id).not.toBeNull();
 
   const blockedContext = await browser.newContext({
     storageState: { cookies: [], origins: [] },

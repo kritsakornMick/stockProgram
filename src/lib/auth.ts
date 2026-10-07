@@ -16,6 +16,8 @@ import {
 import { actionError, type ActionResult } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/types/database";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type { AppRole, CurrentUser, GuardOptions } from "@/lib/access";
 
@@ -110,4 +112,17 @@ export async function authorizeAction(
   const { outcome } = await evaluate({ ...options, roles });
   if (!outcome.ok) return { ok: false, error: actionError("FORBIDDEN") };
   return { ok: true, data: outcome.user };
+}
+
+// A user-scoped client that exists only after the role check passed. Pages render their data
+// components in parallel with the layout's guard, so a signed-out visitor would otherwise
+// trigger anonymous queries (permission denied, 42501) before the redirect happens. Page-level
+// data components create their client through this instead of createClient() (Phase 1 review
+// MINOR-4).
+export async function createGuardedClient(
+  roles: readonly AppRole[],
+  options: Omit<GuardOptions, "roles"> = {},
+): Promise<SupabaseClient<Database>> {
+  await requireRole(roles, options);
+  return createClient();
 }

@@ -5,12 +5,12 @@ import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsForm } from "@/features/settings/components/settings-form";
 import { logger } from "@/lib/logger";
-import { createClient } from "@/lib/supabase/server";
+import { createGuardedClient } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "ตั้งค่า · Pinnacle Express" };
 
 async function Settings() {
-  const supabase = await createClient();
+  const supabase = await createGuardedClient(["admin"], { mfa: true });
   const { data, error } = await supabase
     .from("app_settings")
     .select("key, value")

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { logger } from "@/lib/logger";
-import { createClient } from "@/lib/supabase/server";
+import { createGuardedClient } from "@/lib/auth";
 
 export type CustomerOption = { id: string; code: string; name: string };
 
@@ -10,7 +10,7 @@ export async function listCustomerOptions(
   options: { activeOnly?: boolean } = {},
 ): Promise<CustomerOption[]> {
   const { activeOnly = true } = options;
-  const supabase = await createClient();
+  const supabase = await createGuardedClient(["admin", "staff"]);
   let query = supabase.from("customers").select("id, code, name").order("code");
   if (activeOnly) query = query.eq("is_active", true);
   const { data, error } = await query;

@@ -8,21 +8,21 @@ import { assertDevEnvironment } from "./lib/guard";
 import { runSupabase } from "./lib/supabase-cli";
 
 // Generates src/types/database.ts from the dev project's schema, then formats it.
-// Uses the Supabase Management API, so it needs a one-time `npx supabase login`
-// with the account that owns the dev project.
+// Reads the schema straight from the dev database (SUPABASE_DB_URL), so no `supabase login`
+// is needed.
 
 assertDevEnvironment();
 
 const OUTPUT = path.resolve("src", "types", "database.ts");
-const projectRef = process.env.SUPABASE_DEV_PROJECT_REF ?? "";
+const dbUrl = process.env.SUPABASE_DB_URL ?? "";
 
 const result = runSupabase(
   [
     "gen",
     "types",
     "typescript",
-    "--project-id",
-    projectRef,
+    "--db-url",
+    dbUrl,
     "--schema",
     "public",
   ],
@@ -36,7 +36,7 @@ const result = runSupabase(
 const output = typeof result.stdout === "string" ? result.stdout : "";
 if (result.status !== 0 || output.trim() === "") {
   console.error(
-    "Type generation failed. If the error mentions an access token, run `npx supabase login` first.",
+    "Type generation failed. Check SUPABASE_DB_URL and your network connection.",
   );
   process.exit(1);
 }

@@ -7,14 +7,14 @@ import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/dates";
 import { logger } from "@/lib/logger";
-import { createClient } from "@/lib/supabase/server";
+import { createGuardedClient } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "แดชบอร์ด · Pinnacle Express",
 };
 
 async function Totals() {
-  const supabase = await createClient();
+  const supabase = await createGuardedClient(["admin", "staff"]);
   const [products, customers, warehouses] = await Promise.all([
     supabase.from("products").select("id", { count: "exact", head: true }),
     supabase.from("customers").select("id", { count: "exact", head: true }),

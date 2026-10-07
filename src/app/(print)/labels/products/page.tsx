@@ -15,7 +15,7 @@ import {
   type LabelPresetKey,
 } from "@/features/labels/presets";
 import { logger } from "@/lib/logger";
-import { createClient } from "@/lib/supabase/server";
+import { createGuardedClient } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "พิมพ์ฉลากสินค้า · Pinnacle Express",
@@ -36,7 +36,7 @@ async function ProductLabels({
   const presetKey: LabelPresetKey = presetSchema.parse(one(params.preset));
   const copies = copiesSchema.parse(one(params.copies));
 
-  const supabase = await createClient();
+  const supabase = await createGuardedClient(["admin", "staff"]);
   const { data, error } = await supabase
     .from("products")
     .select("id, sku, name, qr_code, customers(code)")

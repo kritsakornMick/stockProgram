@@ -7,11 +7,6 @@ export type Json =
   | Json[];
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: "XX" }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.18";
-  };
   public: {
     Tables: {
       app_settings: {
@@ -19,19 +14,20 @@ export type Database = {
           key: string;
           updated_at: string;
           updated_by: string | null;
-          value: Json;
+          value: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           key: string;
           updated_at?: string;
           updated_by?: string | null;
-          value: Json;
+          value: NonNullable<Json>;
         };
         Update: {
           key?: string;
           updated_at?: string;
           updated_by?: string | null;
-          value?: Json;
+          value?: NonNullable<Json>;
         };
         Relationships: [];
       };
@@ -46,6 +42,7 @@ export type Database = {
           record_id: string;
           table_name: string;
         };
+        ComputedFields: never;
         Insert: {
           action: string;
           actor_id?: string | null;
@@ -84,6 +81,7 @@ export type Database = {
           phone: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           address?: string | null;
           code: string;
@@ -125,6 +123,7 @@ export type Database = {
           response: Json | null;
           rpc_name: string;
         };
+        ComputedFields: never;
         Insert: {
           actor_id?: string | null;
           created_at?: string;
@@ -154,6 +153,7 @@ export type Database = {
           updated_at: string;
           warehouse_id: string;
         };
+        ComputedFields: never;
         Insert: {
           code: string;
           created_at?: string;
@@ -192,6 +192,7 @@ export type Database = {
           lot_no: string;
           product_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           expiry_date?: string | null;
@@ -228,6 +229,7 @@ export type Database = {
           uom: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           barcode?: string | null;
           created_at?: string;
@@ -278,6 +280,7 @@ export type Database = {
           unit: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           barcode?: string | null;
           created_at?: string;
@@ -333,6 +336,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           customer_id?: string | null;
@@ -375,6 +379,7 @@ export type Database = {
           serial_id: string;
           to_location_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           actor_id: string;
           created_at?: string;
@@ -434,6 +439,7 @@ export type Database = {
           status: Database["public"]["Enums"]["serial_status"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -492,6 +498,7 @@ export type Database = {
           name: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           address?: string | null;
           code: string;
@@ -517,7 +524,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      app_health: { Args: never; Returns: Json };
+      app_health: { Args: Record<PropertyKey, never>; Returns: Json };
       import_products: {
         Args: {
           p_customer_id: string;
@@ -526,6 +533,15 @@ export type Database = {
           p_update_existing: boolean;
         };
         Returns: Json;
+      };
+      log_admin_action: {
+        Args: {
+          p_action: string;
+          p_detail?: Json;
+          p_target_id: string;
+          p_target_table: string;
+        };
+        Returns: undefined;
       };
       log_export: {
         Args: { p_params: Json; p_report: string };

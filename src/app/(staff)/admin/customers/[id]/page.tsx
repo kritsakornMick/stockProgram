@@ -13,7 +13,7 @@ import {
 } from "@/features/customers/actions";
 import { CustomerForm } from "@/features/customers/components/customer-form";
 import { logger } from "@/lib/logger";
-import { createClient } from "@/lib/supabase/server";
+import { createGuardedClient } from "@/lib/auth";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = {
@@ -28,7 +28,7 @@ async function CustomerDetail({
   const { id } = await params;
   if (!uuid.safeParse(id).success) notFound();
 
-  const supabase = await createClient();
+  const supabase = await createGuardedClient(["admin"], { mfa: true });
   const { data: customer, error } = await supabase
     .from("customers")
     .select("*")

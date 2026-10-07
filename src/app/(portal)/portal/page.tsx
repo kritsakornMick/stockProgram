@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { logger } from "@/lib/logger";
-import { createClient } from "@/lib/supabase/server";
+import { createGuardedClient } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "สินค้าของฉัน · Pinnacle Express",
@@ -38,7 +38,7 @@ const COLUMNS: Column<PortalProduct>[] = [
 // Read-only list of the merchant's own products. Row-level security returns only rows of the
 // signed-in customer, so no filter by customer is needed (or trusted) here.
 async function ProductList() {
-  const supabase = await createClient();
+  const supabase = await createGuardedClient(["customer"]);
   const { data, error } = await supabase
     .from("products")
     .select("id, sku, name, unit, is_active")

@@ -14,7 +14,7 @@ import {
   type LabelPresetKey,
 } from "@/features/labels/presets";
 import { logger } from "@/lib/logger";
-import { createClient } from "@/lib/supabase/server";
+import { createGuardedClient } from "@/lib/auth";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = {
@@ -36,7 +36,7 @@ async function LocationLabels({
   const presetKey: LabelPresetKey = presetSchema.parse(one(params.preset));
   const copies = copiesSchema.parse(one(params.copies));
 
-  const supabase = await createClient();
+  const supabase = await createGuardedClient(["admin", "staff"]);
   const [{ data: warehouse }, { data: locations, error }] = await Promise.all([
     supabase
       .from("warehouses")

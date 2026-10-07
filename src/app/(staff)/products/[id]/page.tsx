@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AddLotForm } from "@/features/products/components/add-lot-form";
 import { formatDate } from "@/lib/dates";
 import { logger } from "@/lib/logger";
-import { createClient } from "@/lib/supabase/server";
+import { createGuardedClient } from "@/lib/auth";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = {
@@ -41,7 +41,7 @@ async function ProductDetail({
   const { id } = await params;
   if (!uuid.safeParse(id).success) notFound();
 
-  const supabase = await createClient();
+  const supabase = await createGuardedClient(["admin", "staff"]);
   const [product, lots, uoms] = await Promise.all([
     supabase
       .from("products")

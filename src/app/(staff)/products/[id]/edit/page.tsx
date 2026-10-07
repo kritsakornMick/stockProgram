@@ -13,7 +13,7 @@ import {
 import { PackSizes } from "@/features/products/components/pack-sizes";
 import { ProductForm } from "@/features/products/components/product-form";
 import { logger } from "@/lib/logger";
-import { createClient } from "@/lib/supabase/server";
+import { createGuardedClient } from "@/lib/auth";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = { title: "แก้ไขสินค้า · Pinnacle Express" };
@@ -26,7 +26,7 @@ async function EditProduct({
   const { id } = await params;
   if (!uuid.safeParse(id).success) notFound();
 
-  const supabase = await createClient();
+  const supabase = await createGuardedClient(["admin", "staff"]);
   const [product, uoms] = await Promise.all([
     supabase
       .from("products")
