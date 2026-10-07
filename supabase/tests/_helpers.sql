@@ -265,9 +265,12 @@ declare
   v_balance integer;
   v_id bigint;
 begin
-  insert into public.stock_levels (product_id, location_id, lot_id, on_hand)
-  values (p_product_id, p_location_id, p_lot_id, p_qty)
-  on conflict on constraint stock_levels_key do update set on_hand = public.stock_levels.on_hand + p_qty
+  insert into public.stock_levels (product_id, location_id, lot_id)
+  values (p_product_id, p_location_id, p_lot_id)
+  on conflict on constraint stock_levels_key do nothing;
+  update public.stock_levels
+     set on_hand = on_hand + p_qty
+   where product_id = p_product_id and location_id = p_location_id and lot_id is not distinct from p_lot_id
   returning on_hand into v_balance;
   insert into public.stock_movements (
     product_id, location_id, lot_id, movement_type, qty_change, balance_after, reference_type, reference_id, actor_id, created_at

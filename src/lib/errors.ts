@@ -25,6 +25,52 @@ export const ERROR_MESSAGES = {
   USER_SESSION_UPDATE_FAILED:
     "บันทึกสถานะผู้ใช้แล้ว แต่ยังปรับการเข้าสู่ระบบของผู้ใช้ไม่สำเร็จ กรุณากดเปิดใช้งานแล้วปิดใช้งานอีกครั้ง (หรือกลับกัน) เพื่อลองใหม่ ผู้ใช้ที่ถูกปิดจะเข้าใช้ข้อมูลไม่ได้อยู่แล้ว",
   DEADLOCK_RETRY: "ระบบกำลังประมวลผลรายการอื่นพร้อมกัน กรุณาลองใหม่อีกครั้ง",
+  // stock, receiving, issuing (Phase 2)
+  INSUFFICIENT_STOCK: "สต็อกไม่พอสำหรับรายการนี้",
+  INVALID_QUANTITY:
+    "จำนวนไม่ถูกต้อง ต้องเป็นจำนวนเต็มตั้งแต่ 1 และไม่เกิน 1,000,000 ชิ้น",
+  UOM_NOT_FOUND: "ไม่พบหน่วยบรรจุนี้ของสินค้า",
+  PRODUCT_INACTIVE: "สินค้านี้ถูกปิดใช้งานอยู่",
+  PRODUCT_NOT_FOUND: "ไม่พบรหัสสินค้านี้ของเจ้าของสินค้ารายนี้",
+  LOCATION_INACTIVE: "ตำแหน่งนี้ถูกปิดใช้งานอยู่",
+  LOCATION_NOT_FOUND: "ไม่พบตำแหน่งนี้ในคลัง",
+  WAREHOUSE_INACTIVE: "คลังนี้ถูกปิดใช้งานอยู่",
+  LOT_REQUIRED: "สินค้านี้ต้องระบุเลขล็อต",
+  EXPIRY_REQUIRED: "สินค้านี้ต้องระบุวันหมดอายุ (BBD)",
+  LOT_EXPIRY_MISMATCH: "ล็อตนี้มีอยู่แล้วและมีวันหมดอายุไม่ตรงกับที่ระบุ",
+  LOT_NOT_ALLOWED: "สินค้านี้ไม่ติดตามล็อตหรือวันหมดอายุ จึงระบุล็อตไม่ได้",
+  LOT_NOT_FOUND: "ไม่พบล็อตนี้ของสินค้า",
+  WRONG_CUSTOMER: "สินค้านี้ไม่ใช่ของเจ้าของสินค้าในเอกสารนี้",
+  WRONG_WAREHOUSE: "ตำแหน่งนี้ไม่ได้อยู่ในคลังของเอกสารนี้",
+  INVALID_LOCATION_KIND: "ตำแหน่งชนิดนี้ใช้กับรายการนี้ไม่ได้",
+  RECEIPT_CLOSED: "ใบรับสินค้านี้ปิดแล้ว",
+  RECEIPT_STARTED: "ใบรับนี้เริ่มรับสินค้าแล้ว จึงแก้รายการตาม Invoice ไม่ได้",
+  RECEIPT_EMPTY: "ใบรับนี้ยังไม่มีรายการรับเข้า จึงปิดไม่ได้",
+  DISCREPANCY_NOTE_REQUIRED:
+    "จำนวนที่รับไม่ตรงกับ Invoice กรุณาใส่หมายเหตุอธิบายอย่างน้อย 5 ตัวอักษร",
+  INVALID_DATE: "วันที่ไม่ถูกต้อง (วันที่รับต้องไม่เป็นวันในอนาคต)",
+  ISSUE_CLOSED: "ใบเบิก/ส่งสินค้านี้ปิดแล้ว",
+  ISSUE_EMPTY: "ใบเบิกนี้ยังไม่มีรายการ จึงปิดไม่ได้",
+  DELIVERY_INFO_REQUIRED:
+    "ต้องระบุวันที่ส่งและเลขที่เอกสารการส่ง (Delivery Doc) ก่อนปิดใบเบิก",
+  FEFO_OVERRIDE_REASON_REQUIRED:
+    "ล็อตที่เลือกไม่ใช่ล็อตที่หมดอายุก่อน กรุณาใส่เหตุผลอย่างน้อย 5 ตัวอักษร",
+  LOT_EXPIRED:
+    "ล็อตนี้หมดอายุแล้ว เบิกออกได้เฉพาะผู้ดูแลระบบที่ยืนยันตัวตนสองขั้นตอนและใส่เหตุผล",
+  ALLOCATION_MISMATCH: "จำนวนที่เลือกจากแต่ละล็อตรวมกันไม่เท่ากับจำนวนที่เบิก",
+  REASON_REQUIRED: "กรุณาใส่หมายเหตุอย่างน้อย 5 ตัวอักษร",
+  ADJUSTMENT_REQUIRES_ADMIN:
+    "การปรับยอดจำนวนนี้เกินเกณฑ์ ต้องให้ผู้ดูแลระบบ (ที่ยืนยันตัวตนสองขั้นตอน) เป็นผู้ทำรายการ",
+  SAME_LOCATION: "ตำแหน่งต้นทางและปลายทางต้องไม่ใช่ที่เดียวกัน",
+  SERIAL_COUNT_MISMATCH: "จำนวน Serial ไม่ตรงกับจำนวนชิ้นที่ระบุ",
+  SERIAL_DUPLICATE_IN_REQUEST: "มี Serial ซ้ำกันในรายการที่ส่งมา",
+  SERIAL_EXISTS: "มี Serial เหล่านี้อยู่ในระบบแล้ว",
+  SERIAL_NOT_ALLOWED: "สินค้านี้ไม่ได้ติดตาม Serial",
+  SERIAL_REQUIRED: "สินค้านี้ติดตาม Serial กรุณาระบุ Serial ให้ครบ",
+  SERIAL_NOT_AT_LOCATION: "Serial เหล่านี้ไม่อยู่ในสต็อกที่ตำแหน่งนี้",
+  RANGE_TOO_LARGE: "ช่วงวันที่ยาวเกินไป (ไม่เกิน 366 วัน)",
+  EXPORT_TOO_LARGE:
+    "ข้อมูลมากเกินไปสำหรับไฟล์เดียว (เกิน 50,000 แถว) กรุณาเลือกช่วงวันที่สั้นลง",
   UNKNOWN: "เกิดข้อผิดพลาด กรุณาลองใหม่",
 } as const;
 
@@ -42,7 +88,37 @@ const DETAIL_CODES: readonly ErrorCode[] = [
   "VALIDATION_FAILED",
   "DUPLICATE_SKU_IN_FILE",
   "SKU_EXISTS",
+  "PRODUCT_NOT_FOUND",
+  "LOCATION_NOT_FOUND",
+  "SERIAL_EXISTS",
+  "SERIAL_NOT_AT_LOCATION",
+  "SERIAL_DUPLICATE_IN_REQUEST",
 ];
+
+// A detail that starts with "row N" names the row of an import or expected list that failed.
+// It holds a SKU, lot number or location code only, so it is always safe to show.
+function isRowDetail(details: string): boolean {
+  return /^row [0-9]+/.test(details);
+}
+
+// INSUFFICIENT_STOCK carries JSON; the UI shows what is available.
+function insufficientStockDetail(details: string): string | undefined {
+  try {
+    const parsed: unknown = JSON.parse(details);
+    if (typeof parsed === "object" && parsed !== null) {
+      const { on_hand: onHand, requested } = parsed as {
+        on_hand?: unknown;
+        requested?: unknown;
+      };
+      if (typeof onHand === "number" && typeof requested === "number") {
+        return `ต้องการ ${requested.toLocaleString("th-TH")} คงเหลือ ${onHand.toLocaleString("th-TH")}`;
+      }
+    }
+  } catch {
+    // not JSON: no detail
+  }
+  return undefined;
+}
 
 function isErrorCode(value: string): value is ErrorCode {
   // hasOwn, not `in`: a message like "constructor" must not match an inherited property.
@@ -70,8 +146,13 @@ export function toActionError(error: unknown): ActionError {
       message !== "UNKNOWN"
     ) {
       const result = actionError(message);
-      if (typeof details === "string" && DETAIL_CODES.includes(message)) {
-        result.detail = details;
+      if (typeof details === "string") {
+        if (message === "INSUFFICIENT_STOCK") {
+          const text = insufficientStockDetail(details);
+          if (text) result.detail = text;
+        } else if (DETAIL_CODES.includes(message) || isRowDetail(details)) {
+          result.detail = details;
+        }
       }
       return result;
     }

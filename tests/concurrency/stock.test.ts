@@ -1,0 +1,303 @@
+import { randomUUID } from "node:crypto";
+import assert from "node:assert/strict";
+
+import { rpc } from "../../src/lib/supabase/rpc";
+import {
+  assertLedger,
+  call,
+  createFixture,
+  createLot,
+  createProduct,
+  createReceipt,
+  defineTest,
+  movementCount,
+  onHand,
+  seedStock,
+  staffClient,
+  tally,
+  type Fixture,
+} from "./support";
+
+async function withFixture(run: (fx: Fixture) => Promise<void>): Promise<void> {
+  const fx = await createFixture();
+  try {
+    await run(fx);
+  } finally {
+    await fx.cleanup();
+  }
+}
+
+function adjustArgs(fx: Fixture, productId: string, qty: number) {
+  return {
+    p_product_id: productId,
+    p_location_id: fx.s1,
+    p_lot_id: null,
+    p_qty_change: qty,
+    p_reason_code: "count_mismatch",
+    p_reason_note: null,
+    p_idempotency_key: randomUUID(),
+  };
+}
+
+// 1. Stock can never go below zero, however many callers race for the last units.
+defineTest(
+  "30 parallel adjust_stock(-1) on 10 units: exactly 10 succeed",
+  async () => {
+    const client = await staffClient();
+    await withFixture(async (fx) => {
+      const product = await createProduct(fx, "CONC-ADJ");
+      await seedStock(
+        client,
+        await createReceipt(client, fx),
+        product,
+        fx.s1,
+        10,
+      );
+
+      const outcomes = await Promise.all(
+        Array.from({ length: 30 }, () =>
+          call(client, "adjust_stock", adjustArgs(fx, product, -1)),
+        ),
+      );
+      const result = tally(outcomes);
+      assert.equal(result.ok, 10, `successes: ${JSON.stringify(result)}`);
+      assert.deepEqual(result.failures, { INSUFFICIENT_STOCK: 20 });
+      assert.equal(await onHand(fx, product), 0);
+      assert.equal(
+        await movementCount(fx, product),
+        11,
+        "1 receive + 10 adjustments",
+      );
+      await assertLedger(fx, [product]);
+    });
+  },
+);
+
+// 2. Opposite transfers lock the same two rows in the same order: no deadlock, units conserved.
+defineTest(
+  "20 transfers A to B and 20 B to A in parallel: no deadlock, units conserved",
+  async () => {
+    const client = await staffClient();
+    await withFixture(async (fx) => {
+      const product = await createProduct(fx, "CONC-TRF");
+      const receipt = await createReceipt(client, fx);
+      await seedStock(client, receipt, product, fx.s1, 20);
+      await seedStock(client, receipt, product, fx.s2, 20);
+
+      const transfer = (from: string, to: string) =>
+        call(client, "transfer_stock", {
+          p_product_id: product,
+          p_lot_id: null,
+          p_from_location_id: from,
+          p_to_location_id: to,
+          p_qty: 1,
+          p_idempotency_key: randomUUID(),
+        });
+      const outcomes = await Promise.all([
+        ...Array.from({ length: 20 }, () => transfer(fx.s1, fx.s2)),
+        ...Array.from({ length: 20 }, () => transfer(fx.s2, fx.s1)),
+      ]);
+      const result = tally(outcomes);
+      assert.deepEqual(
+        result.failures,
+        {},
+        `failures: ${JSON.stringify(result)}`,
+      );
+      assert.equal(result.ok, 40);
+      assert.equal(await onHand(fx, product), 40, "units are conserved");
+      assert.equal(await onHand(fx, product, fx.s1), 20);
+      assert.equal(await onHand(fx, product, fx.s2), 20);
+      await assertLedger(fx, [product]);
+    });
+  },
+);
+
+// 3. The same idempotency key sent 10 times at once changes the stock once.
+defineTest(
+  "the same idempotency key sent 10 times in parallel creates one movement",
+  async () => {
+    const client = await staffClient();
+    await withFixture(async (fx) => {
+      const product = await createProduct(fx, "CONC-IDEM");
+      await seedStock(
+        client,
+        await createReceipt(client, fx),
+        product,
+        fx.s1,
+        50,
+      );
+
+      const args = adjustArgs(fx, product, -5);
+      const outcomes = await Promise.all(
+        Array.from({ length: 10 }, () => call(client, "adjust_stock", args)),
+      );
+      const result = tally(outcomes);
+      assert.equal(
+        result.ok,
+        10,
+        `every call answers: ${JSON.stringify(result)}`,
+      );
+      const responses = new Set(outcomes.map((o) => JSON.stringify(o.data)));
+      assert.equal(
+        responses.size,
+        1,
+        "every call gets the same stored response",
+      );
+      assert.equal(await onHand(fx, product), 45);
+      assert.equal(
+        await movementCount(fx, product),
+        2,
+        "1 receive + exactly 1 adjustment",
+      );
+      await assertLedger(fx, [product]);
+    });
+  },
+);
+
+// 4. Many scanners on one receipt at the same time, including the first receipt of a new lot.
+defineTest(
+  "20 parallel receive_stock on one receipt are all correct",
+  async () => {
+    const client = await staffClient();
+    await withFixture(async (fx) => {
+      const plain = await createProduct(fx, "CONC-RCV");
+      const lotted = await createProduct(fx, "CONC-RCV-LOT", { lots: true });
+      const receipt = await createReceipt(client, fx);
+
+      const receive = (product: string, qty: number, lot?: boolean) =>
+        call(client, "receive_stock", {
+          p_receipt_id: receipt,
+          p_product_id: product,
+          p_location_id: fx.s1,
+          p_qty: qty,
+          p_uom: null,
+          p_lot_no: lot ? "NEW-LOT" : null,
+          p_expiry_date: lot ? "2027-12-31" : null,
+          p_note: null,
+          p_idempotency_key: randomUUID(),
+        });
+      const outcomes = await Promise.all([
+        ...Array.from({ length: 10 }, (_, i) => receive(plain, i + 1)),
+        ...Array.from({ length: 10 }, (_, i) => receive(lotted, i + 1, true)),
+      ]);
+      const result = tally(outcomes);
+      assert.deepEqual(
+        result.failures,
+        {},
+        `failures: ${JSON.stringify(result)}`,
+      );
+      assert.equal(await onHand(fx, plain), 55);
+      assert.equal(await onHand(fx, lotted), 55);
+      const { rows } = await fx.db.query<{ n: string }>(
+        "select count(*)::text as n from public.lots where product_id = $1",
+        [lotted],
+      );
+      assert.equal(rows[0]?.n, "1", "the new lot was created once");
+      await assertLedger(fx, [plain, lotted]);
+    });
+  },
+);
+
+// 5. FEFO under load: two lots of 10, 15 callers issue 2 each with server allocation.
+defineTest(
+  "FEFO race: 15 parallel issue_stock(2) on 2 lots of 10 empties the oldest BBD first",
+  async () => {
+    const client = await staffClient();
+    await withFixture(async (fx) => {
+      const product = await createProduct(fx, "CONC-FEFO", { lots: true });
+      const early = await createLot(fx, product, "EARLY", "2099-01-31");
+      const late = await createLot(fx, product, "LATE", "2099-06-30");
+      const receipt = await createReceipt(client, fx);
+      await seedStock(client, receipt, product, fx.s1, 10, {
+        lotNo: "EARLY",
+        expiry: "2099-01-31",
+      });
+      await seedStock(client, receipt, product, fx.s1, 10, {
+        lotNo: "LATE",
+        expiry: "2099-06-30",
+      });
+
+      const { data, error } = await rpc(client, "create_outbound_issue", {
+        p_customer_id: fx.customerId,
+        p_warehouse_id: fx.warehouseId,
+        p_delivery_doc_no: null,
+        p_activity_ref: null,
+        p_ship_to: null,
+        p_delivered_date: null,
+        p_note: null,
+        p_idempotency_key: randomUUID(),
+      });
+      assert.equal(error, null);
+      const issueId = (data as { id: string }).id;
+
+      const outcomes = await Promise.all(
+        Array.from({ length: 15 }, () =>
+          call(client, "issue_stock", {
+            p_issue_id: issueId,
+            p_product_id: product,
+            p_qty: 2,
+            p_uom: null,
+            p_allocations: null,
+            p_override_reason: null,
+            p_idempotency_key: randomUUID(),
+          }),
+        ),
+      );
+      const result = tally(outcomes);
+      assert.equal(result.ok, 10, `successes: ${JSON.stringify(result)}`);
+      assert.deepEqual(result.failures, { INSUFFICIENT_STOCK: 5 });
+      assert.equal(await onHand(fx, product, undefined, early), 0);
+      assert.equal(await onHand(fx, product, undefined, late), 0);
+
+      const { rows } = await fx.db.query<{
+        early_max: string;
+        late_min: string;
+      }>(
+        `select max(id) filter (where lot_id = $2)::text as early_max,
+              min(id) filter (where lot_id = $3)::text as late_min
+         from public.stock_movements where product_id = $1 and movement_type = 'issue'`,
+        [product, early, late],
+      );
+      assert.ok(
+        Number(rows[0]?.early_max) < Number(rows[0]?.late_min),
+        "every issue from the early lot happened before any issue from the late lot",
+      );
+      await assertLedger(fx, [product]);
+    });
+  },
+);
+
+// 6. Document numbers stay unique when many receipts are created at once.
+defineTest(
+  "20 parallel create_inbound_receipt on the same day give unique receipt numbers",
+  async () => {
+    const client = await staffClient();
+    await withFixture(async (fx) => {
+      const outcomes = await Promise.all(
+        Array.from({ length: 20 }, () =>
+          call(client, "create_inbound_receipt", {
+            p_customer_id: fx.customerId,
+            p_warehouse_id: fx.warehouseId,
+            p_supplier_invoice_no: "INV-CONC",
+            p_activity_ref: null,
+            p_received_date: null,
+            p_note: null,
+            p_idempotency_key: randomUUID(),
+          }),
+        ),
+      );
+      const result = tally(outcomes);
+      assert.deepEqual(
+        result.failures,
+        {},
+        `failures: ${JSON.stringify(result)}`,
+      );
+      const numbers = outcomes.map(
+        (o) => (o.data as { receipt_no: string }).receipt_no,
+      );
+      assert.equal(new Set(numbers).size, 20, "20 distinct numbers");
+      for (const number of numbers)
+        assert.match(number, /^GR-[0-9]{8}-[0-9]{4,}$/);
+    });
+  },
+);

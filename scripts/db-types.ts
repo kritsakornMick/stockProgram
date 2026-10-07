@@ -17,15 +17,7 @@ const OUTPUT = path.resolve("src", "types", "database.ts");
 const dbUrl = process.env.SUPABASE_DB_URL ?? "";
 
 const result = runSupabase(
-  [
-    "gen",
-    "types",
-    "typescript",
-    "--db-url",
-    dbUrl,
-    "--schema",
-    "public",
-  ],
+  ["gen", "types", "typescript", "--db-url", dbUrl, "--schema", "public"],
   {
     stdio: ["inherit", "pipe", "inherit"],
     encoding: "utf8",

@@ -142,6 +142,144 @@ export type Database = {
         };
         Relationships: [];
       };
+      inbound_receipt_expected: {
+        Row: {
+          expected_qty: number;
+          expiry_date: string | null;
+          id: string;
+          lot_no: string | null;
+          product_id: string;
+          receipt_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          expected_qty: number;
+          expiry_date?: string | null;
+          id?: string;
+          lot_no?: string | null;
+          product_id: string;
+          receipt_id: string;
+        };
+        Update: {
+          expected_qty?: number;
+          expiry_date?: string | null;
+          id?: string;
+          lot_no?: string | null;
+          product_id?: string;
+          receipt_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inbound_receipt_expected_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inbound_receipt_expected_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_product_stock_summary";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "inbound_receipt_expected_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "inbound_receipt_expected_receipt_id_fkey";
+            columns: ["receipt_id"];
+            isOneToOne: false;
+            referencedRelation: "inbound_receipts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      inbound_receipts: {
+        Row: {
+          activity_ref: string | null;
+          closed_at: string | null;
+          closed_by: string | null;
+          created_at: string;
+          created_by: string;
+          customer_id: string;
+          discrepancy_note: string | null;
+          id: string;
+          note: string | null;
+          receipt_no: string;
+          received_date: string;
+          status: string;
+          supplier_invoice_no: string | null;
+          warehouse_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          activity_ref?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          created_at?: string;
+          created_by: string;
+          customer_id: string;
+          discrepancy_note?: string | null;
+          id?: string;
+          note?: string | null;
+          receipt_no: string;
+          received_date?: string;
+          status?: string;
+          supplier_invoice_no?: string | null;
+          warehouse_id: string;
+        };
+        Update: {
+          activity_ref?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          created_at?: string;
+          created_by?: string;
+          customer_id?: string;
+          discrepancy_note?: string | null;
+          id?: string;
+          note?: string | null;
+          receipt_no?: string;
+          received_date?: string;
+          status?: string;
+          supplier_invoice_no?: string | null;
+          warehouse_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inbound_receipts_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inbound_receipts_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+          {
+            foreignKeyName: "inbound_receipts_warehouse_id_fkey";
+            columns: ["warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["warehouse_id"];
+          },
+          {
+            foreignKeyName: "inbound_receipts_warehouse_id_fkey";
+            columns: ["warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "warehouses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       locations: {
         Row: {
           code: string;
@@ -175,6 +313,13 @@ export type Database = {
           warehouse_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "locations_warehouse_id_fkey";
+            columns: ["warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["warehouse_id"];
+          },
           {
             foreignKeyName: "locations_warehouse_id_fkey";
             columns: ["warehouse_id"];
@@ -213,6 +358,101 @@ export type Database = {
             columns: ["product_id"];
             isOneToOne: false;
             referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lots_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_product_stock_summary";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "lots_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["product_id"];
+          },
+        ];
+      };
+      outbound_issues: {
+        Row: {
+          activity_ref: string | null;
+          closed_at: string | null;
+          closed_by: string | null;
+          created_at: string;
+          created_by: string;
+          customer_id: string;
+          delivered_date: string | null;
+          delivery_doc_no: string | null;
+          id: string;
+          issue_no: string;
+          note: string | null;
+          ship_to: string | null;
+          status: string;
+          warehouse_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          activity_ref?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          created_at?: string;
+          created_by: string;
+          customer_id: string;
+          delivered_date?: string | null;
+          delivery_doc_no?: string | null;
+          id?: string;
+          issue_no: string;
+          note?: string | null;
+          ship_to?: string | null;
+          status?: string;
+          warehouse_id: string;
+        };
+        Update: {
+          activity_ref?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          created_at?: string;
+          created_by?: string;
+          customer_id?: string;
+          delivered_date?: string | null;
+          delivery_doc_no?: string | null;
+          id?: string;
+          issue_no?: string;
+          note?: string | null;
+          ship_to?: string | null;
+          status?: string;
+          warehouse_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "outbound_issues_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "outbound_issues_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+          {
+            foreignKeyName: "outbound_issues_warehouse_id_fkey";
+            columns: ["warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["warehouse_id"];
+          },
+          {
+            foreignKeyName: "outbound_issues_warehouse_id_fkey";
+            columns: ["warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "warehouses";
             referencedColumns: ["id"];
           },
         ];
@@ -259,6 +499,20 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "products";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "product_uoms_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_product_stock_summary";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "product_uoms_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["product_id"];
           },
         ];
       };
@@ -323,6 +577,13 @@ export type Database = {
             referencedRelation: "customers";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "products_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
         ];
       };
       profiles: {
@@ -364,6 +625,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "customers";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "profiles_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
           },
         ];
       };
@@ -411,6 +679,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "serial_events_from_location_id_fkey";
+            columns: ["from_location_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["location_id"];
+          },
+          {
             foreignKeyName: "serial_events_serial_id_fkey";
             columns: ["serial_id"];
             isOneToOne: false;
@@ -423,6 +698,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "locations";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "serial_events_to_location_id_fkey";
+            columns: ["to_location_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["location_id"];
           },
         ];
       };
@@ -473,6 +755,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "serials_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["location_id"];
+          },
+          {
             foreignKeyName: "serials_lot_id_fkey";
             columns: ["lot_id"];
             isOneToOne: false;
@@ -485,6 +774,186 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "products";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "serials_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_product_stock_summary";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "serials_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["product_id"];
+          },
+        ];
+      };
+      stock_levels: {
+        Row: {
+          id: string;
+          location_id: string;
+          lot_id: string | null;
+          on_hand: number;
+          product_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          location_id: string;
+          lot_id?: string | null;
+          on_hand?: number;
+          product_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          location_id?: string;
+          lot_id?: string | null;
+          on_hand?: number;
+          product_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stock_levels_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_levels_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["location_id"];
+          },
+          {
+            foreignKeyName: "stock_levels_lot_id_fkey";
+            columns: ["lot_id"];
+            isOneToOne: false;
+            referencedRelation: "lots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_levels_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_levels_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_product_stock_summary";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "stock_levels_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["product_id"];
+          },
+        ];
+      };
+      stock_movements: {
+        Row: {
+          actor_id: string;
+          balance_after: number;
+          created_at: string;
+          entered_qty: number | null;
+          entered_uom: string | null;
+          id: number;
+          location_id: string;
+          lot_id: string | null;
+          movement_type: Database["public"]["Enums"]["movement_type"];
+          product_id: string;
+          qty_change: number;
+          reason: string | null;
+          reference_id: string | null;
+          reference_type: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          balance_after: number;
+          created_at?: string;
+          entered_qty?: number | null;
+          entered_uom?: string | null;
+          id?: never;
+          location_id: string;
+          lot_id?: string | null;
+          movement_type: Database["public"]["Enums"]["movement_type"];
+          product_id: string;
+          qty_change: number;
+          reason?: string | null;
+          reference_id?: string | null;
+          reference_type?: string | null;
+        };
+        Update: {
+          actor_id?: string;
+          balance_after?: number;
+          created_at?: string;
+          entered_qty?: number | null;
+          entered_uom?: string | null;
+          id?: never;
+          location_id?: string;
+          lot_id?: string | null;
+          movement_type?: Database["public"]["Enums"]["movement_type"];
+          product_id?: string;
+          qty_change?: number;
+          reason?: string | null;
+          reference_id?: string | null;
+          reference_type?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_movements_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["location_id"];
+          },
+          {
+            foreignKeyName: "stock_movements_lot_id_fkey";
+            columns: ["lot_id"];
+            isOneToOne: false;
+            referencedRelation: "lots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_movements_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_movements_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_product_stock_summary";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "stock_movements_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["product_id"];
           },
         ];
       };
@@ -521,16 +990,174 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      v_product_stock_summary: {
+        Row: {
+          available: number | null;
+          customer_code: string | null;
+          customer_id: string | null;
+          nearest_expiry: string | null;
+          on_hand_damaged: number | null;
+          on_hand_storage: number | null;
+          product_id: string | null;
+          product_name: string | null;
+          reorder_point: number | null;
+          reserved: number | null;
+          sku: string | null;
+          unit: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "products_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "products_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+        ];
+      };
+      v_stock_on_hand: {
+        Row: {
+          customer_code: string | null;
+          customer_id: string | null;
+          days_to_expiry: number | null;
+          expiry_date: string | null;
+          location_code: string | null;
+          location_id: string | null;
+          location_kind: Database["public"]["Enums"]["location_kind"] | null;
+          lot_id: string | null;
+          lot_no: string | null;
+          on_hand: number | null;
+          product_id: string | null;
+          product_name: string | null;
+          sku: string | null;
+          stock_level_id: string | null;
+          unit: string | null;
+          warehouse_code: string | null;
+          warehouse_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "stock_levels_lot_id_fkey";
+            columns: ["lot_id"];
+            isOneToOne: false;
+            referencedRelation: "lots";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
+      adjust_stock: {
+        Args: {
+          p_idempotency_key: string;
+          p_location_id: string;
+          p_lot_id: string;
+          p_product_id: string;
+          p_qty_change: number;
+          p_reason_code: string;
+          p_reason_note: string;
+          p_serials?: string[];
+        };
+        Returns: Json;
+      };
       app_health: { Args: Record<PropertyKey, never>; Returns: Json };
+      close_inbound_receipt: {
+        Args: {
+          p_discrepancy_note: string;
+          p_idempotency_key: string;
+          p_receipt_id: string;
+        };
+        Returns: Json;
+      };
+      close_outbound_issue: {
+        Args: {
+          p_delivered_date: string;
+          p_delivery_doc_no: string;
+          p_idempotency_key: string;
+          p_issue_id: string;
+        };
+        Returns: Json;
+      };
+      create_inbound_receipt: {
+        Args: {
+          p_activity_ref: string;
+          p_customer_id: string;
+          p_idempotency_key: string;
+          p_note: string;
+          p_received_date: string;
+          p_supplier_invoice_no: string;
+          p_warehouse_id: string;
+        };
+        Returns: Json;
+      };
+      create_outbound_issue: {
+        Args: {
+          p_activity_ref: string;
+          p_customer_id: string;
+          p_delivered_date: string;
+          p_delivery_doc_no: string;
+          p_idempotency_key: string;
+          p_note: string;
+          p_ship_to: string;
+          p_warehouse_id: string;
+        };
+        Returns: Json;
+      };
+      get_receipt_reconciliation: {
+        Args: { p_receipt_id: string };
+        Returns: {
+          difference: number;
+          expected_expiry: string;
+          expected_qty: number;
+          lot_no: string;
+          product_id: string;
+          product_name: string;
+          received_expiry: string;
+          received_qty: number;
+          sku: string;
+          status: string;
+        }[];
+      };
       import_products: {
         Args: {
           p_customer_id: string;
           p_idempotency_key: string;
           p_rows: Json;
           p_update_existing: boolean;
+        };
+        Returns: Json;
+      };
+      import_stock: {
+        Args: {
+          p_activity_ref: string;
+          p_customer_id: string;
+          p_idempotency_key: string;
+          p_received_date: string;
+          p_rows: Json;
+          p_supplier_invoice_no: string;
+          p_warehouse_id: string;
+        };
+        Returns: Json;
+      };
+      issue_stock: {
+        Args: {
+          p_allocations: Json;
+          p_idempotency_key: string;
+          p_issue_id: string;
+          p_override_reason: string;
+          p_product_id: string;
+          p_qty: number;
+          p_serials?: string[];
+          p_uom: string;
         };
         Returns: Json;
       };
@@ -547,10 +1174,188 @@ export type Database = {
         Args: { p_params: Json; p_report: string };
         Returns: undefined;
       };
+      receive_stock: {
+        Args: {
+          p_expiry_date: string;
+          p_generate_serials?: boolean;
+          p_idempotency_key: string;
+          p_location_id: string;
+          p_lot_no: string;
+          p_note: string;
+          p_product_id: string;
+          p_qty: number;
+          p_receipt_id: string;
+          p_serials?: string[];
+          p_uom: string;
+        };
+        Returns: Json;
+      };
+      report_client_movements: {
+        Args: {
+          p_activity_ref?: string;
+          p_customer_id: string;
+          p_from: string;
+          p_kind?: string;
+          p_to: string;
+        };
+        Returns: {
+          activity: string;
+          actor_name: string;
+          bbd: string;
+          delivered_date: string;
+          delivery_doc_no: string;
+          doc_no: string;
+          doc_type: string;
+          invoice_no: string;
+          location_code: string;
+          material_code: string;
+          material_description: string;
+          movement_date: string;
+          qty_ea: number;
+          received_date: string;
+        }[];
+      };
+      report_client_stock: {
+        Args: { p_as_of?: string; p_customer_id: string };
+        Returns: {
+          bbd: string;
+          lot_no: string;
+          material_code: string;
+          material_description: string;
+          pack_qty_per_unit: number;
+          pack_uom: string;
+          qty_damaged_ea: number;
+          qty_ea: number;
+          unit: string;
+        }[];
+      };
+      report_movements: {
+        Args: {
+          p_actor_id?: string;
+          p_cursor?: number;
+          p_customer_id?: string;
+          p_from: string;
+          p_limit?: number;
+          p_to: string;
+          p_types?: Database["public"]["Enums"]["movement_type"][];
+          p_warehouse_id?: string;
+        };
+        Returns: {
+          actor_id: string;
+          actor_name: string;
+          balance_after: number;
+          created_at: string;
+          customer_code: string;
+          entered_qty: number;
+          entered_uom: string;
+          expiry_date: string;
+          id: number;
+          location_code: string;
+          lot_no: string;
+          movement_type: Database["public"]["Enums"]["movement_type"];
+          product_id: string;
+          product_name: string;
+          qty_change: number;
+          reason: string;
+          reference_id: string;
+          reference_no: string;
+          reference_type: string;
+          sku: string;
+          warehouse_code: string;
+        }[];
+      };
+      report_stock_card: {
+        Args: {
+          p_from: string;
+          p_lot_id?: string;
+          p_product_id: string;
+          p_to: string;
+          p_warehouse_id?: string;
+        };
+        Returns: {
+          actor_name: string;
+          balance: number;
+          created_at: string;
+          entered_qty: number;
+          entered_uom: string;
+          expiry_date: string;
+          location_code: string;
+          lot_no: string;
+          movement_id: number;
+          movement_type: Database["public"]["Enums"]["movement_type"];
+          qty_change: number;
+          reason: string;
+          reference_id: string;
+          reference_no: string;
+          reference_type: string;
+          row_type: string;
+          warehouse_code: string;
+        }[];
+      };
+      serial_lookup: {
+        Args: { p_serial_no: string };
+        Returns: {
+          customer_code: string;
+          expiry_date: string;
+          history: Json;
+          location_code: string;
+          lot_no: string;
+          product_id: string;
+          product_name: string;
+          serial_id: string;
+          serial_no: string;
+          sku: string;
+          source: string;
+          status: Database["public"]["Enums"]["serial_status"];
+        }[];
+      };
+      set_receipt_expected: {
+        Args: {
+          p_idempotency_key: string;
+          p_lines: Json;
+          p_receipt_id: string;
+        };
+        Returns: Json;
+      };
+      suggest_fefo: {
+        Args: { p_issue_id: string; p_product_id: string; p_qty_ea: number };
+        Returns: {
+          expiry_date: string;
+          location_code: string;
+          location_id: string;
+          lot_id: string;
+          lot_no: string;
+          qty: number;
+          shortfall: number;
+        }[];
+      };
+      transfer_stock: {
+        Args: {
+          p_from_location_id: string;
+          p_idempotency_key: string;
+          p_lot_id: string;
+          p_product_id: string;
+          p_qty: number;
+          p_serials?: string[];
+          p_to_location_id: string;
+        };
+        Returns: Json;
+      };
     };
     Enums: {
       app_role: "admin" | "staff" | "customer";
       location_kind: "storage" | "receiving" | "damaged" | "shipping";
+      movement_type:
+        | "receive"
+        | "issue"
+        | "adjust"
+        | "transfer_out"
+        | "transfer_in"
+        | "pick"
+        | "unpick"
+        | "return"
+        | "count"
+        | "import";
       serial_status: "in_stock" | "picked" | "shipped" | "damaged" | "lost";
     };
     CompositeTypes: {
@@ -681,6 +1486,18 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "staff", "customer"],
       location_kind: ["storage", "receiving", "damaged", "shipping"],
+      movement_type: [
+        "receive",
+        "issue",
+        "adjust",
+        "transfer_out",
+        "transfer_in",
+        "pick",
+        "unpick",
+        "return",
+        "count",
+        "import",
+      ],
       serial_status: ["in_stock", "picked", "shipped", "damaged", "lost"],
     },
   },
