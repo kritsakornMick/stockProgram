@@ -6,7 +6,17 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "next typegen && tsc --noEmit",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:db": "tsx scripts/run-db-tests.ts",
+    "test:conc": "tsx scripts/run-concurrency-tests.ts",
+    "test:e2e": "playwright test",
+    "db:push": "tsx scripts/db-push.ts",
+    "db:types": "tsx scripts/db-types.ts",
+    "seed:dev": "tsx scripts/seed-dev.ts",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run test:db && npm run build"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
@@ -44,5 +54,8 @@
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.0.3"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

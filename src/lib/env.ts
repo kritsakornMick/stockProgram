@@ -1,0 +1,58 @@
+import { z } from "zod";
+
+// Environment validation (docs/STANDARDS.md §2). This file holds only public values
+// and is safe to import from client components. Server-only values live in env.server.ts.
+
+// Empty strings (e.g. an unfilled line in .env.local) count as missing.
+const required = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema);
+
+const requiredString = () =>
+  required(z.string({ error: "is required" }).trim().min(1));
+const requiredUrl = () =>
+  required(z.url({ error: "is required and must be a valid URL" }));
+
+export const publicEnvSchema = z.object({
+  NEXT_PUBLIC_APP_URL: requiredUrl(),
+  NEXT_PUBLIC_SUPABASE_URL: requiredUrl(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: requiredString(),
+});
+
+export const serverEnvSchema = z.object({
+  APP_ENV: required(
+    z.enum(["development", "production"], {
+      error: "must be 'development' or 'production'",
+    }),
+  ),
+  SUPABASE_SECRET_KEY: requiredString(),
+});
+
+// Parses `source` and throws a message that names the bad variables but never their values.
+export function parseEnv<T extends z.ZodType>(
+  schema: T,
+  source: Record<string, string | undefined>,
+  label: string,
+): z.infer<T> {
+  const result = schema.safeParse(source);
+  if (result.success) return result.data;
+
+  const problems = result.error.issues
+    .map((issue) => `  - ${issue.path.join(".") || "(root)"} ${issue.message}`)
+    .join("\n");
+  throw new Error(
+    `Invalid ${label} environment variables. Check .env.local (see .env.example):\n${problems}`,
+  );
+}
+
+// Each NEXT_PUBLIC_ variable is read with a literal `process.env.X` so Next.js can
+// inline it into the browser bundle.
+export const publicEnv = parseEnv(
+  publicEnvSchema,
+  {
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  },
+  "public",
+);
