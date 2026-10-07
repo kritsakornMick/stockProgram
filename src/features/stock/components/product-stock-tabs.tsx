@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createGuardedClient } from "@/lib/auth";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatBbd, formatDate, formatDateTime } from "@/lib/dates";
 import { logger } from "@/lib/logger";
 import {
   bangkokDateString,
@@ -142,7 +142,7 @@ export async function ProductStockTab({ productId }: { productId: string }) {
                   </td>
                   <td className="px-3 py-2.5 font-mono">{row.lot_no ?? "-"}</td>
                   <td className="px-3 py-2.5">
-                    {formatDate(row.expiry_date)}{" "}
+                    {formatBbd(row.expiry_date)}{" "}
                     {state === "expired" ? (
                       <StatusBadge status="expiry.expired" />
                     ) : null}

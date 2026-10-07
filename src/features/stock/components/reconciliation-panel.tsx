@@ -1,6 +1,6 @@
 import { StatusBadge } from "@/components/status-badge";
 import type { ReconciliationRow } from "@/features/stock/types";
-import { formatDate } from "@/lib/dates";
+import { formatBbd } from "@/lib/dates";
 import type { StatusKey } from "@/lib/status";
 
 const STATUS_KEYS: Record<ReconciliationRow["status"], StatusKey> = {
@@ -82,7 +82,7 @@ export function ReconciliationPanel({
                   <span className="font-mono">{row.lotNo ?? "-"}</span>
                   <span className="block text-[13px] text-muted-foreground">
                     {row.expectedExpiry || row.receivedExpiry
-                      ? `${formatDate(row.expectedExpiry)} → ${formatDate(row.receivedExpiry)}`
+                      ? `${formatBbd(row.expectedExpiry)} → ${formatBbd(row.receivedExpiry)}`
                       : ""}
                   </span>
                 </td>

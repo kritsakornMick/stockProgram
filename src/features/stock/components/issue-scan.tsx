@@ -23,7 +23,7 @@ import type {
   ProductMatch,
   StockRow,
 } from "@/features/stock/types";
-import { formatDate } from "@/lib/dates";
+import { formatBbd } from "@/lib/dates";
 import type { ActionError } from "@/lib/errors";
 import { feedback } from "@/lib/feedback";
 import { parseScan } from "@/lib/qr";
@@ -601,7 +601,7 @@ export function IssueScan({
                             {row.lotNo ?? "ไม่มีล็อต"}
                           </span>
                           {row.expiryDate
-                            ? ` · BBD ${formatDate(row.expiryDate)}`
+                            ? ` · BBD ${formatBbd(row.expiryDate)}`
                             : ""}
                           {" · "}
                           <span className="font-mono">{row.locationCode}</span>
@@ -682,7 +682,7 @@ export function IssueScan({
                           {row.lotNo ?? "ไม่มีล็อต"}
                         </span>
                         {row.expiryDate
-                          ? ` · BBD ${formatDate(row.expiryDate)}`
+                          ? ` · BBD ${formatBbd(row.expiryDate)}`
                           : ""}
                         {" · "}
                         <span className="font-mono">{row.locationCode}</span>

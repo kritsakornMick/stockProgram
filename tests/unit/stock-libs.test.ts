@@ -122,6 +122,11 @@ describe("buildReportWorkbook", () => {
     expect(sheet.getCell("D7").value).toBeNull();
   });
 
+  it("shows dates as DD/MM/YYYY in the Christian era for any Excel locale", async () => {
+    const sheet = await read();
+    expect(sheet.getColumn(4).numFmt).toBe("[$-409]dd/mm/yyyy");
+  });
+
   it("escapes text that would run as a formula and keeps leading zeros", async () => {
     const sheet = await read();
     expect(sheet.getCell("B6").value).toBe("'=HYPERLINK(1)");

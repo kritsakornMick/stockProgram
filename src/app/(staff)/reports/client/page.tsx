@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { listCustomerOptions } from "@/features/customers/queries";
 import { PresetLinks } from "@/features/stock/components/preset-links";
 import { createGuardedClient } from "@/lib/auth";
-import { formatDate } from "@/lib/dates";
+import { formatBbd, formatDateCe } from "@/lib/dates";
 import { logger } from "@/lib/logger";
 import {
   bangkokDateString,
@@ -177,7 +177,7 @@ async function MovementReport({ params }: { params: RawParams }) {
                   {row.material_code}
                 </td>
                 <td className="px-3 py-2">{row.material_description}</td>
-                <td className="px-3 py-2">{formatDate(row.bbd)}</td>
+                <td className="px-3 py-2">{formatBbd(row.bbd)}</td>
                 <td
                   className={cn(
                     "px-3 py-2 text-right font-semibold tabular-nums",
@@ -190,9 +190,11 @@ async function MovementReport({ params }: { params: RawParams }) {
                   {Math.abs(row.qty_ea).toLocaleString("th-TH")}
                 </td>
                 <td className="px-3 py-2">{row.activity ?? "-"}</td>
-                <td className="px-3 py-2">{formatDate(row.received_date)}</td>
+                <td className="px-3 py-2">{formatDateCe(row.received_date)}</td>
                 <td className="px-3 py-2 font-mono">{row.invoice_no ?? "-"}</td>
-                <td className="px-3 py-2">{formatDate(row.delivered_date)}</td>
+                <td className="px-3 py-2">
+                  {formatDateCe(row.delivered_date)}
+                </td>
                 <td className="px-3 py-2 font-mono">
                   {row.delivery_doc_no ?? "-"}
                 </td>
@@ -256,7 +258,7 @@ async function StockReport({ params }: { params: RawParams }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-base">
-          ณ สิ้นวันที่ {formatDate(filters.asOf)} · รวมพร้อมขาย{" "}
+          ณ สิ้นวันที่ {formatDateCe(filters.asOf)} · รวมพร้อมขาย{" "}
           <strong className="tabular-nums">
             {total.toLocaleString("th-TH")}
           </strong>{" "}
@@ -289,7 +291,7 @@ async function StockReport({ params }: { params: RawParams }) {
                 </td>
                 <td className="px-3 py-2">{row.material_description}</td>
                 <td className="px-3 py-2 font-mono">{row.lot_no ?? "-"}</td>
-                <td className="px-3 py-2">{formatDate(row.bbd)}</td>
+                <td className="px-3 py-2">{formatBbd(row.bbd)}</td>
                 <td className="px-3 py-2 text-right font-semibold tabular-nums">
                   {row.qty_ea.toLocaleString("th-TH")}
                 </td>

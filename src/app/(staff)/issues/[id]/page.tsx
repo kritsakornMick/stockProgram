@@ -12,7 +12,7 @@ import { CloseIssuePanel } from "@/features/stock/components/close-issue-panel";
 import { IssueScan } from "@/features/stock/components/issue-scan";
 import { loadIssue, type IssueLine } from "@/features/stock/queries";
 import { requireRole } from "@/lib/auth";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatBbd, formatDate, formatDateTime } from "@/lib/dates";
 import { bangkokDateString } from "@/lib/report-dates";
 import { uuid } from "@/lib/zod-helpers";
 
@@ -42,7 +42,7 @@ const LINE_COLUMNS: Column<IssueLine>[] = [
   { key: "sku", header: "รหัสสินค้า", cell: (line) => line.sku, mono: true },
   { key: "name", header: "ชื่อสินค้า", cell: (line) => line.productName },
   { key: "lot", header: "ล็อต", cell: (line) => line.lotNo ?? "-", mono: true },
-  { key: "bbd", header: "BBD", cell: (line) => formatDate(line.expiryDate) },
+  { key: "bbd", header: "BBD", cell: (line) => formatBbd(line.expiryDate) },
   {
     key: "loc",
     header: "ตำแหน่ง",

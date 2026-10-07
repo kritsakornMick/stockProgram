@@ -7,6 +7,7 @@ import {
   sendWorkbook,
 } from "@/features/stock/export-service";
 import { clientStockParamsSchema } from "@/features/stock/schemas";
+import { formatDateCe } from "@/lib/dates";
 import { exportFileName } from "@/lib/excel";
 import { bangkokDateString } from "@/lib/report-dates";
 import { createClient } from "@/lib/supabase/server";
@@ -55,7 +56,7 @@ export async function GET(request: Request) {
       workbook: {
         sheetName: "Stock Amount",
         title: `Stock Amount Report · ${code}`,
-        filterLines: [`As of end of ${asOf} (Asia/Bangkok)`],
+        filterLines: [`As of end of ${formatDateCe(asOf)} (Asia/Bangkok)`],
         columns: [
           {
             header: "Material Code",

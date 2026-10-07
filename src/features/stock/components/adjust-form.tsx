@@ -30,7 +30,7 @@ import type {
   ProductMatch,
   StockRow,
 } from "@/features/stock/types";
-import { formatDate } from "@/lib/dates";
+import { formatBbd } from "@/lib/dates";
 import { ERROR_MESSAGES, type ActionError } from "@/lib/errors";
 import { feedback } from "@/lib/feedback";
 import { parseScan } from "@/lib/qr";
@@ -327,7 +327,7 @@ export function AdjustForm({
                             {row.lotNo ?? "ไม่มีล็อต"}
                           </span>
                           {row.expiryDate
-                            ? ` · BBD ${formatDate(row.expiryDate)}`
+                            ? ` · BBD ${formatBbd(row.expiryDate)}`
                             : ""}
                         </span>
                         <span className="tabular-nums">
@@ -362,7 +362,7 @@ export function AdjustForm({
                     <option key={lot.id} value={lot.id}>
                       {lot.lotNo}
                       {lot.expiryDate
-                        ? ` · BBD ${formatDate(lot.expiryDate)}`
+                        ? ` · BBD ${formatBbd(lot.expiryDate)}`
                         : ""}
                     </option>
                   ))}

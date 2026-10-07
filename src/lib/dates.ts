@@ -41,3 +41,28 @@ export function formatDate(value: string | null | undefined): string {
 export function formatNumber(value: number): string {
   return value.toLocaleString("th-TH");
 }
+
+// Christian-era DD/MM/YYYY, from the calendar date itself (no time zone shift). Used for every
+// BBD (it must match what is printed on the packaging) and for the client reports and their
+// exports, which the brand owner reads in English (Phase 2 review MINOR-2).
+export function formatDateCe(value: string | null | undefined): string {
+  if (!value) return "-";
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return "-";
+  const [, year, month, day] = match;
+  const probe = new Date(
+    Date.UTC(Number(year), Number(month) - 1, Number(day)),
+  );
+  if (
+    probe.getUTCFullYear() !== Number(year) ||
+    probe.getUTCMonth() !== Number(month) - 1 ||
+    probe.getUTCDate() !== Number(day)
+  ) {
+    return "-";
+  }
+  return `${day}/${month}/${year}`;
+}
+
+export function formatBbd(value: string | null | undefined): string {
+  return formatDateCe(value);
+}

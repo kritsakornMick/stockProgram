@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { DocumentSheet, SignatureBoxes } from "@/components/document-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadIssue } from "@/features/stock/queries";
-import { formatDate } from "@/lib/dates";
+import { formatBbd, formatDate } from "@/lib/dates";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = {
@@ -61,7 +61,7 @@ async function IssuePrint({
               <td className="font-mono">{line.sku}</td>
               <td>{line.productName}</td>
               <td className="font-mono">{line.lotNo ?? "-"}</td>
-              <td>{formatDate(line.expiryDate)}</td>
+              <td>{formatBbd(line.expiryDate)}</td>
               <td className="font-mono">{line.locationCode}</td>
               <td className="text-right">
                 {Math.abs(line.qtyEa).toLocaleString("th-TH")}

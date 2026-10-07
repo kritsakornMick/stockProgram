@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { loadMovementsAction } from "@/features/stock/report-actions";
 import type { MovementRow } from "@/features/stock/report-types";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatBbd, formatDateTime } from "@/lib/dates";
 import { formatSignedQuantity } from "@/lib/status";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -117,7 +117,7 @@ export function MovementsTable({
                   </td>
                   <td className="px-3 py-2">
                     <span className="font-mono">{row.lotNo ?? "-"}</span>
-                    {row.expiryDate ? ` · ${formatDate(row.expiryDate)}` : ""}
+                    {row.expiryDate ? ` · ${formatBbd(row.expiryDate)}` : ""}
                   </td>
                   <td
                     className={`px-3 py-2 text-right font-semibold tabular-nums ${signed.className}`}

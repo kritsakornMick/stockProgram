@@ -109,7 +109,9 @@ export async function buildReportWorkbook<Row>(
       column.width ?? Math.max(longest + 2, MIN_COLUMN_WIDTH),
       MAX_COLUMN_WIDTH,
     );
-    if (column.type === "date") sheetColumn.numFmt = "yyyy-mm-dd";
+    // DD/MM/YYYY in the Christian era whatever the locale of the Excel that opens the file
+    // ([$-409] is the English locale; without it a Thai Excel would show Buddhist-era years).
+    if (column.type === "date") sheetColumn.numFmt = "[$-409]dd/mm/yyyy";
     if (column.type === "datetime") sheetColumn.numFmt = "yyyy-mm-dd hh:mm";
     if (column.type === "integer") sheetColumn.numFmt = "#,##0";
     if (column.type === "text" || column.type === undefined) {

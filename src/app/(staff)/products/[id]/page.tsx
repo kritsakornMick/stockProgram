@@ -15,7 +15,7 @@ import {
   ProductTabs,
   productTabOf,
 } from "@/features/stock/components/product-stock-tabs";
-import { formatDate } from "@/lib/dates";
+import { formatBbd } from "@/lib/dates";
 import type { RawParams } from "@/lib/search-params";
 import { logger } from "@/lib/logger";
 import { createGuardedClient } from "@/lib/auth";
@@ -183,7 +183,7 @@ async function ProductDetail({
                   className="flex flex-wrap justify-between gap-2 rounded-md border border-border bg-card p-3 text-base"
                 >
                   <span className="font-mono font-semibold">{lot.lot_no}</span>
-                  <span>BBD / วันหมดอายุ: {formatDate(lot.expiry_date)}</span>
+                  <span>BBD / วันหมดอายุ: {formatBbd(lot.expiry_date)}</span>
                 </li>
               ))}
             </ul>

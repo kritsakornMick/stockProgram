@@ -21,7 +21,7 @@ import {
   type ReceiptLine,
 } from "@/features/stock/queries";
 import { createGuardedClient } from "@/lib/auth";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatBbd, formatDate, formatDateTime } from "@/lib/dates";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = { title: "ใบรับสินค้า · Pinnacle Express" };
@@ -50,7 +50,7 @@ const LINE_COLUMNS: Column<ReceiptLine>[] = [
   { key: "sku", header: "รหัสสินค้า", cell: (line) => line.sku, mono: true },
   { key: "name", header: "ชื่อสินค้า", cell: (line) => line.productName },
   { key: "lot", header: "ล็อต", cell: (line) => line.lotNo ?? "-", mono: true },
-  { key: "bbd", header: "BBD", cell: (line) => formatDate(line.expiryDate) },
+  { key: "bbd", header: "BBD", cell: (line) => formatBbd(line.expiryDate) },
   {
     key: "loc",
     header: "ตำแหน่ง",
@@ -182,7 +182,7 @@ async function ReceiptDetailView({
                   {line.productName}
                   {line.lotNo ? ` · ล็อต ${line.lotNo}` : ""}
                   {line.expiryDate
-                    ? ` · BBD ${formatDate(line.expiryDate)}`
+                    ? ` · BBD ${formatBbd(line.expiryDate)}`
                     : ""}
                 </span>
                 <span className="tabular-nums">

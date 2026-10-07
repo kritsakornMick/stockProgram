@@ -27,7 +27,7 @@ import {
 } from "@/features/stock/stock-filters";
 import { createGuardedClient } from "@/lib/auth";
 import { ascCursorFilter, decodeCursor, encodeCursor } from "@/lib/cursor";
-import { formatDate } from "@/lib/dates";
+import { formatBbd } from "@/lib/dates";
 import { logger } from "@/lib/logger";
 import { textParam, type RawParams } from "@/lib/search-params";
 import { locationKindStatus } from "@/lib/status";
@@ -201,7 +201,7 @@ async function StockList({ params }: { params: RawParams }) {
                   </td>
                   <td className="px-3 py-2.5 font-mono">{row.lot_no ?? "-"}</td>
                   <td className="px-3 py-2.5">
-                    {formatDate(row.expiry_date)}
+                    {formatBbd(row.expiry_date)}
                     {state === "expired" ? (
                       <>
                         {" "}

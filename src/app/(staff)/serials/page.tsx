@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createGuardedClient } from "@/lib/auth";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatBbd, formatDateTime } from "@/lib/dates";
 import { logger } from "@/lib/logger";
 import { textParam } from "@/lib/search-params";
 
@@ -101,7 +101,7 @@ async function Result({ serial }: { serial: string }) {
             </div>
             <div>
               <dt className="text-[13px] text-muted-foreground">BBD</dt>
-              <dd className="text-base">{formatDate(row.expiry_date)}</dd>
+              <dd className="text-base">{formatBbd(row.expiry_date)}</dd>
             </div>
           </dl>
           <h2 className="text-lg font-semibold">ประวัติ</h2>

@@ -7,6 +7,7 @@ import {
   sendWorkbook,
 } from "@/features/stock/export-service";
 import { clientReportParamsSchema } from "@/features/stock/schemas";
+import { formatDateCe } from "@/lib/dates";
 import { exportFileName } from "@/lib/excel";
 import { daysBetween } from "@/lib/report-dates";
 import { createClient } from "@/lib/supabase/server";
@@ -79,7 +80,7 @@ export async function GET(request: Request) {
         sheetName: "Stock Movement",
         title: `Stock Movement Report · ${code}`,
         filterLines: [
-          `${value.from} - ${value.to}`,
+          `${formatDateCe(value.from)} - ${formatDateCe(value.to)}`,
           value.activity ? `Activity: ${value.activity}` : "Activity: all",
           `Type: ${value.kind}`,
         ],
