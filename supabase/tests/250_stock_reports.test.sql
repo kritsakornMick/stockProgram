@@ -312,3 +312,54 @@ begin
   perform tests.assert_ledger_consistent();
 end;
 $$;
+
+-- stock_on_hand_totals (the totals row of the stock list) --------------------------------------------
+do $$
+declare
+  v_today date := (now() at time zone 'Asia/Bangkok')::date;
+  v_a uuid := tests.make_customer();
+  v_b uuid := tests.make_customer();
+  v_w uuid := tests.make_warehouse();
+  v_s1 uuid := tests.make_location(v_w, 'TT-S1');
+  v_dmg uuid := tests.special_location(v_w, 'damaged');
+  v_p uuid := tests.make_product(v_a, 'TOT-CAT');
+  v_q uuid := tests.make_product(v_a, 'TOT-DOG');
+  v_pb uuid := tests.make_product(v_b, 'TOT-CAT');
+  v_l1 uuid;
+  v_l2 uuid;
+  v_staff uuid := tests.create_user('staff');
+  v_cust uuid := tests.create_user('customer', v_a);
+begin
+  perform tests.set_tracking(v_p, true, true, false);
+  perform tests.set_tracking(v_q, false, false, false);
+  perform tests.set_tracking(v_pb, false, false, false);
+  insert into public.lots (product_id, lot_no, expiry_date) values (v_p, 'E', v_today - 2) returning id into v_l1;
+  insert into public.lots (product_id, lot_no, expiry_date) values (v_p, 'S', v_today + 10) returning id into v_l2;
+  perform tests.seed_movement(v_p, v_s1, v_l1, 3);
+  perform tests.seed_movement(v_p, v_s1, v_l2, 5);
+  perform tests.seed_movement(v_q, v_s1, null, 10);
+  perform tests.seed_movement(v_q, v_dmg, null, 2);
+  perform tests.seed_movement(v_pb, v_s1, null, 100);
+
+  perform tests.login_as(v_staff);
+  perform tests.assert(
+    (select t.row_count = 4 and t.product_count = 2 and t.total_on_hand = 20 and t.expired_rows = 1 and t.soon_rows = 1
+       from public.stock_on_hand_totals(v_a) t),
+    'totals for customer A: 4 rows, 2 products, 20 units, 1 expired, 1 soon');
+  perform tests.assert_eq((select t.total_on_hand from public.stock_on_hand_totals(v_a, null, 'damaged') t), 2::bigint, 'location kind filter');
+  perform tests.assert_eq((select t.total_on_hand from public.stock_on_hand_totals(v_a, null, null, 'cat') t), 8::bigint, 'search is case-insensitive on the material code');
+  perform tests.assert_eq((select t.total_on_hand from public.stock_on_hand_totals(v_a, null, null, 'TOT_C') t), 0::bigint, 'an underscore in the search text is not a wildcard');
+  perform tests.assert_eq((select t.total_on_hand from public.stock_on_hand_totals(v_a, null, null, null, 10) t), 8::bigint, 'BBD within 10 days includes expired lots');
+  perform tests.assert_eq((select t.total_on_hand from public.stock_on_hand_totals(v_a, null, null, null, 0) t), 3::bigint, 'within 0 days = expired only');
+  perform tests.assert_eq((select t.total_on_hand from public.stock_on_hand_totals(v_b) t), 100::bigint, 'customer B totals are separate');
+  perform tests.assert_eq((select t.total_on_hand from public.stock_on_hand_totals(v_a, v_w) t), 20::bigint, 'warehouse filter');
+  perform tests.logout();
+
+  perform tests.login_as(v_cust);
+  perform tests.assert_throws(format('select * from public.stock_on_hand_totals(%L)', v_a), 'FORBIDDEN');
+  perform tests.logout();
+  perform tests.login_anon();
+  perform tests.assert_throws(format('select * from public.stock_on_hand_totals(%L)', v_a), 'permission denied for function stock_on_hand_totals');
+  perform tests.logout();
+end;
+$$;
