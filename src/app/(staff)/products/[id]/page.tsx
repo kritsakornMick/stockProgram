@@ -9,7 +9,14 @@ import { QrSvg } from "@/components/qr-svg";
 import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddLotForm } from "@/features/products/components/add-lot-form";
+import {
+  ProductCardTab,
+  ProductStockTab,
+  ProductTabs,
+  productTabOf,
+} from "@/features/stock/components/product-stock-tabs";
 import { formatDate } from "@/lib/dates";
+import type { RawParams } from "@/lib/search-params";
 import { logger } from "@/lib/logger";
 import { createGuardedClient } from "@/lib/auth";
 import { uuid } from "@/lib/zod-helpers";
@@ -35,11 +42,15 @@ function Info({
 
 async function ProductDetail({
   params,
+  searchParams,
 }: {
   params: PageProps<"/products/[id]">["params"];
+  searchParams: PageProps<"/products/[id]">["searchParams"];
 }) {
   const { id } = await params;
   if (!uuid.safeParse(id).success) notFound();
+  const query: RawParams = await searchParams;
+  const tab = productTabOf(query.tab);
 
   const supabase = await createGuardedClient(["admin", "staff"]);
   const [product, lots, uoms] = await Promise.all([
@@ -64,8 +75,22 @@ async function ProductDetail({
   const row = product.data;
   if (!row) notFound();
 
+  if (tab !== "info") {
+    return (
+      <div className="flex flex-col">
+        <ProductTabs productId={id} current={tab} />
+        {tab === "stock" ? (
+          <ProductStockTab productId={id} />
+        ) : (
+          <ProductCardTab productId={id} params={query} />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-8">
+      <ProductTabs productId={id} current="info" />
       <div className="flex flex-wrap items-center gap-3">
         <StatusBadge status={row.is_active ? "active" : "inactive"} />
         <span className="font-mono text-base">{row.customers?.code}</span>
@@ -187,7 +212,7 @@ export default function ProductDetailPage(props: PageProps<"/products/[id]">) {
         }
       />
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <ProductDetail params={props.params} />
+        <ProductDetail params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </>
   );

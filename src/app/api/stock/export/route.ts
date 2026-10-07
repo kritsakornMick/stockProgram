@@ -74,7 +74,11 @@ export async function GET(request: Request) {
             value: (r) => r.customer_code,
           },
           { header: "Warehouse", thai: "คลัง", value: (r) => r.warehouse_code },
-          { header: "Location", thai: "ตำแหน่ง", value: (r) => r.location_code },
+          {
+            header: "Location",
+            thai: "ตำแหน่ง",
+            value: (r) => r.location_code,
+          },
           {
             header: "Location type",
             thai: "ชนิดตำแหน่ง",
