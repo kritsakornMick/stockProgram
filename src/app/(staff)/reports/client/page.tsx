@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ExportButton } from "@/components/export-button";
 import { NativeSelect } from "@/components/form-controls";
+import { AutoRefreshToggle } from "@/components/live-refresh";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -451,6 +452,14 @@ export default function ClientReportPage(props: PageProps<"/reports/client">) {
       <PageHeader
         title="รายงานลูกค้า"
         description="รายงานรูปแบบที่เจ้าของสินค้าใช้ (รายสัปดาห์ รายเดือน และรายงานหลังส่งสินค้า) ส่งออกเป็น Excel ได้"
+      />
+      <AutoRefreshToggle
+        liveKey="client-report"
+        subscriptions={[
+          { table: "stock_levels" },
+          { table: "inbound_receipts" },
+          { table: "outbound_issues" },
+        ]}
       />
       <Suspense fallback={<Skeleton className="mb-4 h-48 w-full" />}>
         <ControlsFromParams searchParams={props.searchParams} />

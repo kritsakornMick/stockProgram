@@ -1,5 +1,5 @@
 import {
-  intParam,
+  signedIntParam,
   oneOf,
   textParam,
   uuidParam,
@@ -39,7 +39,8 @@ export function parseStockFilters(params: RawParams): StockFilters {
     warehouseId: uuidParam(params.warehouse),
     kind: oneOf(params.kind, ["", ...LOCATION_KINDS] as const, ""),
     q: searchTerm(textParam(params.q)),
-    withinDays: intParam(params.within, 0, 3650),
+    // "bbdWithin" is the name used by the dashboard links; -1 means already expired.
+    withinDays: signedIntParam(params.bbdWithin ?? params.within, -1, 3650),
   };
 }
 

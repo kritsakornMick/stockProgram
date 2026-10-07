@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { DataTable, type Column } from "@/components/data-table";
 import { LinkButton } from "@/components/link-button";
+import { LiveForId } from "@/components/live-for-id";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -163,6 +164,9 @@ export default function IssueDetailPage(props: PageProps<"/issues/[id]">) {
           </Suspense>
         }
       />
+      <Suspense fallback={null}>
+        <LiveForId params={props.params} kind="issue" />
+      </Suspense>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <IssueDetailView params={props.params} />
       </Suspense>

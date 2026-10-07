@@ -250,7 +250,7 @@ async function seedCatalog(db: pg.Client) {
 }
 
 type SeedUser = {
-  key: "ADMIN" | "STAFF" | "CUSTOMER_A" | "CUSTOMER_B";
+  key: "ADMIN" | "STAFF" | "CUSTOMER_A" | "CUSTOMER_B" | "CUSTOMER_BRAND";
   email: string;
   role: "admin" | "staff" | "customer";
   customerCode?: string;
@@ -283,6 +283,13 @@ const USERS: SeedUser[] = [
     role: "customer",
     customerCode: "SHOP-B",
     fullName: "ลูกค้า บี",
+  },
+  {
+    key: "CUSTOMER_BRAND",
+    email: "brand@seed.example.com",
+    role: "customer",
+    customerCode: "BRAND-DEMO",
+    fullName: "เจ้าของสินค้าตัวอย่าง",
   },
 ];
 

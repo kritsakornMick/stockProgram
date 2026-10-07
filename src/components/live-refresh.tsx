@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { LiveStatus } from "@/components/live-status";
 import type { ActionResult } from "@/lib/errors";
@@ -70,5 +70,37 @@ export function LiveRefresh({
       failed={live.failed}
       className={className}
     />
+  );
+}
+
+// The same for the client report, with a switch ("อัปเดตอัตโนมัติ", on by default).
+export function AutoRefreshToggle({
+  liveKey,
+  subscriptions,
+}: {
+  liveKey: string;
+  subscriptions: readonly LiveSubscription[];
+}) {
+  const [on, setOn] = useState(true);
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <label className="flex min-h-11 items-center gap-2 text-base font-semibold">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(event) => setOn(event.target.checked)}
+          className="size-5 accent-primary"
+          data-testid="auto-refresh-toggle"
+        />
+        อัปเดตอัตโนมัติ
+      </label>
+      {on ? (
+        <LiveRefresh liveKey={liveKey} subscriptions={subscriptions} />
+      ) : (
+        <span className="text-[13px] text-muted-foreground">
+          ปิดอยู่ ตัวเลขไม่เปลี่ยนจนกว่าจะโหลดหน้าใหม่
+        </span>
+      )}
+    </div>
   );
 }

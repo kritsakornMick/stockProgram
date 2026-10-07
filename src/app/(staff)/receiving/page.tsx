@@ -6,6 +6,7 @@ import { DataTable, type Column } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { NativeSelect } from "@/components/form-controls";
 import { LinkButton } from "@/components/link-button";
+import { LiveRefresh } from "@/components/live-refresh";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -302,6 +303,11 @@ export default function ReceivingPage(props: PageProps<"/receiving">) {
             สร้างใบรับสินค้า
           </LinkButton>
         }
+      />
+      <LiveRefresh
+        liveKey="receiving-list"
+        subscriptions={[{ table: "inbound_receipts" }]}
+        className="mb-3"
       />
       <Suspense fallback={<Skeleton className="mb-4 h-28 w-full" />}>
         <FiltersFromParams searchParams={props.searchParams} />

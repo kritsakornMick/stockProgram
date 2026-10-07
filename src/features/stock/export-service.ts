@@ -113,3 +113,16 @@ export async function sendWorkbook<Row>(input: {
     },
   });
 }
+
+// Portal exports: the caller must be an active customer user. The data comes from the portal_*
+// functions, which take the customer from the session, so only the caller own rows can leave.
+export async function authorizeCustomerExport(): Promise<NextResponse | null> {
+  const auth = await authorizeAction(["customer"]);
+  if (!auth.ok) {
+    return NextResponse.json(
+      { ok: false, error: auth.error.message },
+      { status: 403 },
+    );
+  }
+  return null;
+}

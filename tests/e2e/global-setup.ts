@@ -21,6 +21,7 @@ export default async function globalSetup(config: FullConfig) {
       "STAFF",
       "CUSTOMER_A",
       "CUSTOMER_B",
+      "CUSTOMER_BRAND",
     ] as const) {
       const context = await browser.newContext({ baseURL });
       const page = await context.newPage();

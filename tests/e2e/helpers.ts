@@ -5,7 +5,8 @@ import * as OTPAuth from "otpauth";
 import { readTestEnv } from "../../scripts/lib/env-file";
 
 // Credentials of the users created by `npm run seed:dev` (in .env.test.local, never printed).
-export type SeedRole = "ADMIN" | "STAFF" | "CUSTOMER_A" | "CUSTOMER_B";
+export type SeedRole =
+  "ADMIN" | "STAFF" | "CUSTOMER_A" | "CUSTOMER_B" | "CUSTOMER_BRAND";
 
 export function credentials(role: SeedRole): {
   email: string;

@@ -1,76 +1,74 @@
-import { BoxesIcon, StoreIcon, WarehouseIcon } from "lucide-react";
+import { BoxesIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { KpiCard } from "@/components/kpi-card";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber } from "@/lib/dates";
-import { logger } from "@/lib/logger";
+import { DashboardView } from "@/features/dashboard/components/dashboard-view";
+import { loadDashboardData } from "@/features/dashboard/queries";
+import { listWarehouseOptions } from "@/features/stock/queries";
 import { createGuardedClient } from "@/lib/auth";
+import { logger } from "@/lib/logger";
+import { uuidParam } from "@/lib/search-params";
 
 export const metadata: Metadata = {
   title: "แดชบอร์ด · Pinnacle Express",
 };
 
-async function Totals() {
+async function Dashboard({
+  searchParams,
+}: {
+  searchParams: PageProps<"/dashboard">["searchParams"];
+}) {
+  const params = await searchParams;
   const supabase = await createGuardedClient(["admin", "staff"]);
-  const [products, customers, warehouses] = await Promise.all([
-    supabase.from("products").select("id", { count: "exact", head: true }),
-    supabase.from("customers").select("id", { count: "exact", head: true }),
-    supabase.from("warehouses").select("id", { count: "exact", head: true }),
-  ]);
-  for (const result of [products, customers, warehouses]) {
-    if (result.error) logger.error("dashboard.count_failed", result.error);
+  const warehouses = await listWarehouseOptions();
+  // Only a warehouse the caller can see is accepted; anything else means "all warehouses".
+  const requested = uuidParam(params.warehouse);
+  const warehouseId = warehouses.some((item) => item.id === requested)
+    ? requested
+    : null;
+
+  const data = await loadDashboardData(supabase, warehouseId);
+  if (!data) {
+    logger.error(
+      "dashboard.page_failed",
+      new Error("a dashboard function failed"),
+    );
+    return (
+      <EmptyState
+        icon={BoxesIcon}
+        title="โหลดแดชบอร์ดไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
+      />
+    );
   }
+  return <DashboardView initialData={data} warehouses={warehouses} />;
+}
 
+function DashboardSkeleton() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <KpiCard
-        label="สินค้าทั้งหมด"
-        value={formatNumber(products.count ?? 0)}
-        hint="รายการสินค้าในระบบ"
-      />
-      <KpiCard
-        label="เจ้าของสินค้า"
-        value={formatNumber(customers.count ?? 0)}
-        hint="ร้านค้าและแบรนด์ที่ฝากของ"
-      />
-      <KpiCard
-        label="คลังสินค้า"
-        value={formatNumber(warehouses.count ?? 0)}
-        hint="คลังที่เปิดใช้งาน"
-      />
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        {Array.from({ length: 10 }, (_, index) => (
+          <Skeleton key={index} className="h-32 w-full" />
+        ))}
+      </div>
+      <Skeleton className="h-80 w-full" />
     </div>
   );
 }
 
-function TotalsSkeleton() {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {[0, 1, 2].map((index) => (
-        <Skeleton key={index} className="h-32 w-full" />
-      ))}
-    </div>
-  );
-}
-
-export default function DashboardPage() {
+export default function DashboardPage(props: PageProps<"/dashboard">) {
   return (
     <>
       <PageHeader
         title="แดชบอร์ด"
-        description="ภาพรวมของระบบ (หน้านี้จะเพิ่มข้อมูลสต็อกในเฟสถัดไป)"
+        description="ภาพรวมสต็อกและงานค้าง อัปเดตเองเมื่อมีการรับหรือส่งสินค้า"
       />
-      <Suspense fallback={<TotalsSkeleton />}>
-        <Totals />
+      <Suspense fallback={<DashboardSkeleton />}>
+        <Dashboard searchParams={props.searchParams} />
       </Suspense>
-      <p className="mt-6 flex items-center gap-2 text-base text-muted-foreground">
-        <BoxesIcon className="size-5" aria-hidden="true" />
-        <StoreIcon className="size-5" aria-hidden="true" />
-        <WarehouseIcon className="size-5" aria-hidden="true" />
-        เริ่มจากเมนู &quot;สินค้า&quot; เพื่อดูและเพิ่มสินค้า
-      </p>
     </>
   );
 }

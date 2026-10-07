@@ -43,6 +43,7 @@ type ProductRow = {
   track_expiry: boolean;
   track_serial: boolean;
   customers: { code: string } | null;
+  isLow?: boolean;
 };
 
 function trackingSummary(row: ProductRow): string {
@@ -69,7 +70,10 @@ const COLUMNS: Column<ProductRow>[] = [
     key: "status",
     header: "สถานะ",
     cell: (row) => (
-      <StatusBadge status={row.is_active ? "active" : "inactive"} />
+      <span className="flex flex-wrap items-center gap-1.5">
+        <StatusBadge status={row.is_active ? "active" : "inactive"} />
+        {row.isLow ? <StatusBadge status="low-stock" /> : null}
+      </span>
     ),
   },
   {
@@ -100,7 +104,14 @@ async function ProductList({ params }: { params: Params }) {
     : "";
   const cursor = decodeCursor(one(params.after) || undefined);
 
+  const lowOnly = one(params.low) === "1";
+
   const supabase = await createGuardedClient(["admin", "staff"]);
+  // Products at or below their reorder point: a badge in the list and the "ใกล้หมด" filter.
+  const lowResult = await supabase.rpc("low_stock_products", { p_limit: 500 });
+  if (lowResult.error)
+    logger.error("products.low_stock_failed", lowResult.error);
+  const lowIds = new Set((lowResult.data ?? []).map((row) => row.product_id));
   let query = supabase
     .from("products")
     .select(
@@ -114,6 +125,7 @@ async function ProductList({ params }: { params: Params }) {
   if (search) query = query.or(search);
   if (customerId) query = query.eq("customer_id", customerId);
   if (active) query = query.eq("is_active", active === "active");
+  if (lowOnly) query = query.in("id", [...lowIds]);
   if (cursor) query = query.or(cursorFilter(cursor));
 
   const { data, error } = await query;
@@ -128,13 +140,17 @@ async function ProductList({ params }: { params: Params }) {
   }
 
   const hasMore = data.length > PAGE_SIZE;
-  const rows = data.slice(0, PAGE_SIZE) as ProductRow[];
+  const rows = (data.slice(0, PAGE_SIZE) as ProductRow[]).map((row) => ({
+    ...row,
+    isLow: lowIds.has(row.id),
+  }));
   const last = rows.at(-1);
 
   const base = new URLSearchParams();
   if (q) base.set("q", q);
   if (customerId) base.set("customer", customerId);
   if (active) base.set("active", active);
+  if (lowOnly) base.set("low", "1");
   const next = new URLSearchParams(base);
   if (hasMore && last)
     next.set("after", encodeCursor({ sku: last.sku, id: last.id }));
@@ -144,7 +160,7 @@ async function ProductList({ params }: { params: Params }) {
       <EmptyState
         icon={PackageIcon}
         title={
-          q || customerId || active || cursor
+          q || customerId || active || lowOnly || cursor
             ? "ไม่พบสินค้าตามเงื่อนไขที่เลือก"
             : "ยังไม่มีสินค้า"
         }
@@ -206,7 +222,7 @@ async function Filters({ params }: { params: Params }) {
     <form
       method="get"
       action="/products"
-      className="mb-4 grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-[1fr_14rem_10rem_auto] md:items-end"
+      className="mb-4 grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-[1fr_14rem_10rem_10rem_auto] md:items-end"
     >
       <label className="flex flex-col gap-1.5 text-base font-semibold">
         ค้นหา
@@ -234,6 +250,13 @@ async function Filters({ params }: { params: Params }) {
           <option value="">ทั้งหมด</option>
           <option value="active">ใช้งาน</option>
           <option value="inactive">ปิดใช้งาน</option>
+        </NativeSelect>
+      </label>
+      <label className="flex flex-col gap-1.5 text-base font-semibold">
+        จำนวนสต็อก
+        <NativeSelect name="low" defaultValue={one(params.low)}>
+          <option value="">ทั้งหมด</option>
+          <option value="1">ใกล้หมด</option>
         </NativeSelect>
       </label>
       <Button type="submit" variant="secondary">

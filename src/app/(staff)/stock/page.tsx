@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ExportButton } from "@/components/export-button";
 import { NativeSelect } from "@/components/form-controls";
 import { LinkButton } from "@/components/link-button";
+import { LiveRefresh } from "@/components/live-refresh";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -372,6 +373,11 @@ export default function StockPage(props: PageProps<"/stock">) {
             </LinkButton>
           </>
         }
+      />
+      <LiveRefresh
+        liveKey="stock-list"
+        subscriptions={[{ table: "stock_levels" }]}
+        className="mb-3"
       />
       <Suspense fallback={<Skeleton className="mb-4 h-28 w-full" />}>
         <FiltersFromParams searchParams={props.searchParams} />

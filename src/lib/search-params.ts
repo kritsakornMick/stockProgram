@@ -50,3 +50,15 @@ export function intParam(
   const number = Number(text);
   return number >= min && number <= max ? number : null;
 }
+
+// Like intParam, but a leading minus is allowed (for example -1 = "already expired").
+export function signedIntParam(
+  value: string | string[] | undefined,
+  min: number,
+  max: number,
+): number | null {
+  const text = one(value).trim();
+  if (!/^-?[0-9]{1,6}$/.test(text)) return null;
+  const number = Number(text);
+  return number >= min && number <= max ? number : null;
+}

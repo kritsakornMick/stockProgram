@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { LinkButton } from "@/components/link-button";
+import { LiveForProduct } from "@/components/live-for-id";
 import { PageHeader } from "@/components/page-header";
 import { QrSvg } from "@/components/qr-svg";
 import { StatusBadge } from "@/components/status-badge";
@@ -211,6 +212,9 @@ export default function ProductDetailPage(props: PageProps<"/products/[id]">) {
           </Suspense>
         }
       />
+      <Suspense fallback={null}>
+        <LiveForProduct params={props.params} />
+      </Suspense>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <ProductDetail
           params={props.params}

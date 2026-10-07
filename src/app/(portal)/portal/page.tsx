@@ -1,81 +1,98 @@
 import { PackageIcon } from "lucide-react";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { DataTable, type Column } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { logger } from "@/lib/logger";
+import { PortalView } from "@/features/portal/components/portal-view";
+import { loadPortalData } from "@/features/portal/queries";
+import {
+  PORTAL_TABS,
+  portalParamsSchema,
+  type PortalParams,
+} from "@/features/portal/types";
 import { createGuardedClient } from "@/lib/auth";
+import { logger } from "@/lib/logger";
+import { bangkokDateString, formatYmd, parseYmd } from "@/lib/report-dates";
+import {
+  dateParam,
+  oneOf,
+  textParam,
+  type RawParams,
+} from "@/lib/search-params";
 
 export const metadata: Metadata = {
-  title: "สินค้าของฉัน · Pinnacle Express",
+  title: "ภาพรวมของฉัน · Pinnacle Express",
 };
 
-type PortalProduct = {
-  id: string;
-  sku: string;
-  name: string;
-  unit: string;
-  is_active: boolean;
-};
+function daysAgo(today: string, days: number): string {
+  const ymd = parseYmd(today);
+  if (!ymd) return today;
+  const date = new Date(Date.UTC(ymd.year, ymd.month - 1, ymd.day - days));
+  return formatYmd({
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth() + 1,
+    day: date.getUTCDate(),
+  });
+}
 
-const COLUMNS: Column<PortalProduct>[] = [
-  { key: "sku", header: "รหัสสินค้า", cell: (row) => row.sku, mono: true },
-  { key: "name", header: "ชื่อสินค้า", cell: (row) => row.name },
-  { key: "unit", header: "หน่วย", cell: (row) => row.unit },
-  {
-    key: "status",
-    header: "สถานะ",
-    cell: (row) => (
-      <StatusBadge status={row.is_active ? "active" : "inactive"} />
-    ),
-  },
-];
+function paramsOf(raw: RawParams, today: string): PortalParams | null {
+  const parsed = portalParamsSchema.safeParse({
+    tab: oneOf(raw.tab, PORTAL_TABS, "stock"),
+    q: textParam(raw.q, 100),
+    from: dateParam(raw.from, daysAgo(today, 30)),
+    to: dateParam(raw.to, today),
+    kind: oneOf(raw.kind, ["all", "receive", "issue"] as const, "all"),
+    activity: textParam(raw.activity, 200),
+  });
+  return parsed.success ? parsed.data : null;
+}
 
-// Read-only list of the merchant's own products. Row-level security returns only rows of the
-// signed-in customer, so no filter by customer is needed (or trusted) here.
-async function ProductList() {
-  const supabase = await createGuardedClient(["customer"]);
-  const { data, error } = await supabase
-    .from("products")
-    .select("id, sku, name, unit, is_active")
-    .order("sku", { ascending: true })
-    .limit(500);
-
-  if (error) {
-    logger.error("portal.products_failed", error);
+// The brand owner's own live dashboard (docs/phase-3 B4). Read only. Row-level security and the
+// portal_* functions limit everything to the caller's customer.
+async function Portal({
+  searchParams,
+}: {
+  searchParams: PageProps<"/portal">["searchParams"];
+}) {
+  // "Today" and the default date range depend on the current time.
+  await connection();
+  const raw = await searchParams;
+  const now = new Date();
+  const params = paramsOf(raw, bangkokDateString(now));
+  if (!params) {
     return (
       <EmptyState
         icon={PackageIcon}
-        title="โหลดรายการสินค้าไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
+        title="ช่วงวันที่ไม่ถูกต้อง (ต้องไม่เกิน 366 วัน และวันเริ่มต้องไม่เกินวันสิ้นสุด)"
       />
     );
   }
-  if (data.length === 0) {
-    return <EmptyState icon={PackageIcon} title="ยังไม่มีสินค้าของคุณในระบบ" />;
+  const supabase = await createGuardedClient(["customer"]);
+  const data = await loadPortalData(supabase, params);
+  if (!data) {
+    logger.error("portal.page_failed", new Error("a portal function failed"));
+    return (
+      <EmptyState
+        icon={PackageIcon}
+        title="โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
+      />
+    );
   }
-  return (
-    <DataTable
-      caption="สินค้าของฉัน"
-      columns={COLUMNS}
-      rows={data}
-      getRowKey={(row) => row.id}
-    />
-  );
+  return <PortalView initialData={data} nowIso={now.toISOString()} />;
 }
 
-export default function PortalHomePage() {
+export default function PortalHomePage(props: PageProps<"/portal">) {
   return (
     <>
       <PageHeader
-        title="สินค้าของฉัน"
-        description="รายการสินค้าที่ฝากไว้กับ Pinnacle Express"
+        title="ภาพรวมสต็อกของฉัน"
+        description="สินค้าที่ฝากไว้กับ Pinnacle Express อัปเดตเองเมื่อมีการรับหรือส่งสินค้า (ดูได้อย่างเดียว)"
       />
-      <Suspense fallback={<Skeleton className="h-48 w-full" />}>
-        <ProductList />
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <Portal searchParams={props.searchParams} />
       </Suspense>
     </>
   );
