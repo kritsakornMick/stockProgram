@@ -74,6 +74,16 @@ export const ERROR_MESSAGES = {
   // product cost (Phase 3b)
   INVALID_COST:
     "ต้นทุนไม่ถูกต้อง ต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป ทศนิยมไม่เกิน 4 ตำแหน่ง",
+  // barcodes, prices, quick receive (Phase 3b)
+  BARCODE_TAKEN: "บาร์โค้ดนี้ถูกใช้กับสินค้าอื่นของเจ้าของสินค้ารายนี้แล้ว",
+  BARCODE_ALREADY_SET:
+    "สินค้านี้มีบาร์โค้ดอยู่แล้ว การเปลี่ยนต้องให้ผู้ดูแลระบบที่ยืนยันตัวตนสองขั้นตอนเป็นผู้ทำ",
+  INVALID_PRICE:
+    "ราคาไม่ถูกต้อง ต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป ทศนิยมไม่เกิน 2 ตำแหน่ง",
+  UNDO_EXPIRED:
+    "ยกเลิกการรับได้ภายใน 10 นาทีเท่านั้น ถ้าเลยเวลาให้ใช้ปรับยอดตามปกติ",
+  UNDO_NOT_ALLOWED:
+    "ยกเลิกรายการนี้ไม่ได้ (ต้องเป็นรายการของคุณเองในใบรับด่วน และยังไม่ถูกยกเลิก)",
   UNKNOWN: "เกิดข้อผิดพลาด กรุณาลองใหม่",
 } as const;
 
@@ -96,6 +106,7 @@ const DETAIL_CODES: readonly ErrorCode[] = [
   "SERIAL_EXISTS",
   "SERIAL_NOT_AT_LOCATION",
   "SERIAL_DUPLICATE_IN_REQUEST",
+  "BARCODE_TAKEN",
 ];
 
 // A detail that starts with "row N" names the row of an import or expected list that failed.

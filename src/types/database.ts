@@ -338,6 +338,7 @@ export type Database = {
           customer_id: string;
           discrepancy_note: string | null;
           id: string;
+          kind: string;
           note: string | null;
           receipt_no: string;
           received_date: string;
@@ -355,6 +356,7 @@ export type Database = {
           customer_id: string;
           discrepancy_note?: string | null;
           id?: string;
+          kind?: string;
           note?: string | null;
           receipt_no: string;
           received_date?: string;
@@ -371,6 +373,7 @@ export type Database = {
           customer_id?: string;
           discrepancy_note?: string | null;
           id?: string;
+          kind?: string;
           note?: string | null;
           receipt_no?: string;
           received_date?: string;
@@ -739,6 +742,7 @@ export type Database = {
           name: string;
           qr_code: string;
           reorder_point: number;
+          selling_price: number | null;
           sku: string;
           standard_cost: number | null;
           track_expiry: boolean;
@@ -758,6 +762,7 @@ export type Database = {
           name: string;
           qr_code?: string;
           reorder_point?: number;
+          selling_price?: number | null;
           sku: string;
           standard_cost?: number | null;
           track_expiry?: boolean;
@@ -776,6 +781,7 @@ export type Database = {
           name?: string;
           qr_code?: string;
           reorder_point?: number;
+          selling_price?: number | null;
           sku?: string;
           standard_cost?: number | null;
           track_expiry?: boolean;
@@ -1094,7 +1100,9 @@ export type Database = {
           reason: string | null;
           reference_id: string | null;
           reference_type: string | null;
+          revenue: number | null;
           unit_cost: number | null;
+          unit_price: number | null;
           value_change: number | null;
         };
         ComputedFields: never;
@@ -1114,7 +1122,9 @@ export type Database = {
           reason?: string | null;
           reference_id?: string | null;
           reference_type?: string | null;
+          revenue?: number | null;
           unit_cost?: number | null;
+          unit_price?: number | null;
           value_change?: number | null;
         };
         Update: {
@@ -1133,7 +1143,9 @@ export type Database = {
           reason?: string | null;
           reference_id?: string | null;
           reference_type?: string | null;
+          revenue?: number | null;
           unit_cost?: number | null;
+          unit_price?: number | null;
           value_change?: number | null;
         };
         Relationships: [
@@ -1178,6 +1190,40 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "v_stock_on_hand";
             referencedColumns: ["product_id"];
+          },
+        ];
+      };
+      user_preferences: {
+        Row: {
+          last_warehouse_id: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          last_warehouse_id?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          last_warehouse_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_preferences_last_warehouse_id_fkey";
+            columns: ["last_warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["warehouse_id"];
+          },
+          {
+            foreignKeyName: "user_preferences_last_warehouse_id_fkey";
+            columns: ["last_warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "warehouses";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -1313,6 +1359,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      close_stale_quick_receipts: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       create_inbound_receipt: {
         Args: {
           p_activity_ref: string;
@@ -1436,6 +1486,15 @@ export type Database = {
           p_product_id: string;
           p_qty: number;
           p_serials?: string[];
+          p_uom: string;
+        };
+        Returns: Json;
+      };
+      link_barcode: {
+        Args: {
+          p_barcode: string;
+          p_idempotency_key: string;
+          p_product_id: string;
           p_uom: string;
         };
         Returns: Json;
@@ -1564,6 +1623,37 @@ export type Database = {
           rows_without_cost: number;
           value_thb: number;
         }[];
+      };
+      quick_create_product: {
+        Args: {
+          p_barcode: string;
+          p_case_barcode: string;
+          p_case_qty: number;
+          p_case_uom: string;
+          p_customer_id: string;
+          p_idempotency_key: string;
+          p_name: string;
+          p_selling_price: number;
+          p_sku: string;
+          p_standard_cost: number;
+          p_unit: string;
+        };
+        Returns: Json;
+      };
+      quick_receive: {
+        Args: {
+          p_cost_uom?: string;
+          p_expiry_date: string;
+          p_idempotency_key: string;
+          p_location_id: string;
+          p_lot_no: string;
+          p_product_id: string;
+          p_qty: number;
+          p_unit_cost: number;
+          p_uom: string;
+          p_warehouse_id: string;
+        };
+        Returns: Json;
       };
       receive_stock: {
         Args: {
@@ -1846,6 +1936,10 @@ export type Database = {
           p_serials?: string[];
           p_to_location_id: string;
         };
+        Returns: Json;
+      };
+      undo_quick_receive: {
+        Args: { p_idempotency_key: string; p_movement_id: number };
         Returns: Json;
       };
     };

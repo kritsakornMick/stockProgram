@@ -424,3 +424,53 @@ defineTest(
     });
   },
 );
+
+// 9. Quick receive (Phase 3b D8): parallel first scans of one customer in one warehouse on one day
+// create exactly one daily receipt, and every scan lands on it.
+defineTest(
+  "12 parallel first quick_receive of one customer create exactly one daily receipt",
+  async () => {
+    const client = await staffClient();
+    await withFixture(async (fx) => {
+      const products: string[] = [];
+      for (let i = 0; i < 6; i++) {
+        products.push(await createProduct(fx, `CONC-QR-${i}`));
+      }
+      const outcomes = await Promise.all(
+        Array.from({ length: 12 }, (_, i) =>
+          call(client, "quick_receive", {
+            p_product_id: products[i % 6] as string,
+            p_warehouse_id: fx.warehouseId,
+            p_location_id: null,
+            p_qty: 2,
+            p_uom: null,
+            p_lot_no: null,
+            p_expiry_date: null,
+            p_unit_cost: null,
+            p_idempotency_key: randomUUID(),
+          }),
+        ),
+      );
+      const result = tally(outcomes);
+      assert.deepEqual(
+        result.failures,
+        {},
+        `failures: ${JSON.stringify(result)}`,
+      );
+      const { rows } = await fx.db.query<{ n: string }>(
+        "select count(*)::text as n from public.inbound_receipts where customer_id = $1 and kind = 'quick'",
+        [fx.customerId],
+      );
+      assert.equal(rows[0]?.n, "1", "exactly one quick receipt");
+      const numbers = new Set(
+        outcomes.map((o) => (o.data as { receipt_no: string }).receipt_no),
+      );
+      assert.equal(numbers.size, 1, "every scan landed on that receipt");
+      for (const product of products) {
+        assert.equal(await onHand(fx, product), 4);
+      }
+      await assertLedger(fx, products);
+      await assertCost(fx, products);
+    });
+  },
+);
