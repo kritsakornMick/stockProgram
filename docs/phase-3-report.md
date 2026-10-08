@@ -48,13 +48,11 @@
 | `npm run check` (lint, typecheck, unit, DB, build) | exit 0 · lint 0 warnings · 20 files / 284 unit tests · 18 DB files, 0 failed |
 | `npm run test:conc` | 3 runs, each 6/6 |
 | `npm run test:e2e`, run 1 | 72 passed, 0 failed |
-| `npm run test:e2e`, run 2 | see §3b |
+| `npm run test:e2e`, runs 2 and 3 (back to back) | 72 passed, 0 failed, both times (8.0 and 8.8 minutes) |
 | Advisors | §1 item 6 |
-| Leak check, dashboard open 10 minutes while `scripts/phase3-leak-check.ts` changed stock every 5 s | see §3b |
-| Secret scan | only placeholders and docs (see §3b) |
+| Leak check: dashboard open 10 minutes while `scripts/phase3-leak-check.ts` changed stock (228 changes) | channels 2 at start, 2 at every sample, 2 at the end (the stock list's own channel is not on this page: dashboard + bell); 0 console errors; "อัปเดตล่าสุด" kept advancing |
+| Secret scan (`git grep`, DoD item 7) | matches only in docs, standards, drafts and `config.toml` comments; no key, token or connection string |
 | Browser check | every new page screenshotted at 1280 px and Pixel 7 width |
-
-§3b is filled in at the end of this file.
 
 E2E realtime scenarios (`tests/e2e/realtime.spec.ts`, own Playwright project that runs alone after the others, see §4): (1) staff A on `/stock`, staff B receives 3 CS, A shows 72 without a reload (0.9–1.4 s on an idle dev server) and the channel count does not grow when navigating away and back; (2) A goes offline, the banner and badge show, stock buttons are disabled, B changes stock, A comes back and shows the right number (about 1.5 s) and the badge is gone; (3) the portal KPI changes live when staff issues stock and a SHOP-A page receives no change event; (3b) a supabase-js client signed in as another customer receives no realtime event for these rows while the owner does; (4) a drop below the reorder point raises the bell for staff and for that product's owner only, the dropdown names the product; (5) the portal Excel export holds only that customer's rows and the movement export has no staff columns; (6) a valid manifest, icons that load, apple-touch-icon; (7) the BRAND-DEMO customer sees its own stock and no other merchant.
 
@@ -103,6 +101,7 @@ None of the three deferrable items was deferred: the warehouse selector, the not
 - **สิ่งที่โชว์วันที่ 20 ต.ค.** ดู `docs/DEMO.md` เตรียมด้วย `npm run demo:prepare` ก่อนทุกครั้ง แล้วทำตามลำดับ: ล็อกอิน MFA → แดชบอร์ด → รับสินค้าตาม Invoice (มีบรรทัดขาด) → เบิก FEFO → **สองจอเคียงกัน (พนักงานเบิก เจ้าของสินค้าเห็นเปลี่ยนทันที พร้อมกระดิ่งเตือน)** → รายงานและ Excel → ติดตั้งแอปบนมือถือ
 - **สิ่งที่คุณต้องทำ:** (1) ซ้อมเปิดผ่านมือถือด้วย HTTPS ตาม `docs/DEMO.md` ข้อ D (2) รัน `git grep -i "<ชื่อลูกค้ารายแรก>"` เองว่าไม่พบ (3) ยืนยันข้อตีความในหัวข้อ 1 (4) สร้าง GitHub repo แบบ private
 
-## 9. Final verification (§3b)
+## 9. Notes on the final runs
 
-(filled in at the end)
+- `git status` clean after the final commit; nothing pushed; `docs/private/` is not tracked and was never read.
+- The very first E2E run of this phase (80 tests, before the realtime tests were moved to their own project) had one failure in the portal-isolation scenario: the other merchant's page made one server request because of a window-focus refetch, not a data event. The scenario now counts realtime change frames on the websocket instead.
