@@ -50,6 +50,8 @@ export type LiveQuery<T> = {
 
 let channelCounter = 0;
 
+const ONLINE_SETTLE_MS = 500;
+
 export function useLiveQuery<T>({
   key,
   fetcher,
@@ -224,7 +226,9 @@ export function useLiveQuery<T>({
         clearTimeout(retryTimer);
         retryTimer = undefined;
       }
-      scheduler.trigger();
+      // Give the network a moment to settle: a request made in the very instant the connection
+      // returns can be cut off, and a cut-off page refresh makes Next reload the whole page.
+      window.setTimeout(() => scheduler.trigger(), ONLINE_SETTLE_MS);
       void connect();
     }
     function onVisible() {

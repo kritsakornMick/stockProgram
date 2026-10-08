@@ -18,7 +18,7 @@ import {
 } from "./realtime-helpers";
 import { createStockFixture, type StockFixture } from "./stock-fixtures";
 
-// Phase 3: stock numbers follow the database without a reload, never stay stale after a network
+// Phase 3 (runs in its own project, alone, after the others: see playwright.config.ts): stock numbers follow the database without a reload, never stay stale after a network
 // drop, the brand-owner portal is live and private, alerts reach the right people, and the app
 // can be installed. Two (or three) browser contexts play different devices; another "device"
 // that is not a browser is a supabase-js client calling the same RPCs.

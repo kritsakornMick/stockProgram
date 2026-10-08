@@ -22,8 +22,26 @@ export default defineConfig({
     navigationTimeout: 30_000,
   },
   projects: [
-    { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    {
+      name: "desktop-chromium",
+      testIgnore: /realtime.spec.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "mobile",
+      testIgnore: /realtime.spec.ts/,
+      use: { ...devices["Pixel 7"] },
+    },
+    // The realtime tests watch screens that react to every stock change in the database, and they
+    // cut the network of a browser. They run alone, after the other projects, so another test's
+    // stock changes cannot refresh (or disturb) the screens under test. Their contexts are made
+    // by hand, so the device of the project does not matter.
+    {
+      name: "realtime",
+      testMatch: /realtime.spec.ts/,
+      dependencies: ["desktop-chromium", "mobile"],
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: {
     command: "npm run dev",
