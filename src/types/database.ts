@@ -1413,12 +1413,14 @@ export type Database = {
         Returns: {
           active_skus_with_stock: number;
           expired_lots_on_hand: number;
+          gross_profit_month_thb: number;
           lots_without_cost: number;
           low_stock_count: number;
           near_expiry_lots: number;
           open_issues_missing_delivery_info: number;
           open_receipts_with_discrepancy: number;
           receipts_today: number;
+          sales_month_thb: number;
           stock_value_thb: number;
           total_units_ea: number;
           units_issued_today: number;
@@ -1483,9 +1485,11 @@ export type Database = {
           p_idempotency_key: string;
           p_issue_id: string;
           p_override_reason: string;
+          p_price_uom?: string;
           p_product_id: string;
           p_qty: number;
           p_serials?: string[];
+          p_unit_price?: number;
           p_uom: string;
         };
         Returns: Json;
@@ -1587,14 +1591,33 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           expired_lots: number;
+          gross_profit_month_thb: number;
           issued_week_ea: number;
           lots_near_bbd: number;
           lots_without_cost: number;
           open_documents: number;
           received_week_ea: number;
+          sales_month_thb: number;
           skus_with_stock: number;
           stock_value_thb: number;
           total_ea_on_hand: number;
+        }[];
+      };
+      portal_sales_by_product: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          cost_thb: number;
+          gross_profit_thb: number;
+          margin_pct: number;
+          product_id: string;
+          product_name: string;
+          qty_ea: number;
+          revenue_thb: number;
+          row_kind: string;
+          rows_without_cost: number;
+          rows_without_price: number;
+          sku: string;
+          unit: string;
         }[];
       };
       portal_stock: {
@@ -1784,6 +1807,37 @@ export type Database = {
           reference_type: string;
           sku: string;
           warehouse_code: string;
+        }[];
+      };
+      report_sales_by_product: {
+        Args: {
+          p_activity_ref?: string;
+          p_customer_id: string;
+          p_from: string;
+          p_to: string;
+        };
+        Returns: {
+          cost_thb: number;
+          gross_profit_thb: number;
+          margin_pct: number;
+          product_id: string;
+          product_name: string;
+          qty_ea: number;
+          revenue_thb: number;
+          row_kind: string;
+          rows_without_cost: number;
+          rows_without_price: number;
+          sku: string;
+          unit: string;
+        }[];
+      };
+      report_sales_daily: {
+        Args: { p_customer_id: string; p_from: string; p_to: string };
+        Returns: {
+          cost_thb: number;
+          day: string;
+          gross_profit_thb: number;
+          revenue_thb: number;
         }[];
       };
       report_stock_card: {
