@@ -143,6 +143,7 @@ begin
   perform tests.logout();
 
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;
 
@@ -230,6 +231,7 @@ begin
   perform tests.logout();
 
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;
 
@@ -359,5 +361,6 @@ begin
   perform tests.logout();
 
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;

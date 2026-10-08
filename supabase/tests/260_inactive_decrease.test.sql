@@ -51,5 +51,6 @@ begin
   perform tests.assert_throws(format($q$select private.apply_movement(%L, %L, null, 1, 'receive', null, null, null)$q$, v_p, v_s2), 'PRODUCT_INACTIVE');
 
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;

@@ -85,6 +85,7 @@ begin
   perform tests.assert_eq((select count(*) from public.serials where product_id = v_ps and source = 'generated' and status = 'in_stock'), 5::bigint, 'generated serials are stored');
   perform tests.assert_serials_consistent();
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 
   -- transfer -------------------------------------------------------------------------------------
   perform tests.login_as(v_staff);
@@ -130,6 +131,7 @@ begin
   perform tests.assert_eq((select count(*) from public.serial_events e join public.serials s on s.id = e.serial_id where s.product_id = v_ps and s.serial_no in ('SN-3', 'SN-NEW') and e.event = 'found'), 2::bigint, 'found events');
   perform tests.assert_serials_consistent();
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 
   -- issue ----------------------------------------------------------------------------------------
   perform tests.login_as(v_staff);
@@ -150,6 +152,7 @@ begin
   perform tests.assert_eq((select count(*) from public.serial_events e join public.serials s on s.id = e.serial_id where s.product_id = v_ps and e.event = 'shipped' and e.movement_id is not null), 2::bigint, 'a shipped event per serial, linked to its movement');
   perform tests.assert_serials_consistent();
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 
   -- serial_lookup ----------------------------------------------------------------------------------
   perform tests.login_as(v_staff);
@@ -203,5 +206,6 @@ begin
   perform tests.logout();
   perform tests.assert_serials_consistent();
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;

@@ -328,6 +328,7 @@ begin
   perform tests.logout();
 
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;
 
@@ -365,5 +366,6 @@ begin
     'FEFO_OVERRIDE_REASON_REQUIRED');
   perform tests.logout();
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;

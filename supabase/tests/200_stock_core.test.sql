@@ -106,6 +106,7 @@ begin
   perform tests.logout();
 
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;
 
@@ -237,6 +238,7 @@ begin
     'new row for relation "stock_levels" violates check constraint "stock_levels_on_hand_check"');
 
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;
 
@@ -266,6 +268,7 @@ begin
   perform tests.assert((select track_serial from public.products where id = v_p), 'serial mode can change once the stock is gone');
 
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;
 

@@ -80,6 +80,7 @@ begin
 
   -- the ledger still adds up, and the fixtures stay consistent
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;
 
@@ -277,6 +278,7 @@ begin
   perform tests.logout();
 
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;
 
@@ -310,6 +312,7 @@ begin
   perform tests.assert_eq((select count(*) from public.report_client_stock(v_c, '2026-01-30')), 0::bigint, 'nothing before the first movement');
   perform tests.logout();
   perform tests.assert_ledger_consistent();
+  perform tests.assert_cost_consistent();
 end;
 $$;
 

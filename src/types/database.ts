@@ -65,6 +65,132 @@ export type Database = {
         };
         Relationships: [];
       };
+      cost_pools: {
+        Row: {
+          avg_unit_cost: number | null;
+          id: string;
+          lot_id: string | null;
+          product_id: string;
+          qty: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          avg_unit_cost?: number | null;
+          id?: string;
+          lot_id?: string | null;
+          product_id: string;
+          qty?: number;
+          updated_at?: string;
+        };
+        Update: {
+          avg_unit_cost?: number | null;
+          id?: string;
+          lot_id?: string | null;
+          product_id?: string;
+          qty?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cost_pools_lot_id_fkey";
+            columns: ["lot_id"];
+            isOneToOne: false;
+            referencedRelation: "lots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cost_pools_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cost_pools_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_product_stock_summary";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "cost_pools_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["product_id"];
+          },
+        ];
+      };
+      cost_revaluations: {
+        Row: {
+          actor_id: string;
+          created_at: string;
+          id: string;
+          lot_id: string | null;
+          new_avg: number;
+          old_avg: number | null;
+          product_id: string;
+          qty_at_time: number;
+          reason: string;
+          value_change: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          created_at?: string;
+          id?: string;
+          lot_id?: string | null;
+          new_avg: number;
+          old_avg?: number | null;
+          product_id: string;
+          qty_at_time: number;
+          reason: string;
+          value_change: number;
+        };
+        Update: {
+          actor_id?: string;
+          created_at?: string;
+          id?: string;
+          lot_id?: string | null;
+          new_avg?: number;
+          old_avg?: number | null;
+          product_id?: string;
+          qty_at_time?: number;
+          reason?: string;
+          value_change?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cost_revaluations_lot_id_fkey";
+            columns: ["lot_id"];
+            isOneToOne: false;
+            referencedRelation: "lots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cost_revaluations_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cost_revaluations_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_product_stock_summary";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "cost_revaluations_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["product_id"];
+          },
+        ];
+      };
       customers: {
         Row: {
           address: string | null;
@@ -150,6 +276,7 @@ export type Database = {
           lot_no: string | null;
           product_id: string;
           receipt_id: string;
+          unit_cost: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -159,6 +286,7 @@ export type Database = {
           lot_no?: string | null;
           product_id: string;
           receipt_id: string;
+          unit_cost?: number | null;
         };
         Update: {
           expected_qty?: number;
@@ -167,6 +295,7 @@ export type Database = {
           lot_no?: string | null;
           product_id?: string;
           receipt_id?: string;
+          unit_cost?: number | null;
         };
         Relationships: [
           {
@@ -611,6 +740,7 @@ export type Database = {
           qr_code: string;
           reorder_point: number;
           sku: string;
+          standard_cost: number | null;
           track_expiry: boolean;
           track_lots: boolean;
           track_serial: boolean;
@@ -629,6 +759,7 @@ export type Database = {
           qr_code?: string;
           reorder_point?: number;
           sku: string;
+          standard_cost?: number | null;
           track_expiry?: boolean;
           track_lots?: boolean;
           track_serial?: boolean;
@@ -646,6 +777,7 @@ export type Database = {
           qr_code?: string;
           reorder_point?: number;
           sku?: string;
+          standard_cost?: number | null;
           track_expiry?: boolean;
           track_lots?: boolean;
           track_serial?: boolean;
@@ -948,6 +1080,7 @@ export type Database = {
       stock_movements: {
         Row: {
           actor_id: string;
+          avg_cost_after: number | null;
           balance_after: number;
           created_at: string;
           entered_qty: number | null;
@@ -961,10 +1094,13 @@ export type Database = {
           reason: string | null;
           reference_id: string | null;
           reference_type: string | null;
+          unit_cost: number | null;
+          value_change: number | null;
         };
         ComputedFields: never;
         Insert: {
           actor_id: string;
+          avg_cost_after?: number | null;
           balance_after: number;
           created_at?: string;
           entered_qty?: number | null;
@@ -978,9 +1114,12 @@ export type Database = {
           reason?: string | null;
           reference_id?: string | null;
           reference_type?: string | null;
+          unit_cost?: number | null;
+          value_change?: number | null;
         };
         Update: {
           actor_id?: string;
+          avg_cost_after?: number | null;
           balance_after?: number;
           created_at?: string;
           entered_qty?: number | null;
@@ -994,6 +1133,8 @@ export type Database = {
           reason?: string | null;
           reference_id?: string | null;
           reference_type?: string | null;
+          unit_cost?: number | null;
+          value_change?: number | null;
         };
         Relationships: [
           {
@@ -1405,6 +1546,7 @@ export type Database = {
       };
       receive_stock: {
         Args: {
+          p_cost_uom?: string;
           p_expiry_date: string;
           p_generate_serials?: boolean;
           p_idempotency_key: string;
@@ -1415,6 +1557,7 @@ export type Database = {
           p_qty: number;
           p_receipt_id: string;
           p_serials?: string[];
+          p_unit_cost?: number;
           p_uom: string;
         };
         Returns: Json;
@@ -1534,6 +1677,16 @@ export type Database = {
           row_type: string;
           warehouse_code: string;
         }[];
+      };
+      revalue_cost_pool: {
+        Args: {
+          p_idempotency_key: string;
+          p_lot_id: string;
+          p_new_avg: number;
+          p_product_id: string;
+          p_reason: string;
+        };
+        Returns: Json;
       };
       serial_lookup: {
         Args: { p_serial_no: string };

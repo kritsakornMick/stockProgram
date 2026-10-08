@@ -369,3 +369,46 @@ begin
   return null;
 end;
 $$;
+
+-- Cost rule (Phase 3b): for every cost pool with a known average, the value in the ledger (the
+-- value_change of its movements plus its revaluations) equals qty * avg within 0.01 per record
+-- (every value_change is rounded to 2 decimals and the average to 4), and the pool quantity
+-- equals the stock on hand of the same (product, lot). Pools with an unknown average have no
+-- value to check. Call it at the end of every stock test, next to the ledger and serial checks.
+create function tests.assert_cost_consistent()
+returns void
+language plpgsql
+as $$
+declare
+  v_bad text;
+begin
+  select string_agg(
+           format('pool %s/%s qty=%s on_hand=%s avg=%s ledger_value=%s records=%s',
+                  x.product_id, x.lot_id, x.qty, x.on_hand, x.avg_unit_cost, x.ledger_value, x.records),
+           '; ')
+    into v_bad
+    from (
+      select cp.product_id, cp.lot_id, cp.qty, cp.avg_unit_cost,
+             coalesce((select sum(m.value_change) from public.stock_movements m
+                        where m.product_id = cp.product_id and m.lot_id is not distinct from cp.lot_id), 0)
+             + coalesce((select sum(r.value_change) from public.cost_revaluations r
+                          where r.product_id = cp.product_id and r.lot_id is not distinct from cp.lot_id), 0)
+               as ledger_value,
+             (select count(*) from public.stock_movements m
+               where m.product_id = cp.product_id and m.lot_id is not distinct from cp.lot_id)
+             + (select count(*) from public.cost_revaluations r
+                 where r.product_id = cp.product_id and r.lot_id is not distinct from cp.lot_id)
+               as records,
+             coalesce((select sum(sl.on_hand) from public.stock_levels sl
+                        where sl.product_id = cp.product_id and sl.lot_id is not distinct from cp.lot_id), 0)
+               as on_hand
+        from public.cost_pools cp
+       where cp.avg_unit_cost is not null
+    ) x
+   where abs(x.ledger_value - x.qty * x.avg_unit_cost) > 0.01 * greatest(x.records, 1)
+      or x.qty <> x.on_hand;
+  if v_bad is not null then
+    raise exception 'COST INCONSISTENT: %', v_bad;
+  end if;
+end;
+$$;
