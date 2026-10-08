@@ -89,6 +89,8 @@ export function useLiveQuery<T>({
     let attempt = 0;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let lastFetchAt: number | null = null;
+    let failures = 0;
+    let loadRetryTimer: ReturnType<typeof setTimeout> | undefined;
 
     // The data on the screen came from the server just now.
     lastFetchAt = Date.now();
@@ -105,15 +107,29 @@ export function useLiveQuery<T>({
         if (disposed) return;
         lastFetchAt = Date.now();
         if (result.ok) {
+          failures = 0;
           setData(result.data);
           setLastUpdatedAt(new Date());
           setFailed(false);
         } else {
-          setFailed(true);
+          markFailed();
         }
       } catch {
-        if (!disposed) setFailed(true);
+        if (!disposed) markFailed();
       }
+    }
+
+    // A failed fetch is retried with the same backoff as a failed channel, so a screen that
+    // missed an update (for example the network was not really back yet) catches up by itself.
+    function markFailed() {
+      setFailed(true);
+      if (loadRetryTimer !== undefined) return;
+      const delay = reconnectDelayMs(failures);
+      failures += 1;
+      loadRetryTimer = setTimeout(() => {
+        loadRetryTimer = undefined;
+        scheduler.trigger();
+      }, delay);
     }
 
     const scheduler = createRefetchScheduler(load);
@@ -149,7 +165,16 @@ export function useLiveQuery<T>({
       if (disposed) return;
 
       channelCounter += 1;
-      const next = supabase.channel(`live:${key}:${channelCounter}`);
+      // replication_ready: the server tells us when the database connection behind the channel can
+      // really stream changes. Changes made between "subscribed" and that moment would be missed,
+      // so the screen fetches once more when it arrives.
+      const next = supabase.channel(`live:${key}:${channelCounter}`, {
+        config: { broadcast: { replication_ready: true } },
+      });
+      next.on("system", {}, (payload: { status?: string }) => {
+        if (disposed || channel !== next) return;
+        if (payload.status === "ok") scheduler.trigger();
+      });
       for (const subscription of stableSubscriptions) {
         next.on(
           "postgres_changes",
@@ -172,8 +197,12 @@ export function useLiveQuery<T>({
             retryTimer = undefined;
           }
           setStatus("live");
-          // Events can be missed while (re)connecting: always fetch once subscribed.
+          // Events can be missed while (re)connecting: always fetch once subscribed, and again
+          // shortly after in case the server's "replication ready" message never arrives.
           scheduler.trigger();
+          window.setTimeout(() => {
+            if (!disposed && channel === next) scheduler.trigger();
+          }, 2500);
         } else if (
           state === "CHANNEL_ERROR" ||
           state === "TIMED_OUT" ||
@@ -227,6 +256,7 @@ export function useLiveQuery<T>({
       scheduler.cancel();
       schedulerRef.current = null;
       if (retryTimer !== undefined) clearTimeout(retryTimer);
+      if (loadRetryTimer !== undefined) clearTimeout(loadRetryTimer);
       if (pollTimer !== undefined) clearInterval(pollTimer);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onOnline);

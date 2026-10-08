@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { LiveStatus } from "@/components/live-status";
-import type { ActionResult } from "@/lib/errors";
+import { actionError, type ActionResult } from "@/lib/errors";
 import {
   useLiveQuery,
   type LiveSubscription,
@@ -42,15 +42,22 @@ export function LiveRefresh({
     () =>
       new Promise<ActionResult<number>>((resolve) => {
         const finish = () => resolve({ ok: true, data: Date.now() });
-        waiting.current = finish;
-        // If the transition never reports back, do not block the next refresh for long.
-        window.setTimeout(() => {
-          if (waiting.current === finish) {
-            waiting.current = null;
-            finish();
-          }
-        }, 4000);
-        startTransition(() => router.refresh());
+        // A refresh that fails because the network is not really back makes Next reload the whole
+        // page (and lose what the user was typing). A tiny request to a static file first tells us
+        // whether the network works; if not, report a failure and let the hook retry later.
+        fetch("/icons/icon-192.png", { method: "HEAD", cache: "no-store" })
+          .then((response) => {
+            if (!response.ok) throw new Error("network");
+            waiting.current = finish;
+            window.setTimeout(() => {
+              if (waiting.current === finish) {
+                waiting.current = null;
+                finish();
+              }
+            }, 4000);
+            startTransition(() => router.refresh());
+          })
+          .catch(() => resolve({ ok: false, error: actionError("UNKNOWN") }));
       }),
     [router],
   );
