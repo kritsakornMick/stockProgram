@@ -86,6 +86,8 @@ export type ExpectedLineRow = {
   lotNo: string | null;
   expiryDate: string | null;
   expectedQty: number;
+  // THB per EA from the invoice list, if it had a cost.
+  unitCost: number | null;
 };
 
 export async function loadReceipt(id: string): Promise<{
@@ -105,7 +107,7 @@ export async function loadReceipt(id: string): Promise<{
     supabase
       .from("inbound_receipt_expected")
       .select(
-        "product_id, lot_no, expiry_date, expected_qty, products(sku, name)",
+        "product_id, lot_no, expiry_date, expected_qty, unit_cost, products(sku, name)",
       )
       .eq("receipt_id", id)
       .order("product_id")
@@ -151,6 +153,7 @@ export async function loadReceipt(id: string): Promise<{
       lotNo: line.lot_no,
       expiryDate: line.expiry_date,
       expectedQty: line.expected_qty,
+      unitCost: line.unit_cost,
     })),
     lines: (lines.data ?? []).map((line) => ({
       id: line.id,

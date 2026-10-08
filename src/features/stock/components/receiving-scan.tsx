@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { CostField } from "@/components/cost-field";
 import { FormField } from "@/components/form-controls";
 import { ResultBand, ScanLayout } from "@/components/scan-layout";
 import { ScanInput, useScanCompletion } from "@/components/scan-input";
@@ -20,6 +21,7 @@ import { useRequestKey } from "@/features/stock/hooks";
 import type { ProductMatch } from "@/features/stock/types";
 import type { ActionError } from "@/lib/errors";
 import { feedback } from "@/lib/feedback";
+import { formatAmount } from "@/lib/money";
 import { parseScan } from "@/lib/qr";
 import { describeEntry } from "@/lib/uom";
 import { cn } from "@/lib/utils";
@@ -30,6 +32,7 @@ export type ExpectedInfo = {
   lotNo: string | null;
   expiryDate: string | null;
   expectedQty: number;
+  unitCost: number | null;
 };
 
 type Band = {
@@ -46,6 +49,9 @@ type Entry = {
   serialsText: string;
   generate: boolean;
   note: string;
+  // THB per costUom (the base unit or a pack), as typed; empty = the standard cost applies.
+  cost: string;
+  costUom: string;
 };
 
 const EMPTY_ENTRY: Entry = {
@@ -56,6 +62,8 @@ const EMPTY_ENTRY: Entry = {
   serialsText: "",
   generate: false,
   note: "",
+  cost: "",
+  costUom: "",
 };
 
 function describeError(error: ActionError): Band {
@@ -136,6 +144,9 @@ export function ReceivingScan({
         uom: match.matchedUom ?? match.unit,
         lotNo: match.trackLots ? (single?.lotNo ?? "") : "",
         expiryDate: match.trackExpiry ? (single?.expiryDate ?? "") : "",
+        // The cost field starts with the cost of the invoice line, else the standard cost.
+        cost: prefilledCost(lines, match.standardCost),
+        costUom: match.unit,
       });
       if (hasExpectedList && lines.length === 0) {
         feedback("warning");
@@ -272,6 +283,11 @@ export function ReceivingScan({
       note: entry.note.trim() || null,
       serials: trackSerial && !entry.generate ? serialList : undefined,
       generateSerials: trackSerial && entry.generate,
+      unitCost: entry.cost.trim() === "" ? null : entry.cost.trim(),
+      costUom:
+        entry.cost.trim() === "" || entry.costUom === product.unit
+          ? null
+          : entry.costUom,
     };
     const result = await receiveStockAction({
       ...request,
@@ -287,7 +303,11 @@ export function ReceivingScan({
     feedback("success");
     show({
       tone: "success",
-      text: `+${result.data.qtyEa.toLocaleString("th-TH")} ${product.unit} · คงเหลือ ${result.data.balanceAfter.toLocaleString("th-TH")}`,
+      text: `+${result.data.qtyEa.toLocaleString("th-TH")} ${product.unit}${
+        result.data.valueChange === null
+          ? " · ไม่มีต้นทุน"
+          : ` · ${formatAmount(result.data.valueChange)} บาท`
+      } · คงเหลือ ${result.data.balanceAfter.toLocaleString("th-TH")}`,
       detail:
         result.data.serials.length > 0
           ? `Serial: ${result.data.serials.slice(0, 5).join(", ")}${result.data.serials.length > 5 ? " ..." : ""}`
@@ -556,6 +576,19 @@ export function ReceivingScan({
             </div>
           ) : null}
 
+          <CostField
+            id="receive-cost"
+            value={entry.cost}
+            uom={entry.costUom}
+            baseUnit={product.unit}
+            options={product.uoms}
+            onChange={(cost) => setEntry((value) => ({ ...value, cost }))}
+            onUomChange={(costUom) =>
+              setEntry((value) => ({ ...value, costUom }))
+            }
+            hint="ถ้าไม่กรอก ระบบใช้ต้นทุนมาตรฐานของสินค้า (ถ้ามี) การรับสินค้าไม่ต้องมีต้นทุนก็ได้"
+          />
+
           {trackSerial ? (
             <div className="flex flex-col gap-2">
               <label className="flex min-h-12 items-center gap-3 text-base">
@@ -612,6 +645,21 @@ export function ReceivingScan({
       )}
     </ScanLayout>
   );
+}
+
+// The cost the field starts with: the invoice line's cost (when all lines agree), else the
+// product's standard cost.
+function prefilledCost(
+  lines: ExpectedInfo[],
+  standardCost: number | null,
+): string {
+  const costs = [
+    ...new Set(
+      lines.flatMap((line) => (line.unitCost === null ? [] : [line.unitCost])),
+    ),
+  ];
+  if (costs.length === 1) return String(costs[0]);
+  return standardCost === null ? "" : String(standardCost);
 }
 
 function BandView({ band }: { band: Band }) {

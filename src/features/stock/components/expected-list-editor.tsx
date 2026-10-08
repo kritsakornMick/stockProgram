@@ -24,6 +24,9 @@ export type EditorLine = {
   uom: string;
   lotNo: string;
   expiryDate: string;
+  // THB per costUom (EA when empty); empty = no cost on this invoice line.
+  unitCost: string;
+  costUom: string;
 };
 
 type PreviewRow = {
@@ -45,6 +48,8 @@ type Preview = {
     uom: string | null;
     lotNo: string | null;
     expiryDate: string | null;
+    unitCost: string | null;
+    costUom: string | null;
   }[];
 };
 
@@ -54,6 +59,8 @@ const EMPTY_LINE: EditorLine = {
   uom: "",
   lotNo: "",
   expiryDate: "",
+  unitCost: "",
+  costUom: "",
 };
 
 // The expected list of a receipt (the lines of the brand owner's invoice, FR-41). Staff type the
@@ -126,6 +133,8 @@ export function ExpectedListEditor({
             uom: line.uom ?? "",
             lotNo: line.lotNo ?? "",
             expiryDate: line.expiryDate ?? "",
+            unitCost: line.unitCost ?? "",
+            costUom: line.costUom ?? "",
           })),
         );
         toast.success("นำรายการจากไฟล์มาใส่ในตารางแล้ว ตรวจแล้วกดบันทึก");
@@ -149,6 +158,8 @@ export function ExpectedListEditor({
       uom: line.uom.trim() || null,
       lotNo: line.lotNo.trim() || null,
       expiryDate: line.expiryDate || null,
+      unitCost: line.unitCost.trim() || null,
+      costUom: line.unitCost.trim() ? line.costUom.trim() || null : null,
     }));
     if (payload.some((line) => !line.sku || !Number.isInteger(line.qty))) {
       setBusy(false);
@@ -191,6 +202,8 @@ export function ExpectedListEditor({
               <th className="px-1 py-2">หน่วย</th>
               <th className="px-1 py-2">เลขล็อต</th>
               <th className="px-1 py-2">BBD</th>
+              <th className="px-1 py-2">ต้นทุน/หน่วย (บาท)</th>
+              <th className="px-1 py-2">ต้นทุนต่อ</th>
               <th className="px-1 py-2">
                 <span className="sr-only">ลบ</span>
               </th>
@@ -252,6 +265,34 @@ export function ExpectedListEditor({
                       update(index, { expiryDate: e.target.value })
                     }
                     className="w-44"
+                  />
+                </td>
+                <td className="px-1 py-1">
+                  <Input
+                    aria-label={`ต้นทุนต่อหน่วย แถว ${index + 1}`}
+                    inputMode="decimal"
+                    value={line.unitCost}
+                    onChange={(e) =>
+                      update(index, {
+                        unitCost: e.target.value
+                          .replace(/[^0-9.]/g, "")
+                          .slice(0, 16),
+                      })
+                    }
+                    className="w-28 text-right tabular-nums"
+                    autoComplete="off"
+                  />
+                </td>
+                <td className="px-1 py-1">
+                  <Input
+                    aria-label={`หน่วยของต้นทุน แถว ${index + 1}`}
+                    value={line.costUom}
+                    placeholder="EA"
+                    onChange={(e) =>
+                      update(index, { costUom: e.target.value.toUpperCase() })
+                    }
+                    className="w-20"
+                    autoComplete="off"
                   />
                 </td>
                 <td className="px-1 py-1">

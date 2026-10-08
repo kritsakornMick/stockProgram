@@ -29,6 +29,8 @@ type PreviewRow = {
   lotNo: string | null;
   expiryDate: string | null;
   locationCode: string | null;
+  unitCost: string | null;
+  costUom: string | null;
   errors: string[];
 };
 
@@ -323,6 +325,9 @@ export function StockImportWizard({
                   <th scope="col" className="px-3 py-2.5">
                     ล็อต / BBD
                   </th>
+                  <th scope="col" className="px-3 py-2.5 text-right">
+                    ต้นทุนต่อหน่วย
+                  </th>
                   <th scope="col" className="px-3 py-2.5">
                     ตำแหน่ง
                   </th>
@@ -352,6 +357,11 @@ export function StockImportWizard({
                       {[row.lotNo, row.expiryDate]
                         .filter(Boolean)
                         .join(" · ") || "-"}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">
+                      {row.unitCost
+                        ? `${row.unitCost}${row.costUom ? ` /${row.costUom}` : ""}`
+                        : "-"}
                     </td>
                     <td className="px-3 py-2.5 font-mono">
                       {row.locationCode ?? "RECEIVING"}

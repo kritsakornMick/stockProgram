@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { COST_PATTERN } from "@/lib/money";
 import { parseYmd } from "@/lib/report-dates";
 import { optionalText, uuid } from "@/lib/zod-helpers";
 
@@ -46,6 +47,16 @@ const nullableText = (max: number, label: string) =>
     .optional()
     .transform((value) => (value ? value : null));
 
+// A cost typed in a form (THB per unit, up to 4 decimals). Empty means "not given": the
+// standard cost, or no cost, applies. Kept as text so no float ever touches money.
+export const costText = z
+  .string()
+  .trim()
+  .regex(COST_PATTERN, "ต้นทุนต้องเป็นตัวเลข ทศนิยมไม่เกิน 4 ตำแหน่ง")
+  .nullable()
+  .optional()
+  .transform((value) => value ?? null);
+
 const nullableDate = dateString
   .nullable()
   .optional()
@@ -77,6 +88,8 @@ export const expectedLineSchema = z.object({
   uom: uomCode,
   lotNo: nullableText(64, "เลขล็อต"),
   expiryDate: nullableDate,
+  unitCost: costText,
+  costUom: uomCode,
 });
 
 export type ExpectedLine = z.infer<typeof expectedLineSchema>;
@@ -98,6 +111,8 @@ export const receiveSchema = z.object({
   note: nullableText(500, "หมายเหตุ"),
   serials: serialList,
   generateSerials: z.boolean().optional().default(false),
+  unitCost: costText,
+  costUom: uomCode,
   idempotencyKey,
 });
 

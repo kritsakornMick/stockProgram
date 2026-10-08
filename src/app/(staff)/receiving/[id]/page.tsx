@@ -107,6 +107,9 @@ async function ReceiptDetailView({
     uom: "",
     lotNo: line.lotNo ?? "",
     expiryDate: line.expiryDate ?? "",
+    // stored per EA
+    unitCost: line.unitCost === null ? "" : String(line.unitCost),
+    costUom: "",
   }));
 
   return (
@@ -152,6 +155,7 @@ async function ReceiptDetailView({
             lotNo: line.lotNo,
             expiryDate: line.expiryDate,
             expectedQty: line.expectedQty,
+            unitCost: line.unitCost,
           }))}
         />
       ) : null}

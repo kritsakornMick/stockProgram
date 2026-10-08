@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { z } from "zod";
 
+import { COST_PATTERN } from "@/lib/money";
 import { MAX_FILE_BYTES, decodeCsv, readTableFile } from "@/lib/table-file";
 
 export { MAX_FILE_BYTES, decodeCsv };
@@ -24,6 +25,8 @@ export type ImportRow = {
   case_uom?: string;
   case_label?: string;
   case_qty?: number;
+  // THB per base unit, as typed in the file.
+  standard_cost?: string;
 };
 
 export type ParsedRow = {
@@ -49,7 +52,8 @@ type FieldKey =
   | "track_serial"
   | "case_uom"
   | "case_label"
-  | "case_qty";
+  | "case_qty"
+  | "standard_cost";
 
 const FIELD_KEYS: readonly FieldKey[] = [
   "sku",
@@ -64,6 +68,7 @@ const FIELD_KEYS: readonly FieldKey[] = [
   "case_uom",
   "case_label",
   "case_qty",
+  "standard_cost",
 ];
 
 // Column titles: the template uses Thai text with the field key in parentheses. Plain English
@@ -85,6 +90,8 @@ const ALIASES: Record<string, FieldKey> = {
   หน่วยบรรจุ: "case_uom",
   ชื่อหน่วยบรรจุ: "case_label",
   จำนวนต่อหน่วยบรรจุ: "case_qty",
+  ต้นทุนมาตรฐาน: "standard_cost",
+  ต้นทุน: "standard_cost",
 };
 
 export const TEMPLATE_HEADERS: {
@@ -104,6 +111,7 @@ export const TEMPLATE_HEADERS: {
   { key: "case_uom", title: "หน่วยบรรจุ (case_uom)", width: 20 },
   { key: "case_label", title: "ชื่อหน่วยบรรจุ (case_label)", width: 24 },
   { key: "case_qty", title: "จำนวนต่อหน่วยบรรจุ (case_qty)", width: 28 },
+  { key: "standard_cost", title: "ต้นทุนมาตรฐาน (standard_cost)", width: 28 },
 ];
 
 function headerToKey(header: string): FieldKey | null {
@@ -194,6 +202,21 @@ const rowSchema = z
     ),
     case_label: optionalString("ชื่อหน่วยบรรจุ", 50),
     case_qty: wholeNumber("จำนวนต่อหน่วยบรรจุ", 2, 100000),
+    standard_cost: z
+      .string()
+      .trim()
+      .transform((value, ctx): string | undefined => {
+        if (value === "") return undefined;
+        if (!COST_PATTERN.test(value)) {
+          ctx.addIssue({
+            code: "custom",
+            message:
+              "ต้นทุนมาตรฐาน: ต้องเป็นตัวเลข 0 ขึ้นไป ทศนิยมไม่เกิน 4 ตำแหน่ง",
+          });
+          return z.NEVER;
+        }
+        return value;
+      }),
   })
   .superRefine((value, ctx) => {
     if (value.track_expiry === true && value.track_lots === false) {
@@ -233,6 +256,7 @@ function toImportRow(value: z.output<typeof rowSchema>): ImportRow {
     "case_uom",
     "case_label",
     "case_qty",
+    "standard_cost",
   ] as const) {
     const item = value[key];
     if (item !== undefined) (row as Record<string, unknown>)[key] = item;
@@ -332,11 +356,13 @@ export async function buildTemplate(): Promise<Buffer> {
     "CS",
     "ลัง",
     24,
+    20,
   ]);
   sheet.getRow(1).font = { bold: true };
   // Material codes are text: keep leading zeros and avoid scientific notation.
   sheet.getColumn(1).numFmt = "@";
   sheet.getColumn(5).numFmt = "@";
+  sheet.getColumn(13).numFmt = "0.0000";
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(buffer);
 }

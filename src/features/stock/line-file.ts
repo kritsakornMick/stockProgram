@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { z } from "zod";
 
+import { COST_PATTERN } from "@/lib/money";
 import { readTableFile } from "@/lib/table-file";
 import { parseYmd } from "@/lib/report-dates";
 
@@ -20,6 +21,9 @@ export type FileLine = {
   lotNo: string | null;
   expiryDate: string | null;
   locationCode: string | null;
+  // THB per costUom (the base unit when null), as typed in the file; null = no cost in the file.
+  unitCost: string | null;
+  costUom: string | null;
 };
 
 export type ParsedLine = {
@@ -34,7 +38,14 @@ export type LineParseOutcome =
   | { ok: true; rows: ParsedLine[]; headerErrors: string[] };
 
 type FieldKey =
-  "sku" | "qty" | "uom" | "lot_no" | "expiry_date" | "location_code";
+  | "sku"
+  | "qty"
+  | "uom"
+  | "lot_no"
+  | "expiry_date"
+  | "location_code"
+  | "unit_cost"
+  | "cost_uom";
 
 const ALIASES: Record<string, FieldKey> = {
   "material code": "sku",
@@ -53,6 +64,12 @@ const ALIASES: Record<string, FieldKey> = {
   "bbd / วันหมดอายุ": "expiry_date",
   ตำแหน่ง: "location_code",
   location: "location_code",
+  ต้นทุน: "unit_cost",
+  ต้นทุนต่อหน่วย: "unit_cost",
+  "unit cost": "unit_cost",
+  cost: "unit_cost",
+  หน่วยของต้นทุน: "cost_uom",
+  หน่วยต้นทุน: "cost_uom",
 };
 
 const ALL_KEYS: readonly FieldKey[] = [
@@ -62,6 +79,8 @@ const ALL_KEYS: readonly FieldKey[] = [
   "lot_no",
   "expiry_date",
   "location_code",
+  "unit_cost",
+  "cost_uom",
 ];
 
 export const TEMPLATE_COLUMNS: {
@@ -105,6 +124,18 @@ export const TEMPLATE_COLUMNS: {
     title: "ตำแหน่ง (location_code)",
     width: 24,
     kinds: ["import"],
+  },
+  {
+    key: "unit_cost",
+    title: "ต้นทุนต่อหน่วย (unit_cost)",
+    width: 24,
+    kinds: ["expected", "import"],
+  },
+  {
+    key: "cost_uom",
+    title: "หน่วยของต้นทุน (cost_uom)",
+    width: 24,
+    kinds: ["expected", "import"],
   },
 ];
 
@@ -189,6 +220,25 @@ const rowSchema = z.object({
   location_code: optionalText("ตำแหน่ง", 30).transform(
     (value) => value?.toUpperCase() ?? null,
   ),
+  // A cost is optional: a blank cell means no cost (the standard cost applies).
+  unit_cost: z
+    .string()
+    .trim()
+    .transform((value, ctx): string | null => {
+      if (value === "") return null;
+      if (!COST_PATTERN.test(value)) {
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "ต้นทุนต่อหน่วย: ต้องเป็นตัวเลข 0 ขึ้นไป ทศนิยมไม่เกิน 4 ตำแหน่ง",
+        });
+        return z.NEVER;
+      }
+      return value;
+    }),
+  cost_uom: optionalText("หน่วยของต้นทุน", 10).transform(
+    (value) => value?.toUpperCase() ?? null,
+  ),
 });
 
 export function parseLineTable(
@@ -248,6 +298,8 @@ export function parseLineTable(
       lotNo: value.lot_no,
       expiryDate: value.expiry_date,
       locationCode: kind === "import" ? value.location_code : null,
+      unitCost: value.unit_cost,
+      costUom: value.unit_cost === null ? null : value.cost_uom,
     };
     // The expected list holds one line per product and lot.
     if (kind === "expected") {
@@ -294,12 +346,16 @@ export async function buildLineTemplate(kind: LineKind): Promise<Buffer> {
     lot_no: "SMP-2026-10",
     expiry_date: "2027-10-31",
     location_code: "RECEIVING",
+    unit_cost: 480,
+    cost_uom: "CS",
   };
   sheet.addRow(columns.map((column) => example[column.key]));
   sheet.getRow(1).font = { bold: true };
   columns.forEach((column, index) => {
     // Codes are text: keep leading zeros and avoid scientific notation.
-    if (column.key !== "qty") sheet.getColumn(index + 1).numFmt = "@";
+    if (column.key !== "qty" && column.key !== "unit_cost") {
+      sheet.getColumn(index + 1).numFmt = "@";
+    }
   });
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(buffer);

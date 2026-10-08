@@ -15,6 +15,8 @@ export type ProductMatch = {
   trackLots: boolean;
   trackExpiry: boolean;
   trackSerial: boolean;
+  // THB per base unit, the default cost when none is typed at receiving.
+  standardCost: number | null;
   uoms: ProductUom[];
   // Set when the scanned code was the barcode of a pack size.
   matchedUom: string | null;
@@ -35,6 +37,9 @@ export type ReceiveResult = {
   qtyEa: number;
   balanceAfter: number;
   lotId: string | null;
+  // THB per EA and the value of this receipt line; null while no cost is known.
+  unitCost: number | null;
+  valueChange: number | null;
   serials: string[];
 };
 

@@ -120,6 +120,12 @@ export async function saveExpectedAction(
       ...(line.uom ? { uom: line.uom } : {}),
       ...(line.lotNo ? { lot_no: line.lotNo } : {}),
       ...(line.expiryDate ? { expiry_date: line.expiryDate } : {}),
+      ...(line.unitCost
+        ? {
+            unit_cost: Number(line.unitCost),
+            ...(line.costUom ? { cost_uom: line.costUom } : {}),
+          }
+        : {}),
     })),
     p_idempotency_key: value.idempotencyKey,
   });
@@ -135,6 +141,8 @@ const receiveResultSchema = z.object({
   qty_ea: z.number(),
   balance_after: z.number(),
   lot_id: z.string().nullable(),
+  unit_cost: z.number().nullable().optional(),
+  value_change: z.number().nullable().optional(),
   serials: z.array(z.string()),
 });
 
@@ -160,6 +168,8 @@ export async function receiveStockAction(
     p_idempotency_key: value.idempotencyKey,
     p_serials: value.serials,
     p_generate_serials: value.generateSerials,
+    p_unit_cost: value.unitCost === null ? undefined : Number(value.unitCost),
+    p_cost_uom: value.unitCost === null ? undefined : value.costUom,
   });
   if (error) return fail(toActionError(error));
 
@@ -173,6 +183,8 @@ export async function receiveStockAction(
       qtyEa: result.data.qty_ea,
       balanceAfter: result.data.balance_after,
       lotId: result.data.lot_id,
+      unitCost: result.data.unit_cost ?? null,
+      valueChange: result.data.value_change ?? null,
       serials: result.data.serials,
     },
   };
@@ -453,7 +465,7 @@ export async function adjustStockAction(
 // ---- lookups used by the scan screens (read only, RLS applies) ---------------------------------
 
 const PRODUCT_SELECT =
-  "id, sku, name, unit, customer_id, qr_code, barcode, is_active, track_lots, track_expiry, track_serial, customers(code), product_uoms(uom, label, qty_per_unit, is_active)";
+  "id, sku, name, unit, customer_id, qr_code, barcode, is_active, track_lots, track_expiry, track_serial, standard_cost, customers(code), product_uoms(uom, label, qty_per_unit, is_active)";
 
 type ProductRow = {
   id: string;
@@ -467,6 +479,7 @@ type ProductRow = {
   track_lots: boolean;
   track_expiry: boolean;
   track_serial: boolean;
+  standard_cost: number | null;
   customers: { code: string } | null;
   product_uoms: {
     uom: string;
@@ -493,6 +506,7 @@ function toProductMatch(
     trackLots: row.track_lots,
     trackExpiry: row.track_expiry,
     trackSerial: row.track_serial,
+    standardCost: row.standard_cost,
     uoms: row.product_uoms
       .filter((uom) => uom.is_active)
       .map((uom) => ({

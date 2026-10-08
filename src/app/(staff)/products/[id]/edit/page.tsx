@@ -56,6 +56,8 @@ async function EditProduct({
           unit: row.unit,
           barcode: row.barcode,
           reorderPoint: row.reorder_point,
+          standardCost:
+            row.standard_cost === null ? "" : String(row.standard_cost),
           trackLots: row.track_lots,
           trackExpiry: row.track_expiry,
           trackSerial: row.track_serial,

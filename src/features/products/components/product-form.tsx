@@ -30,6 +30,8 @@ export type ProductDefaults = {
   unit?: string;
   barcode?: string | null;
   reorderPoint?: number;
+  // THB per base unit, as text; empty = none.
+  standardCost?: string;
   trackLots?: boolean;
   trackExpiry?: boolean;
   trackSerial?: boolean;
@@ -222,6 +224,23 @@ export function ProductForm({
           />
         </FormField>
       </div>
+
+      <FormField
+        label="ต้นทุนมาตรฐาน (บาท/EA)"
+        htmlFor="standardCost"
+        hint="ใช้เป็นต้นทุนตั้งต้นตอนรับสินค้าที่ไม่ได้กรอกต้นทุน ไม่กรอกก็ได้"
+        error={fieldErrors?.standardCost}
+      >
+        <Input
+          id="standardCost"
+          name="standardCost"
+          inputMode="decimal"
+          defaultValue={defaults.standardCost ?? ""}
+          className="w-48 text-right tabular-nums"
+          autoComplete="off"
+          aria-invalid={fieldErrors?.standardCost ? true : undefined}
+        />
+      </FormField>
 
       <fieldset className="flex flex-col gap-4 rounded-md border border-border bg-card p-4">
         <legend className="px-1 text-lg font-semibold">การติดตามสินค้า</legend>

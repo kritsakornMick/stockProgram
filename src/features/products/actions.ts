@@ -69,6 +69,8 @@ export async function createProductAction(
       unit: value.unit,
       barcode: value.barcode,
       reorder_point: value.reorderPoint,
+      standard_cost:
+        value.standardCost === null ? null : Number(value.standardCost),
       ...(value.trackLots === null ? {} : { track_lots: value.trackLots }),
       ...(value.trackExpiry === null
         ? {}
@@ -116,6 +118,8 @@ export async function updateProductAction(
       unit: value.unit,
       barcode: value.barcode,
       reorder_point: value.reorderPoint,
+      standard_cost:
+        value.standardCost === null ? null : Number(value.standardCost),
       ...(value.trackLots === null ? {} : { track_lots: value.trackLots }),
       ...(value.trackExpiry === null
         ? {}

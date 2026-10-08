@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { COST_PATTERN } from "@/lib/money";
 import {
   nonNegativeInt,
   optionalText,
@@ -25,6 +26,17 @@ const reorderPoint = z
   .transform((value) => (value ? value : "0"))
   .pipe(nonNegativeInt("จุดสั่งเติม"));
 
+// THB per base unit, as typed (up to 4 decimals). Empty = no standard cost.
+const standardCost = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value ? value : null))
+  .refine(
+    (value) => value === null || COST_PATTERN.test(value),
+    "ต้นทุนมาตรฐานต้องเป็นตัวเลข 0 ขึ้นไป ทศนิยมไม่เกิน 4 ตำแหน่ง",
+  );
+
 const trackingFields = {
   trackLots: triStateCheckbox,
   trackExpiry: triStateCheckbox,
@@ -38,6 +50,7 @@ const fields = {
   unit,
   barcode: optionalText(64, "บาร์โค้ด"),
   reorderPoint,
+  standardCost,
   ...trackingFields,
 };
 

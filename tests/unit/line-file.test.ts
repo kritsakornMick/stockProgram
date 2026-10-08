@@ -17,8 +17,12 @@ const HEADER = [
   "ตำแหน่ง (location_code)",
 ];
 
-function parse(rows: string[][], kind: "expected" | "import" = "import") {
-  const outcome = parseLineTable([HEADER, ...rows], kind);
+function parse(
+  rows: string[][],
+  kind: "expected" | "import" = "import",
+  header: string[] = HEADER,
+) {
+  const outcome = parseLineTable([header, ...rows], kind);
   if (!outcome.ok) throw new Error(outcome.error);
   return outcome;
 }
@@ -39,7 +43,41 @@ describe("parseLineTable", () => {
         lotNo: "SMP-2026-10",
         expiryDate: "2027-10-31",
         locationCode: "A-01-01",
+        unitCost: null,
+        costUom: null,
       },
+    });
+  });
+
+  it("reads a cost per CS and rejects a bad cost with its row", () => {
+    const outcome = parse(
+      [
+        ["A", "2", "CS", "", "", "", "480", "cs"],
+        ["B", "1", "", "", "", "", "-3", ""],
+        ["C", "1", "", "", "", "", "1.23456", ""],
+        ["D", "1", "", "", "", "", "", "CS"],
+      ],
+      "import",
+      [
+        "sku",
+        "qty",
+        "uom",
+        "lot_no",
+        "expiry_date",
+        "location_code",
+        "unit_cost",
+        "cost_uom",
+      ],
+    );
+    expect(outcome.rows[0]?.values).toMatchObject({
+      unitCost: "480",
+      costUom: "CS",
+    });
+    expect(outcome.rows[1]?.errors[0]).toContain("ต้นทุนต่อหน่วย");
+    expect(outcome.rows[2]?.errors[0]).toContain("ต้นทุนต่อหน่วย");
+    expect(outcome.rows[3]?.values).toMatchObject({
+      unitCost: null,
+      costUom: null,
     });
   });
 
@@ -179,7 +217,7 @@ describe("files", () => {
     await workbook.xlsx.load(
       (await buildLineTemplate("expected")) as unknown as ExcelJS.Buffer,
     );
-    expect(workbook.worksheets[0]?.getRow(1).cellCount).toBe(5);
+    expect(workbook.worksheets[0]?.getRow(1).cellCount).toBe(7);
   });
 
   it("rejects wrong file types and fake spreadsheets", async () => {

@@ -284,6 +284,8 @@ export type LinePreviewRow = {
   lotNo: string | null;
   expiryDate: string | null;
   locationCode: string | null;
+  unitCost: string | null;
+  costUom: string | null;
   errors: string[];
 };
 
@@ -307,6 +309,8 @@ export async function buildLinePreview(input: LineRequest) {
     lotNo: item.line?.lotNo ?? null,
     expiryDate: item.line?.expiryDate ?? null,
     locationCode: item.line?.locationCode ?? null,
+    unitCost: item.line?.unitCost ?? null,
+    costUom: item.line?.costUom ?? null,
     errors: item.errors,
   }));
   return {
@@ -362,6 +366,12 @@ export async function commitStockImport(
               : {}),
             ...(item.line.locationCode
               ? { location_code: item.line.locationCode }
+              : {}),
+            ...(item.line.unitCost
+              ? {
+                  unit_cost: Number(item.line.unitCost),
+                  ...(item.line.costUom ? { cost_uom: item.line.costUom } : {}),
+                }
               : {}),
           },
         ]
