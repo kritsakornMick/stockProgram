@@ -28,6 +28,10 @@ export default async function globalTeardown() {
       "select id from public.products where sku like 'E2E-%' or customer_id in (select id from public.customers where code like 'E2E-%')",
     );
 
+    // Low-stock alerts the tests caused (staff alerts carry the product in the payload).
+    await db.query(
+      `delete from public.notifications where payload ->> 'sku' like 'E2E-%' or customer_id in ${customers}`,
+    );
     await db.query(
       `delete from public.serial_events where serial_id in (select id from public.serials where product_id in ${products})`,
     );
