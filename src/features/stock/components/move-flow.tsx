@@ -82,7 +82,7 @@ function Step({
 
 // Move stock between locations (docs/phase-2 B4): scan the source location, scan the product and
 // pick the lot, enter the quantity, scan the destination, confirm.
-export function MoveFlow() {
+export function MoveFlow({ initialProduct }: { initialProduct?: string }) {
   const [source, setSource] = useState<LocationMatch | null>(null);
   const online = useOnline();
   const [product, setProduct] = useState<ProductMatch | null>(null);
@@ -161,6 +161,20 @@ export function MoveFlow() {
     },
     [show],
   );
+
+  // Coming from the scan lookup page: the product is chosen once the source is scanned.
+  const preselected = useRef(false);
+  useEffect(() => {
+    if (!initialProduct || !source || product || preselected.current) return;
+    preselected.current = true;
+    void lookupProductAction({ code: initialProduct, customerId: null }).then(
+      (result) => {
+        const match =
+          result.ok && result.data.length === 1 ? result.data[0] : null;
+        if (match) void chooseProduct(match, source);
+      },
+    );
+  }, [initialProduct, source, product, chooseProduct]);
 
   const handleScan = useCallback(
     async (code: string) => {

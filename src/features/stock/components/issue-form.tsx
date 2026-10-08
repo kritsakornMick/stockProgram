@@ -22,9 +22,11 @@ import type { WarehouseOption } from "@/features/stock/queries";
 export function IssueForm({
   customers,
   warehouses,
+  defaultCustomerId = "",
 }: {
   customers: CustomerOption[];
   warehouses: WarehouseOption[];
+  defaultCustomerId?: string;
 }) {
   const router = useRouter();
   const [state, formAction] = useActionState(createIssueAction, null);
@@ -60,7 +62,11 @@ export function IssueForm({
         required
         error={fieldErrors?.customerId}
       >
-        <NativeSelect id="customerId" name="customerId" defaultValue="">
+        <NativeSelect
+          id="customerId"
+          name="customerId"
+          defaultValue={defaultCustomerId}
+        >
           <option value="">เลือกเจ้าของสินค้า</option>
           {customers.map((customer) => (
             <option key={customer.id} value={customer.id}>

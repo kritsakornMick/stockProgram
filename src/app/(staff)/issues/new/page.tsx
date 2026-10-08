@@ -6,18 +6,33 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { listCustomerOptions } from "@/features/customers/queries";
 import { IssueForm } from "@/features/stock/components/issue-form";
 import { listWarehouseOptions } from "@/features/stock/queries";
+import { uuidParam } from "@/lib/search-params";
 
 export const metadata: Metadata = { title: "สร้างใบเบิก · Pinnacle Express" };
 
-async function NewIssue() {
+async function NewIssue({ customer }: { customer: string }) {
   const [customers, warehouses] = await Promise.all([
     listCustomerOptions(),
     listWarehouseOptions(),
   ]);
-  return <IssueForm customers={customers} warehouses={warehouses} />;
+  return (
+    <IssueForm
+      customers={customers}
+      warehouses={warehouses}
+      defaultCustomerId={customer}
+    />
+  );
 }
 
-export default function NewIssuePage() {
+async function NewIssueFromParams({
+  searchParams,
+}: {
+  searchParams: PageProps<"/issues/new">["searchParams"];
+}) {
+  return <NewIssue customer={uuidParam((await searchParams).customer)} />;
+}
+
+export default function NewIssuePage(props: PageProps<"/issues/new">) {
   return (
     <>
       <PageHeader
@@ -27,7 +42,7 @@ export default function NewIssuePage() {
         description="สร้างแล้วจึงสแกนสินค้าที่จะเบิก"
       />
       <Suspense fallback={<Skeleton className="h-96 w-full max-w-2xl" />}>
-        <NewIssue />
+        <NewIssueFromParams searchParams={props.searchParams} />
       </Suspense>
     </>
   );

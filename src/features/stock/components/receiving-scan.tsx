@@ -18,6 +18,7 @@ import {
   receiveStockAction,
 } from "@/features/stock/actions";
 import { useRequestKey } from "@/features/stock/hooks";
+import { UnknownBarcodePanel } from "@/features/stock/components/unknown-barcode-panel";
 import type { ProductMatch } from "@/features/stock/types";
 import type { ActionError } from "@/lib/errors";
 import { feedback } from "@/lib/feedback";
@@ -97,6 +98,8 @@ export function ReceivingScan({
   const [choices, setChoices] = useState<ProductMatch[] | null>(null);
   const [entry, setEntry] = useState<Entry>(EMPTY_ENTRY);
   const [confirmedUnexpected, setConfirmedUnexpected] = useState(false);
+  // A barcode the system does not know: link it to a product or create the product (D5).
+  const [unknownCode, setUnknownCode] = useState<string | null>(null);
   const [band, setBand] = useState<Band | null>(null);
   const { resetKey, scanCompleted } = useScanCompletion();
   const [busy, setBusy] = useState(false);
@@ -130,6 +133,7 @@ export function ReceivingScan({
   const selectProduct = useCallback(
     (match: ProductMatch) => {
       setChoices(null);
+      setUnknownCode(null);
       if (!match.isActive) {
         feedback("error");
         show({ tone: "danger", text: `สินค้า ${match.sku} ถูกปิดใช้งานอยู่` });
@@ -220,6 +224,18 @@ export function ReceivingScan({
       }
       if (result.data.length === 0) {
         feedback("error");
+        // A real barcode (EAN, ITF-14 ...) can be remembered; an app QR code that matches nothing
+        // cannot.
+        if (parsed.kind === "barcode" || parsed.kind === "unknown") {
+          setProduct(null);
+          setUnknownCode(code);
+          show({
+            tone: "warning",
+            text: "ไม่รู้จักบาร์โค้ดนี้",
+            detail: "ผูกกับสินค้าที่มีอยู่ หรือสร้างสินค้าใหม่ได้ด้านล่าง",
+          });
+          return;
+        }
         show({ tone: "danger", text: "ไม่พบสินค้านี้ในระบบ", detail: code });
         return;
       }
@@ -385,6 +401,16 @@ export function ReceivingScan({
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {unknownCode ? (
+        <UnknownBarcodePanel
+          key={unknownCode}
+          code={unknownCode}
+          customerId={receipt.customerId}
+          onResolved={selectProduct}
+          onCancel={() => setUnknownCode(null)}
+        />
       ) : null}
 
       {product ? (

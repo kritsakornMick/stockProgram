@@ -28,6 +28,11 @@ import type {
   StockRow,
   TransferResult,
 } from "@/features/stock/types";
+import {
+  PRODUCT_SELECT,
+  toProductMatch,
+  type ProductRow,
+} from "@/features/stock/product-match";
 import { authorizeAction } from "@/lib/auth";
 import { actionError, toActionError, type ActionResult } from "@/lib/errors";
 import {
@@ -463,61 +468,6 @@ export async function adjustStockAction(
 }
 
 // ---- lookups used by the scan screens (read only, RLS applies) ---------------------------------
-
-const PRODUCT_SELECT =
-  "id, sku, name, unit, customer_id, qr_code, barcode, is_active, track_lots, track_expiry, track_serial, standard_cost, customers(code), product_uoms(uom, label, qty_per_unit, is_active)";
-
-type ProductRow = {
-  id: string;
-  sku: string;
-  name: string;
-  unit: string;
-  customer_id: string;
-  qr_code: string;
-  barcode: string | null;
-  is_active: boolean;
-  track_lots: boolean;
-  track_expiry: boolean;
-  track_serial: boolean;
-  standard_cost: number | null;
-  customers: { code: string } | null;
-  product_uoms: {
-    uom: string;
-    label: string;
-    qty_per_unit: number;
-    is_active: boolean;
-  }[];
-};
-
-function toProductMatch(
-  row: ProductRow,
-  matchedUom: string | null,
-): ProductMatch {
-  return {
-    id: row.id,
-    sku: row.sku,
-    name: row.name,
-    unit: row.unit,
-    customerId: row.customer_id,
-    customerCode: row.customers?.code ?? "",
-    qrCode: row.qr_code,
-    barcode: row.barcode,
-    isActive: row.is_active,
-    trackLots: row.track_lots,
-    trackExpiry: row.track_expiry,
-    trackSerial: row.track_serial,
-    standardCost: row.standard_cost,
-    uoms: row.product_uoms
-      .filter((uom) => uom.is_active)
-      .map((uom) => ({
-        uom: uom.uom,
-        label: uom.label,
-        qtyPerUnit: uom.qty_per_unit,
-      }))
-      .sort((a, b) => a.qtyPerUnit - b.qtyPerUnit),
-    matchedUom,
-  };
-}
 
 // Matches a scanned or typed code to products by QR code, barcode, material code or the barcode of
 // a pack size. The code is untrusted: it is only ever used as a parameter value. With a customer

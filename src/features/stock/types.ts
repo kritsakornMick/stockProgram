@@ -17,6 +17,8 @@ export type ProductMatch = {
   trackSerial: boolean;
   // THB per base unit, the default cost when none is typed at receiving.
   standardCost: number | null;
+  // THB per base unit; null = no price set, 0 = free (samples, promotion goods).
+  sellingPrice: number | null;
   uoms: ProductUom[];
   // Set when the scanned code was the barcode of a pack size.
   matchedUom: string | null;

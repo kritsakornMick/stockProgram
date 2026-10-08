@@ -1624,6 +1624,14 @@ export type Database = {
           value_thb: number;
         }[];
       };
+      product_value_summary: {
+        Args: { p_product_id: string };
+        Returns: {
+          rows_without_cost: number;
+          total_on_hand: number;
+          value_thb: number;
+        }[];
+      };
       quick_create_product: {
         Args: {
           p_barcode: string;

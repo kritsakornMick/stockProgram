@@ -1,4 +1,5 @@
-import { LogOutIcon } from "lucide-react";
+import { LogOutIcon, MinusIcon, PlusIcon, ScanLineIcon } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BrandLockup } from "@/components/brand-mark";
@@ -42,6 +43,37 @@ function UserChip({ user }: { user: CurrentUser }) {
   );
 }
 
+// The three actions every staff page has in its header (docs/phase-3b D6, F5).
+function QuickActions() {
+  const base =
+    "inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-base font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring";
+  return (
+    <div className="flex items-center gap-2" data-testid="quick-actions">
+      <Link
+        href="/scan"
+        className={`${base} border-border bg-card hover:bg-muted`}
+      >
+        <ScanLineIcon className="size-5" aria-hidden="true" />
+        สแกน
+      </Link>
+      <Link
+        href="/receiving/quick"
+        className={`${base} hidden border-border bg-card hover:bg-muted md:inline-flex`}
+      >
+        <PlusIcon className="size-5" aria-hidden="true" />
+        รับสินค้า
+      </Link>
+      <Link
+        href="/issues"
+        className={`${base} hidden border-border bg-card hover:bg-muted md:inline-flex`}
+      >
+        <MinusIcon className="size-5" aria-hidden="true" />
+        เบิกสินค้า
+      </Link>
+    </div>
+  );
+}
+
 // Staff and admin shell (DESIGN §5.1): charcoal sidebar on desktop, white top bar, and a
 // charcoal bottom bar on phones. The user comes from requireRole() in the layout.
 export function StaffShell({
@@ -64,7 +96,8 @@ export function StaffShell({
           <div className="lg:hidden">
             <BrandLockup />
           </div>
-          <div className="ml-auto flex items-center gap-4">
+          <div className="ml-auto flex items-center gap-3 md:gap-4">
+            <QuickActions />
             <NotificationBellLoader audience="staff" />
             <UserChip user={user} />
             <div className="hidden lg:block">
