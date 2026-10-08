@@ -33,6 +33,13 @@ let receiptId = "";
 
 const money = (value: number) => value.toLocaleString("th-TH");
 
+// The bounds of the prompt are 3 s (a stock list follows another device) and 10 s (recovery after
+// a network drop). `next dev` is slow when several workers hammer it, so the dev run allows
+// more; `npm run test:e2e:prod` (a production build) uses the original bounds.
+const PROD = process.env.E2E_PROD === "1";
+const FOLLOW_MS = PROD ? 3_000 : 15_000;
+const RECOVER_MS = PROD ? 10_000 : 20_000;
+
 test.beforeAll(async ({}, testInfo) => {
   tag =
     `${testInfo.project.name === "mobile" ? "M" : "D"}${Date.now().toString(36).slice(-6)}`.toUpperCase();
@@ -135,7 +142,7 @@ test("1. a stock list shows what another device receives, without a reload", asy
 
     // A shows the new number within seconds of B confirmation (0.9 to 1.4 s on an idle dev server, up to about 3 s when other tests hammer the same server; 15 s allowed), and never reloaded.
     await expect(a.locator("tr", { hasText: fx.p1.sku })).toContainText("72", {
-      timeout: 15_000,
+      timeout: FOLLOW_MS,
     });
     expect(
       await a.evaluate(
@@ -205,14 +212,14 @@ test("2. a screen never keeps a stale number after a network drop", async ({
     // slowly when several tests run at once.
     await expect(a.locator("tr", { hasText: fx.p1.sku }).first()).toContainText(
       "77",
-      { timeout: 20_000 },
+      { timeout: RECOVER_MS },
     );
     test.info().annotations.push({
       type: "recovery-ms",
       description: String(Date.now() - backOnlineAt),
     });
     await expect(a.getByTestId("live-reconnecting")).toHaveCount(0, {
-      timeout: 20_000,
+      timeout: RECOVER_MS,
     });
     await expect(a.getByTestId("offline-banner")).toHaveCount(0);
     // The scan flow of the other screen was not reloaded: what was typed is still there.

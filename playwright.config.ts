@@ -2,6 +2,10 @@ import "./scripts/lib/load-env";
 
 import { defineConfig, devices } from "@playwright/test";
 
+// `npm run test:e2e:prod` sets E2E_PROD=1: the tests run against a production build served by
+// `next start` (never an already running server), with the original realtime time bounds.
+const prod = process.env.E2E_PROD === "1";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   globalSetup: "./tests/e2e/global-setup.ts",
@@ -44,9 +48,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev",
+    command: prod ? "npm run start" : "npm run dev",
     url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI && !prod,
     timeout: 120_000,
   },
 });
