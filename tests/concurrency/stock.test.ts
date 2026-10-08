@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { rpc } from "../../src/lib/supabase/rpc";
 import {
+  assertCost,
   assertLedger,
   call,
   createFixture,
@@ -12,6 +13,7 @@ import {
   defineTest,
   movementCount,
   onHand,
+  poolAvg,
   seedStock,
   staffClient,
   tally,
@@ -298,6 +300,127 @@ defineTest(
       assert.equal(new Set(numbers).size, 20, "20 distinct numbers");
       for (const number of numbers)
         assert.match(number, /^GR-[0-9]{8}-[0-9]{4,}$/);
+    });
+  },
+);
+
+// 7. Costs (Phase 3b): the pool is locked per receipt, so the average is the exact weighted one.
+defineTest(
+  "20 parallel receive_stock into one pool with different costs give the exact weighted average",
+  async () => {
+    const client = await staffClient();
+    await withFixture(async (fx) => {
+      const product = await createProduct(fx, "CONC-COST");
+      const receipt = await createReceipt(client, fx);
+      // 5 EA each at 10.00, 11.50, 13.00 ... (in cents, so the expected value is exact)
+      const costs = Array.from({ length: 20 }, (_, i) => 1000 + i * 150);
+      const outcomes = await Promise.all(
+        costs.map((cents) =>
+          call(client, "receive_stock", {
+            p_receipt_id: receipt,
+            p_product_id: product,
+            p_location_id: fx.s1,
+            p_qty: 5,
+            p_uom: null,
+            p_lot_no: null,
+            p_expiry_date: null,
+            p_note: null,
+            p_idempotency_key: randomUUID(),
+            p_unit_cost: cents / 100,
+          }),
+        ),
+      );
+      const result = tally(outcomes);
+      assert.deepEqual(
+        result.failures,
+        {},
+        `failures: ${JSON.stringify(result)}`,
+      );
+      assert.equal(await onHand(fx, product), 100);
+      // equal quantities: the weighted average is the plain mean, 1000 + 150 * 9.5 = 2425 cents
+      const expected = 24.25;
+      const actual = Number(await poolAvg(fx, product));
+      assert.ok(
+        Math.abs(actual - expected) <= 0.002,
+        `average ${actual} should be ${expected} within 0.002`,
+      );
+      await assertCost(fx, [product]);
+      await assertLedger(fx, [product]);
+    });
+  },
+);
+
+// 8. Costs: FEFO issues over two lots while receipts arrive into the same lots. The pools are
+// locked up front in a fixed order, so there is no deadlock, and the cost rule holds afterwards.
+defineTest(
+  "parallel FEFO issues across 2 lots while receipts arrive into the same lots: no deadlock, cost holds",
+  async () => {
+    const client = await staffClient();
+    await withFixture(async (fx) => {
+      const product = await createProduct(fx, "CONC-COSTFEFO", { lots: true });
+      await createLot(fx, product, "EARLY", "2099-01-31");
+      await createLot(fx, product, "LATE", "2099-06-30");
+      const receipt = await createReceipt(client, fx);
+      const early = { lotNo: "EARLY", expiry: "2099-01-31" };
+      const late = { lotNo: "LATE", expiry: "2099-06-30" };
+      await seedStock(client, receipt, product, fx.s1, 40, early, 10);
+      await seedStock(client, receipt, product, fx.s2, 40, late, 30);
+
+      const { data, error } = await rpc(client, "create_outbound_issue", {
+        p_customer_id: fx.customerId,
+        p_warehouse_id: fx.warehouseId,
+        p_delivery_doc_no: null,
+        p_activity_ref: null,
+        p_ship_to: null,
+        p_delivered_date: null,
+        p_note: null,
+        p_idempotency_key: randomUUID(),
+      });
+      assert.equal(error, null);
+      const issueId = (data as { id: string }).id;
+
+      const receive = (lot: { lotNo: string; expiry: string }, cost: number) =>
+        call(client, "receive_stock", {
+          p_receipt_id: receipt,
+          p_product_id: product,
+          p_location_id: lot.lotNo === "EARLY" ? fx.s2 : fx.s1,
+          p_qty: 3,
+          p_uom: null,
+          p_lot_no: lot.lotNo,
+          p_expiry_date: lot.expiry,
+          p_note: null,
+          p_idempotency_key: randomUUID(),
+          p_unit_cost: cost,
+        });
+      const issue = (qty: number) =>
+        call(client, "issue_stock", {
+          p_issue_id: issueId,
+          p_product_id: product,
+          p_qty: qty,
+          p_uom: null,
+          p_allocations: null,
+          p_override_reason: null,
+          p_idempotency_key: randomUUID(),
+        });
+      const outcomes = await Promise.all([
+        ...Array.from({ length: 12 }, (_, i) => issue(i % 2 === 0 ? 3 : 45)),
+        ...Array.from({ length: 6 }, (_, i) => receive(early, 11 + i)),
+        ...Array.from({ length: 6 }, (_, i) => receive(late, 31 + i)),
+      ]);
+      const result = tally(outcomes);
+      assert.ok(
+        Object.keys(result.failures).every(
+          (code) => code === "INSUFFICIENT_STOCK",
+        ),
+        `only a lack of stock may fail, not a deadlock: ${JSON.stringify(result)}`,
+      );
+      assert.equal(
+        outcomes.filter((o) => o.code === "40P01").length,
+        0,
+        "no deadlock",
+      );
+      await assertCost(fx, [product]);
+      await assertLedger(fx, [product]);
     });
   },
 );

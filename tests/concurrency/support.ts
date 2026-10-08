@@ -313,8 +313,10 @@ export async function seedStock(
   locationId: string,
   qty: number,
   lot?: { lotNo: string; expiry: string },
+  unitCost?: number,
 ): Promise<void> {
   const { error } = await rpc(client, "receive_stock", {
+    p_unit_cost: unitCost,
     p_receipt_id: receiptId,
     p_product_id: productId,
     p_location_id: locationId,
@@ -391,4 +393,49 @@ export async function assertLedger(
   if (running.length > 0) {
     throw new Error(`balance_after is wrong: ${running[0]?.bad}`);
   }
+}
+
+// The cost rule (same as tests.assert_cost_consistent): for every pool with a known average, the
+// value in the ledger (movement value_change plus revaluations) equals qty * avg within 0.01 per
+// record, and the pool quantity equals the stock on hand.
+export async function assertCost(
+  fx: Fixture,
+  productIds: string[],
+): Promise<void> {
+  const { rows } = await fx.db.query<{ bad: string }>(
+    `select format('pool %s/%s qty=%s on_hand=%s avg=%s ledger_value=%s', x.product_id, x.lot_id, x.qty, x.on_hand, x.avg_unit_cost, x.ledger_value) as bad
+       from (
+         select cp.product_id, cp.lot_id, cp.qty, cp.avg_unit_cost,
+                coalesce((select sum(m.value_change) from public.stock_movements m
+                           where m.product_id = cp.product_id and m.lot_id is not distinct from cp.lot_id), 0)
+                + coalesce((select sum(r.value_change) from public.cost_revaluations r
+                             where r.product_id = cp.product_id and r.lot_id is not distinct from cp.lot_id), 0) as ledger_value,
+                (select count(*) from public.stock_movements m
+                  where m.product_id = cp.product_id and m.lot_id is not distinct from cp.lot_id) as records,
+                coalesce((select sum(sl.on_hand) from public.stock_levels sl
+                           where sl.product_id = cp.product_id and sl.lot_id is not distinct from cp.lot_id), 0) as on_hand
+           from public.cost_pools cp
+          where cp.product_id = any($1) and cp.avg_unit_cost is not null
+       ) x
+      where abs(x.ledger_value - x.qty * x.avg_unit_cost) > 0.01 * greatest(x.records, 1)
+         or x.qty <> x.on_hand`,
+    [productIds],
+  );
+  if (rows.length > 0) {
+    throw new Error(`cost is inconsistent: ${rows[0]?.bad}`);
+  }
+}
+
+// The average of a pool, as text (numeric from the database).
+export async function poolAvg(
+  fx: Fixture,
+  productId: string,
+  lotId?: string,
+): Promise<string | null> {
+  const { rows } = await fx.db.query<{ avg: string | null }>(
+    `select avg_unit_cost::text as avg from public.cost_pools
+      where product_id = $1 and lot_id is not distinct from $2::uuid`,
+    [productId, lotId ?? null],
+  );
+  return rows[0]?.avg ?? null;
 }
