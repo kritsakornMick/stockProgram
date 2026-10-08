@@ -107,6 +107,13 @@ test("admin creates a customer user, who must change the temporary password, the
   );
   for (const row of audit ?? []) expect(row.actor_id).not.toBeNull();
 
+  // Phase 3 review MINOR-1: a page of the deactivated user ends the session instead of showing
+  // an error.
+  await userPage.goto("/portal");
+  await expect(userPage).toHaveURL(/\/login\?error=no-access/, {
+    timeout: 30_000,
+  });
+
   const blockedContext = await browser.newContext({
     storageState: { cookies: [], origins: [] },
   });

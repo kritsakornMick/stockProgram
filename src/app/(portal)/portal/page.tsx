@@ -1,5 +1,6 @@
 import { PackageIcon } from "lucide-react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -71,8 +72,13 @@ async function Portal({
     );
   }
   const supabase = await createGuardedClient(["customer"]);
-  const data = await loadPortalData(supabase, params);
-  if (!data) {
+  const loaded = await loadPortalData(supabase, params);
+  if (!loaded.ok && loaded.forbidden) {
+    // The user lost access (for example the customer was just deactivated): end the session.
+    logger.info("portal.no_access");
+    redirect("/auth/denied");
+  }
+  if (!loaded.ok) {
     logger.error("portal.page_failed", new Error("a portal function failed"));
     return (
       <EmptyState
@@ -81,7 +87,7 @@ async function Portal({
       />
     );
   }
-  return <PortalView initialData={data} nowIso={now.toISOString()} />;
+  return <PortalView initialData={loaded.data} nowIso={now.toISOString()} />;
 }
 
 export default function PortalHomePage(props: PageProps<"/portal">) {

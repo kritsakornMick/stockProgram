@@ -117,7 +117,14 @@ export function PortalView({
   const params = initialData.params;
   const live = useLiveQuery<PortalData>({
     key: `portal:${params.tab}`,
-    fetcher: () => loadPortalAction(params),
+    fetcher: async () => {
+      const result = await loadPortalAction(params);
+      // Access was withdrawn (for example the customer was deactivated): end the session.
+      if (!result.ok && result.error.code === "FORBIDDEN") {
+        window.location.replace("/auth/denied");
+      }
+      return result;
+    },
     initialData,
     subscriptions: [{ table: "stock_levels" }],
     pollMs: 60_000,

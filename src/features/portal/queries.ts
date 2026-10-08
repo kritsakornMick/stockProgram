@@ -9,16 +9,27 @@ import {
 } from "@/features/portal/types";
 import type { Database } from "@/types/database";
 
+// The portal functions raise FORBIDDEN for a user who is no longer an active customer user (for
+// example, the customer was just deactivated). That is "no access", not a failure.
+export type PortalLoad =
+  { ok: true; data: PortalData } | { ok: false; forbidden: boolean };
+
+function failure(error: { message?: string } | null): PortalLoad {
+  return { ok: false, forbidden: error?.message === "FORBIDDEN" };
+}
+
 // Loads the portal with the caller's own client. Every function it calls is security definer,
 // takes no customer id and refuses anyone who is not an active customer user, so what comes back
-// is only the caller's own customer. Returns null if anything fails.
+// is only the caller's own customer. A refusal is reported as `forbidden`; anything else that
+// fails is a plain failure.
 export async function loadPortalData(
   supabase: SupabaseClient<Database>,
   params: PortalParams,
-): Promise<PortalData | null> {
+): Promise<PortalLoad> {
   const kpis = await supabase.rpc("portal_kpis");
+  if (kpis.error) return failure(kpis.error);
   const kpi = kpis.data?.[0];
-  if (kpis.error || !kpi) return null;
+  if (!kpi) return failure(null);
 
   const data: PortalData = {
     params,
@@ -42,7 +53,7 @@ export async function loadPortalData(
       p_search: params.q || undefined,
       p_limit: PORTAL_SHOWN_ROWS,
     });
-    if (result.error) return null;
+    if (result.error) return failure(result.error);
     data.stock = result.data.map((row) => ({
       materialCode: row.material_code,
       description: row.material_description,
@@ -61,7 +72,7 @@ export async function loadPortalData(
       p_kind: params.kind,
       p_limit: PORTAL_SHOWN_ROWS,
     });
-    if (result.error) return null;
+    if (result.error) return failure(result.error);
     data.documents = result.data.map((row) => ({
       docNo: row.doc_no,
       docType: row.doc_type === "issue" ? "issue" : "receive",
@@ -81,7 +92,7 @@ export async function loadPortalData(
         p_activity_ref: params.activity || undefined,
       })
       .range(0, PORTAL_SHOWN_ROWS - 1);
-    if (result.error) return null;
+    if (result.error) return failure(result.error);
     data.movements = result.data.map((row) => ({
       docType: row.doc_type,
       materialCode: row.material_code,
@@ -97,5 +108,5 @@ export async function loadPortalData(
     }));
     data.truncated = result.data.length >= PORTAL_SHOWN_ROWS;
   }
-  return data;
+  return { ok: true, data };
 }

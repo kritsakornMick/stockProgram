@@ -18,10 +18,16 @@ export async function loadPortalAction(
     return { ok: false, error: actionError("VALIDATION_FAILED") };
   }
   const supabase = await createClient();
-  const data = await loadPortalData(supabase, parsed.data);
-  if (!data) {
+  const loaded = await loadPortalData(supabase, parsed.data);
+  if (!loaded.ok) {
+    // A refusal means the user lost access (for example the customer was deactivated). The
+    // screen sends them to /auth/denied; only a real failure is an error.
+    if (loaded.forbidden) {
+      logger.info("portal.no_access");
+      return { ok: false, error: actionError("FORBIDDEN") };
+    }
     logger.error("portal.load_failed", new Error("a portal function failed"));
     return { ok: false, error: actionError("UNKNOWN") };
   }
-  return { ok: true, data };
+  return { ok: true, data: loaded.data };
 }
