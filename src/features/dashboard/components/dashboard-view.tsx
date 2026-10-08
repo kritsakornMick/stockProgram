@@ -187,16 +187,16 @@ export function DashboardView({
         />
         <LiveKpiCard
           testId="kpi-near-expiry"
-          label="ใกล้หมดอายุ"
+          label="ล็อตใกล้หมดอายุ"
           value={formatNumber(k.nearExpiryLots)}
-          hint="ล็อตที่ BBD ภายใน 30 วัน"
+          hint="จำนวนล็อตที่ BBD ภายใน 30 วัน (รายการแยกตามตำแหน่ง)"
           href={stockLink({ bbdWithin: "30" })}
         />
         <LiveKpiCard
           testId="kpi-expired"
-          label="หมดอายุแล้ว"
+          label="ล็อตหมดอายุแล้ว"
           value={formatNumber(k.expiredLotsOnHand)}
-          hint="ล็อตที่ยังมียอดคงเหลือ"
+          hint="จำนวนล็อตที่ยังมียอดคงเหลือ"
           href={stockLink({ bbdWithin: "-1" })}
           danger={k.expiredLotsOnHand > 0}
         />

@@ -1569,9 +1569,12 @@ export type Database = {
           p_within_days?: number;
         };
         Returns: {
+          expired_lots: number;
           expired_rows: number;
+          lot_count: number;
           product_count: number;
           row_count: number;
+          soon_lots: number;
           soon_rows: number;
           total_on_hand: number;
         }[];

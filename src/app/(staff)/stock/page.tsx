@@ -132,11 +132,11 @@ async function StockList({ params }: { params: RawParams }) {
               </strong>{" "}
               ชิ้น · {Number(total.product_count).toLocaleString("th-TH")}{" "}
               สินค้า · {Number(total.row_count).toLocaleString("th-TH")} แถว
-              {Number(total.expired_rows) > 0
-                ? ` · หมดอายุ ${Number(total.expired_rows).toLocaleString("th-TH")} แถว`
+              {Number(total.expired_lots) > 0
+                ? ` · หมดอายุ ${Number(total.expired_lots).toLocaleString("th-TH")} ล็อต`
                 : ""}
-              {Number(total.soon_rows) > 0
-                ? ` · ใกล้หมดอายุ ${Number(total.soon_rows).toLocaleString("th-TH")} แถว`
+              {Number(total.soon_lots) > 0
+                ? ` · ใกล้หมดอายุ ${Number(total.soon_lots).toLocaleString("th-TH")} ล็อต`
                 : ""}
             </>
           ) : null}

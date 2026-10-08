@@ -346,6 +346,10 @@ begin
     (select t.row_count = 4 and t.product_count = 2 and t.total_on_hand = 20 and t.expired_rows = 1 and t.soon_rows = 1
        from public.stock_on_hand_totals(v_a) t),
     'totals for customer A: 4 rows, 2 products, 20 units, 1 expired, 1 soon');
+  -- MINOR-4: lots are counted once, however many locations hold them.
+  perform tests.assert(
+    (select t.lot_count = 2 and t.expired_lots = 1 and t.soon_lots = 1 from public.stock_on_hand_totals(v_a) t),
+    'totals count lots: 2 lots, 1 expired, 1 soon');
   perform tests.assert_eq((select t.total_on_hand from public.stock_on_hand_totals(v_a, null, 'damaged') t), 2::bigint, 'location kind filter');
   perform tests.assert_eq((select t.total_on_hand from public.stock_on_hand_totals(v_a, null, null, 'cat') t), 8::bigint, 'search is case-insensitive on the material code');
   perform tests.assert_eq((select t.total_on_hand from public.stock_on_hand_totals(v_a, null, null, 'TOT_C') t), 0::bigint, 'an underscore in the search text is not a wildcard');
