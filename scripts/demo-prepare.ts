@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 
 import { connectDb } from "./lib/db";
 import { assertDevEnvironment } from "./lib/guard";
-import { addDays, call, staffClient } from "./lib/seed-demo";
+import { addDays, applyDemoCosts, call, staffClient } from "./lib/seed-demo";
 
 // Gets the dev database ready for a rehearsal or the real demo (docs/phase-3 B7, docs/DEMO.md).
 // Safe to run again and again:
@@ -51,6 +51,8 @@ async function main() {
     if (!customer || !warehouse)
       throw new Error("demo customer or warehouse missing");
 
+    // Standard costs for the demo products, and a value for old demo stock without one.
+    await applyDemoCosts(db, customer.id);
     const client = await staffClient();
 
     // ---- the low-stock demo product ---------------------------------------------------------
@@ -150,6 +152,9 @@ async function main() {
           uom: "CS",
           lot_no: "SMP-2026-10",
           expiry_date: "2027-10-31",
+          // 810 per CS of 6 = 135 per EA: not the standard cost of 130
+          unit_cost: 810,
+          cost_uom: "CS",
         },
         {
           sku: "90020003",
@@ -157,6 +162,9 @@ async function main() {
           uom: "CS",
           lot_no: "WET-2026-11",
           expiry_date: addDays(240),
+          // 360 per CS of 36 = 10 per EA (the standard cost)
+          unit_cost: 360,
+          cost_uom: "CS",
         },
       ],
       p_idempotency_key: randomUUID(),

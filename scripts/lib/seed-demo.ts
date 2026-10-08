@@ -12,6 +12,89 @@ import { readTestEnv } from "./env-file";
 
 type Args = Record<string, unknown>;
 
+// Fictional standard costs (THB per EA, 8 to 450) of the BRAND-DEMO products. 90050001 has none on
+// purpose: its stock shows up as "ไม่มีต้นทุน" so the flag can be demonstrated.
+export const DEMO_STANDARD_COSTS: Record<string, number | null> = {
+  "90010001": 20,
+  "90010002": 55,
+  "90010003": 130,
+  "90020001": 8,
+  "90020002": 9.5,
+  "90020003": 10,
+  "90030001": 32,
+  "90030002": 18,
+  "90040001": 145,
+  "90040002": 450,
+  "90050001": null,
+  "90050002": 210,
+};
+
+// Gives the demo products their standard costs, and values demo stock that exists without a cost
+// (stock created before costs existed) at the standard cost: one cost_revaluations record per pool,
+// exactly what revalue_cost_pool writes, so the ledger still adds up. Safe to run again.
+export async function applyDemoCosts(
+  db: pg.Client,
+  customerId: string,
+): Promise<number> {
+  for (const [sku, cost] of Object.entries(DEMO_STANDARD_COSTS)) {
+    if (cost === null) continue;
+    await db.query(
+      "update public.products set standard_cost = $3 where customer_id = $1 and sku = $2 and standard_cost is null",
+      [customerId, sku, cost],
+    );
+  }
+  const env = readTestEnv();
+  const actor = (
+    await db.query<{ id: string }>(
+      "select id from auth.users where email = $1",
+      [env.E2E_STAFF_EMAIL ?? ""],
+    )
+  ).rows[0]?.id;
+  if (!actor) return 0;
+
+  const pools = await db.query<{
+    id: string;
+    product_id: string;
+    lot_id: string | null;
+    qty: number;
+    standard_cost: string;
+  }>(
+    `select cp.id, cp.product_id, cp.lot_id, cp.qty, p.standard_cost::text
+       from public.cost_pools cp
+       join public.products p on p.id = cp.product_id
+      where p.customer_id = $1 and cp.avg_unit_cost is null and cp.qty > 0
+        and p.standard_cost is not null`,
+    [customerId],
+  );
+  for (const pool of pools.rows) {
+    // The new value is qty x standard cost; the change is that minus what the ledger holds.
+    await db.query(
+      `with ledger as (
+         select coalesce((select sum(m.value_change) from public.stock_movements m
+                           where m.product_id = $2::uuid and m.lot_id is not distinct from $3::uuid), 0)
+              + coalesce((select sum(r.value_change) from public.cost_revaluations r
+                           where r.product_id = $2::uuid and r.lot_id is not distinct from $3::uuid), 0) as v
+       ), ins as (
+         insert into public.cost_revaluations
+           (product_id, lot_id, old_avg, new_avg, qty_at_time, value_change, reason, actor_id)
+         select $2::uuid, $3::uuid, null, $5::numeric, $4::integer, round($4::integer * $5::numeric, 2) - ledger.v,
+                'ตั้งต้นต้นทุนของสต็อกเดโม', $6::uuid
+           from ledger
+       )
+       update public.cost_pools set avg_unit_cost = $5::numeric, updated_at = now() where id = $1::uuid`,
+      [
+        pool.id,
+        pool.product_id,
+        pool.lot_id,
+        pool.qty,
+        pool.standard_cost,
+        actor,
+      ],
+    );
+  }
+  return pools.rows.length;
+}
+
 export function addDays(days: number): string {
   const now = new Date(Date.now() + 7 * 3_600_000);
   now.setUTCDate(now.getUTCDate() + days);
@@ -62,6 +145,7 @@ export async function seedDemoDocuments(
   const openDone = await exists("INV-DEMO-0004");
   if (closedDone && openDone) return false;
 
+  await applyDemoCosts(db, customerId);
   const client = await staffClient();
 
   const warehouse = await db.query<{ id: string }>(
@@ -98,8 +182,10 @@ export async function seedDemoDocuments(
     lotNo: string,
     expiry: string,
     location: string,
+    unitCost: number | null = null,
   ) {
     await call(client, "receive_stock", {
+      p_unit_cost: unitCost,
       p_receipt_id: receiptId,
       p_product_id: prod(sku),
       p_location_id: loc(location),
@@ -171,7 +257,16 @@ export async function seedDemoDocuments(
         expiry_date: addDays(20),
       },
     ]);
-    await receive(r1, "90010001", 20, "SMP-2026-10", "2027-10-31", "A-01-01");
+    // This receipt comes in at 21.50 per EA, not at the standard cost of 20.00.
+    await receive(
+      r1,
+      "90010001",
+      20,
+      "SMP-2026-10",
+      "2027-10-31",
+      "A-01-01",
+      21.5,
+    );
     await receive(r1, "90010002", 10, "SMP-2026-10", "2027-10-31", "A-01-02");
     await receive(r1, "90020001", 15, "WET-2026-08", addDays(20), "A-01-03");
     await close(r1, null);

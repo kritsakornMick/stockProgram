@@ -37,7 +37,7 @@ const STAFF_ITEMS: NavItem[] = [
   },
   { href: "/stock/adjust", label: "ปรับยอด", icon: SlidersHorizontalIcon },
   { href: "/products", label: "สินค้า", icon: PackageIcon },
-  { href: "/reports/client", label: "รายงาน", icon: BarChart3Icon },
+  { href: "/reports", label: "รายงาน", icon: BarChart3Icon },
 ];
 
 const ADMIN_ITEMS: NavItem[] = [

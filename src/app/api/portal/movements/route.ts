@@ -135,6 +135,18 @@ export async function GET(request: Request) {
             thai: "ประเภท",
             value: (r) => TYPE_LABELS[r.doc_type] ?? r.doc_type,
           },
+          {
+            header: "Unit cost (THB/EA)",
+            thai: "ต้นทุน/EA (บาท)",
+            type: "money",
+            value: (r) => r.unit_cost,
+          },
+          {
+            header: "Value (THB)",
+            thai: "มูลค่า (บาท)",
+            type: "money",
+            value: (r) => r.value_thb,
+          },
         ],
       },
     });

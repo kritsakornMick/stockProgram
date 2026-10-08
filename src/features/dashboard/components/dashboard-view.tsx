@@ -22,6 +22,7 @@ import {
   type DashboardData,
 } from "@/features/dashboard/types";
 import { formatBbd, formatNumber } from "@/lib/dates";
+import { formatThbCompact } from "@/lib/money";
 import { useLiveQuery } from "@/lib/realtime/use-live-query";
 import { formatSignedQuantity } from "@/lib/status";
 import { cn } from "@/lib/utils";
@@ -191,6 +192,21 @@ export function DashboardView({
           value={formatNumber(k.nearExpiryLots)}
           hint="จำนวนล็อตที่ BBD ภายใน 30 วัน (รายการแยกตามตำแหน่ง)"
           href={stockLink({ bbdWithin: "30" })}
+        />
+        <LiveKpiCard
+          testId="kpi-stock-value"
+          label="มูลค่าสต็อก"
+          value={formatThbCompact(k.stockValueThb)}
+          hint="ตามต้นทุนเฉลี่ย (ไม่รวมล็อตที่ไม่มีต้นทุน)"
+          href={withWarehouse("/reports/valuation")}
+        />
+        <LiveKpiCard
+          testId="kpi-no-cost"
+          label="ล็อตที่ไม่มีต้นทุน"
+          value={formatNumber(k.lotsWithoutCost)}
+          hint="ยังคิดมูลค่าไม่ได้ กดเพื่อดูรายการ"
+          href={stockLink({ nocost: "1" })}
+          danger={k.lotsWithoutCost > 0}
         />
         <LiveKpiCard
           testId="kpi-expired"

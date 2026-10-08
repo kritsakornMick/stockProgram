@@ -153,6 +153,18 @@ export async function GET(request: Request) {
             value: (r) => r.location_code,
           },
           { header: "By", thai: "ผู้ทำรายการ", value: (r) => r.actor_name },
+          {
+            header: "Unit cost (THB/EA)",
+            thai: "ต้นทุน/EA (บาท)",
+            type: "money",
+            value: (r) => r.unit_cost,
+          },
+          {
+            header: "Value (THB)",
+            thai: "มูลค่า (บาท)",
+            type: "money",
+            value: (r) => r.value_thb,
+          },
         ],
       },
     });

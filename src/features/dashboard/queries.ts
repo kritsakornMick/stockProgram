@@ -77,6 +77,8 @@ export async function loadDashboardData(
       openIssuesMissingDeliveryInfo: Number(
         kpi.open_issues_missing_delivery_info,
       ),
+      stockValueThb: Number(kpi.stock_value_thb),
+      lotsWithoutCost: Number(kpi.lots_without_cost),
     },
     daily: daily.data.map((row) => ({
       day: row.day,

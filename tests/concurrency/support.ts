@@ -181,6 +181,14 @@ async function removeFixture(
       [customerId],
     );
     await db.query(
+      `delete from public.cost_revaluations where product_id in ${products}`,
+      [customerId],
+    );
+    await db.query(
+      `delete from public.cost_pools where product_id in ${products}`,
+      [customerId],
+    );
+    await db.query(
       `delete from public.stock_levels where product_id in ${products}`,
       [customerId],
     );

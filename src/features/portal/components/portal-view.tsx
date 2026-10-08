@@ -20,6 +20,7 @@ import {
 } from "@/features/portal/types";
 import { PresetLinks } from "@/features/stock/components/preset-links";
 import { formatBbd, formatDateCe, formatNumber } from "@/lib/dates";
+import { formatAmount, formatThbCompact, formatUnitCost } from "@/lib/money";
 import { useLiveQuery } from "@/lib/realtime/use-live-query";
 import { expiryState } from "@/lib/uom";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ const TABS: { id: PortalTab; label: string }[] = [
   { id: "stock", label: "สต็อกของฉัน" },
   { id: "documents", label: "เอกสารรับ/ส่ง" },
   { id: "movement", label: "Stock Movement Report" },
+  { id: "value", label: "มูลค่าเบิกออกตามกิจกรรม" },
 ];
 
 const TYPE_LABELS: Record<string, string> = {
@@ -157,6 +159,16 @@ export function PortalView({
           hint="ชิ้น (หน่วย EA) ไม่รวมของชำรุด"
         />
         <LiveKpiCard
+          testId="portal-kpi-value"
+          label="มูลค่าสต็อก"
+          value={formatThbCompact(k.stockValueThb)}
+          hint={
+            k.lotsWithoutCost > 0
+              ? `ยังไม่รวม ${formatNumber(k.lotsWithoutCost)} ล็อตที่ไม่มีต้นทุน`
+              : "ตามต้นทุนเฉลี่ย ไม่รวมของชำรุด"
+          }
+        />
+        <LiveKpiCard
           testId="portal-kpi-skus"
           label="รหัสสินค้าที่มีสต็อก"
           value={formatNumber(k.skusWithStock)}
@@ -260,6 +272,8 @@ export function PortalView({
                     <Th en="Qty in EA" th="จำนวน (EA)" right />
                     <Th en="Qty in packs" th="จำนวนเป็นลัง" right />
                     <Th en="Damaged (EA)" th="ชำรุด (EA)" right />
+                    <Th en="Unit cost (THB/EA)" th="ต้นทุน/EA (บาท)" right />
+                    <Th en="Value (THB)" th="มูลค่า (บาท)" right />
                   </tr>
                 </thead>
                 <tbody>
@@ -315,6 +329,27 @@ export function PortalView({
                             ? formatNumber(row.qtyDamagedEa)
                             : "-"}
                         </td>
+                        {row.valueThb === null ? (
+                          <td
+                            colSpan={2}
+                            className="px-3 py-2 text-right"
+                            data-testid="portal-no-cost"
+                          >
+                            <StatusBadge status="cost.missing" />
+                          </td>
+                        ) : (
+                          <>
+                            <td className="px-3 py-2 text-right tabular-nums">
+                              {formatUnitCost(row.unitCost)}
+                            </td>
+                            <td
+                              className="px-3 py-2 text-right tabular-nums"
+                              data-testid="portal-row-value"
+                            >
+                              {formatAmount(row.valueThb)}
+                            </td>
+                          </>
+                        )}
                       </tr>
                     );
                   })}
@@ -493,6 +528,8 @@ export function PortalView({
                     <Th en="Delivery document" th="เอกสารการส่ง" />
                     <Th en="Document No." th="เลขที่เอกสาร" />
                     <Th en="Type" th="ประเภท" />
+                    <Th en="Unit cost (THB/EA)" th="ต้นทุน/EA (บาท)" right />
+                    <Th en="Value (THB)" th="มูลค่า (บาท)" right />
                   </tr>
                 </thead>
                 <tbody>
@@ -537,11 +574,82 @@ export function PortalView({
                       <td className="px-3 py-2">
                         {TYPE_LABELS[row.docType] ?? row.docType}
                       </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {row.unitCost === null
+                          ? "-"
+                          : formatUnitCost(row.unitCost)}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {row.valueThb === null
+                          ? "-"
+                          : formatAmount(row.valueThb)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </TableCard>
             </>
+          )}
+        </section>
+      ) : null}
+
+      {params.tab === "value" ? (
+        <section className="flex flex-col gap-3" data-testid="portal-value">
+          {data.valueByActivity.filter((row) => row.kind === "row").length ===
+          0 ? (
+            <EmptyState
+              icon={FileSpreadsheetIcon}
+              title="ไม่มีการส่งออกในช่วงวันที่ที่เลือก"
+            />
+          ) : (
+            <TableCard minWidth="min-w-[36rem]" testId="portal-value-table">
+              <caption className="sr-only">มูลค่าเบิกออกตามกิจกรรม</caption>
+              <thead>
+                <tr className="bg-muted">
+                  <Th en="Activity" th="กิจกรรม / แคมเปญ" />
+                  <Th en="Issued (EA)" th="ส่งออก (EA)" right />
+                  <Th en="Value (THB)" th="มูลค่า (บาท)" right />
+                  <Th en="Documents" th="เอกสาร" right />
+                </tr>
+              </thead>
+              <tbody>
+                {data.valueByActivity.map((row, index) => (
+                  <tr
+                    key={index}
+                    className={cn(
+                      "border-t border-border",
+                      row.kind === "total" && "bg-muted font-semibold",
+                    )}
+                  >
+                    <td className="px-3 py-2">
+                      {row.kind === "total"
+                        ? "รวม"
+                        : (row.activity ?? "(ไม่ระบุกิจกรรม)")}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {formatNumber(row.issuedEa)}
+                    </td>
+                    <td
+                      className="px-3 py-2 text-right tabular-nums"
+                      data-testid={
+                        row.kind === "total" ? "portal-value-total" : undefined
+                      }
+                    >
+                      {formatAmount(row.valueThb)}
+                      {row.rowsWithoutCost > 0 ? (
+                        <>
+                          {" "}
+                          <StatusBadge status="cost.missing" />
+                        </>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {formatNumber(row.documents)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableCard>
           )}
         </section>
       ) : null}

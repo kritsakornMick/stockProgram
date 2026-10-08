@@ -42,6 +42,12 @@ export default async function globalTeardown() {
       `delete from public.stock_movements where product_id in ${products} or location_id in (select id from public.locations where warehouse_id in ${warehouses})`,
     );
     await db.query(
+      `delete from public.cost_revaluations where product_id in ${products}`,
+    );
+    await db.query(
+      `delete from public.cost_pools where product_id in ${products}`,
+    );
+    await db.query(
       `delete from public.stock_levels where product_id in ${products} or location_id in (select id from public.locations where warehouse_id in ${warehouses})`,
     );
     await db.query(
