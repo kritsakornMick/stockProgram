@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   costPerBase,
+  isFreePrice,
+  isValidPriceText,
+  pricePerBase,
   describeCostPerBase,
   formatThb,
   formatThbCompact,
@@ -107,5 +110,38 @@ describe("isValidCostText", () => {
     expect(isValidCostText("12345678901")).toBe(false);
     expect(isValidCostText("1,5")).toBe(false);
     expect(isValidCostText("1e3")).toBe(false);
+  });
+});
+
+describe("prices", () => {
+  it("accepts up to 2 decimals, 0 included", () => {
+    expect(isValidPriceText("0")).toBe(true);
+    expect(isValidPriceText("29.5")).toBe(true);
+    expect(isValidPriceText("29.55")).toBe(true);
+    expect(isValidPriceText("29.555")).toBe(false);
+    expect(isValidPriceText("-1")).toBe(false);
+    expect(isValidPriceText("")).toBe(false);
+  });
+
+  it("knows a price of 0 (free goods: the badge is shown)", () => {
+    expect(isFreePrice("0")).toBe(true);
+    expect(isFreePrice("0.00")).toBe(true);
+    expect(isFreePrice(0)).toBe(true);
+    expect(isFreePrice("00")).toBe(true);
+    expect(isFreePrice("0.01")).toBe(false);
+    expect(isFreePrice("10")).toBe(false);
+    expect(isFreePrice("")).toBe(false);
+    expect(isFreePrice(null)).toBe(false);
+    expect(isFreePrice("abc")).toBe(false);
+  });
+
+  it("converts a price per CS to a price per EA, rounded half up to 2 decimals", () => {
+    expect(pricePerBase("480", 24)).toBe("20.00");
+    expect(pricePerBase("100", 24)).toBe("4.17");
+    expect(pricePerBase("0", 24)).toBe("0.00");
+    expect(pricePerBase("0.05", 2)).toBe("0.03");
+    expect(pricePerBase("-1", 24)).toBeNull();
+    expect(pricePerBase("1.234", 24)).toBeNull();
+    expect(pricePerBase("10", 0)).toBeNull();
   });
 });

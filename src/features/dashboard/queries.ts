@@ -79,6 +79,8 @@ export async function loadDashboardData(
       ),
       stockValueThb: Number(kpi.stock_value_thb),
       lotsWithoutCost: Number(kpi.lots_without_cost),
+      salesMonthThb: Number(kpi.sales_month_thb),
+      grossProfitMonthThb: Number(kpi.gross_profit_month_thb),
     },
     daily: daily.data.map((row) => ({
       day: row.day,

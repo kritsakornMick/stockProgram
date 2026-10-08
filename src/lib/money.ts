@@ -79,6 +79,39 @@ export function formatThbCompact(value: MoneyInput): string {
   return thb.format(number);
 }
 
+// A price typed in a form: digits with up to 2 decimals (THB per unit). 0 is a price (free goods).
+export const PRICE_PATTERN = /^[0-9]{1,12}(\.[0-9]{1,2})?$/;
+
+export function isValidPriceText(text: string): boolean {
+  return PRICE_PATTERN.test(text.trim());
+}
+
+// A price of 0 means free goods (samples, promotion goods): the screens show a badge for it.
+export function isFreePrice(text: string | number | null | undefined): boolean {
+  if (text === null || text === undefined) return false;
+  const value = String(text).trim();
+  return PRICE_PATTERN.test(value) && /^0+(\.0+)?$/.test(value);
+}
+
+// "480" per pack of 24 = "20.00" per EA, rounded half up to 2 decimals (the price column has 2
+// decimals). Decimal strings with BigInt, so it is exact. Null for a bad price or pack size.
+export function pricePerBase(text: string, qtyPerUnit: number): string | null {
+  const trimmed = text.trim();
+  if (
+    !PRICE_PATTERN.test(trimmed) ||
+    !Number.isInteger(qtyPerUnit) ||
+    qtyPerUnit < 1
+  ) {
+    return null;
+  }
+  const [whole = "0", fraction = ""] = trimmed.split(".");
+  const scaled = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+  const divisor = BigInt(qtyPerUnit);
+  const rounded = (scaled * 2n + divisor) / (2n * divisor);
+  const digits = rounded.toString().padStart(3, "0");
+  return `${digits.slice(0, -2)}.${digits.slice(-2)}`;
+}
+
 // A cost typed in a form: digits with up to 4 decimals, as the database accepts it.
 export const COST_PATTERN = /^[0-9]{1,10}(\.[0-9]{1,4})?$/;
 

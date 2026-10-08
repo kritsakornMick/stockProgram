@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { COST_PATTERN } from "@/lib/money";
+import { COST_PATTERN, PRICE_PATTERN } from "@/lib/money";
 import { parseYmd } from "@/lib/report-dates";
 import { optionalText, uuid } from "@/lib/zod-helpers";
 
@@ -53,6 +53,16 @@ export const costText = z
   .string()
   .trim()
   .regex(COST_PATTERN, "ต้นทุนต้องเป็นตัวเลข ทศนิยมไม่เกิน 4 ตำแหน่ง")
+  .nullable()
+  .optional()
+  .transform((value) => value ?? null);
+
+// A selling price typed in a form (THB per unit, up to 2 decimals; 0 = free goods). Empty means
+// "not given": the product's selling price applies.
+export const priceText = z
+  .string()
+  .trim()
+  .regex(PRICE_PATTERN, "ราคาต้องเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง")
   .nullable()
   .optional()
   .transform((value) => value ?? null);
@@ -155,6 +165,8 @@ export const issueSchema = z.object({
   allocations: z.array(allocationSchema).min(1).max(200).nullable().optional(),
   overrideReason: nullableText(500, "เหตุผล"),
   serials: serialList,
+  unitPrice: priceText,
+  priceUom: uomCode,
   idempotencyKey,
 });
 

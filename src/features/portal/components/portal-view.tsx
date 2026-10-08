@@ -30,6 +30,7 @@ const TABS: { id: PortalTab; label: string }[] = [
   { id: "documents", label: "เอกสารรับ/ส่ง" },
   { id: "movement", label: "Stock Movement Report" },
   { id: "value", label: "มูลค่าเบิกออกตามกิจกรรม" },
+  { id: "sales", label: "ยอดขาย" },
 ];
 
 const TYPE_LABELS: Record<string, string> = {
@@ -167,6 +168,12 @@ export function PortalView({
               ? `ยังไม่รวม ${formatNumber(k.lotsWithoutCost)} ล็อตที่ไม่มีต้นทุน`
               : "ตามต้นทุนเฉลี่ย ไม่รวมของชำรุด"
           }
+        />
+        <LiveKpiCard
+          testId="portal-kpi-sales"
+          label="ยอดขายเดือนนี้"
+          value={formatThbCompact(k.salesMonthThb)}
+          hint={`กำไรขั้นต้น ${formatThbCompact(k.grossProfitMonthThb)}`}
         />
         <LiveKpiCard
           testId="portal-kpi-skus"
@@ -589,6 +596,78 @@ export function PortalView({
                 </tbody>
               </TableCard>
             </>
+          )}
+        </section>
+      ) : null}
+
+      {params.tab === "sales" ? (
+        <section className="flex flex-col gap-3" data-testid="portal-sales">
+          {data.sales.filter((row) => row.kind === "row").length === 0 ? (
+            <EmptyState
+              icon={FileSpreadsheetIcon}
+              title="ไม่มียอดขายในช่วงวันที่ที่เลือก"
+            />
+          ) : (
+            <TableCard minWidth="min-w-[48rem]" testId="portal-sales-table">
+              <caption className="sr-only">ยอดขายตามสินค้า</caption>
+              <thead>
+                <tr className="bg-muted">
+                  <Th en="Material Code" th="รหัสสินค้า" />
+                  <Th en="Material Description" th="ชื่อสินค้า" />
+                  <Th en="Sold (EA)" th="ขาย (EA)" right />
+                  <Th en="Revenue (THB)" th="รายได้ (บาท)" right />
+                  <Th en="Cost (THB)" th="ต้นทุน (บาท)" right />
+                  <Th en="Gross profit (THB)" th="กำไรขั้นต้น (บาท)" right />
+                  <Th en="Margin %" th="กำไร %" right />
+                </tr>
+              </thead>
+              <tbody>
+                {data.sales.map((row, index) => (
+                  <tr
+                    key={index}
+                    className={cn(
+                      "border-t border-border",
+                      row.kind === "total" && "bg-muted font-semibold",
+                    )}
+                  >
+                    <td className="px-3 py-2 font-mono font-semibold">
+                      {row.kind === "total" ? "รวม" : row.sku}
+                    </td>
+                    <td className="px-3 py-2">{row.name ?? ""}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {formatNumber(row.qtyEa)}
+                    </td>
+                    <td
+                      className="px-3 py-2 text-right tabular-nums"
+                      data-testid={
+                        row.kind === "total"
+                          ? "portal-sales-revenue"
+                          : undefined
+                      }
+                    >
+                      {formatAmount(row.revenueThb)}
+                      {row.rowsWithoutPrice > 0 ? (
+                        <>
+                          {" "}
+                          <StatusBadge status="price.missing" />
+                        </>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {formatAmount(row.costThb)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {formatAmount(row.grossProfitThb)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {row.marginPct === null
+                        ? "-"
+                        : `${row.marginPct.toLocaleString("th-TH")}%`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableCard>
           )}
         </section>
       ) : null}

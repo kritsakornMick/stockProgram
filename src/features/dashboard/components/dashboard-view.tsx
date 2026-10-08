@@ -201,6 +201,20 @@ export function DashboardView({
           href={withWarehouse("/reports/valuation")}
         />
         <LiveKpiCard
+          testId="kpi-sales-month"
+          label="ยอดขายเดือนนี้"
+          value={formatThbCompact(k.salesMonthThb)}
+          hint="จากใบเบิกที่คิดราคา"
+          href={withWarehouse("/reports/sales")}
+        />
+        <LiveKpiCard
+          testId="kpi-profit-month"
+          label="กำไรขั้นต้นเดือนนี้"
+          value={formatThbCompact(k.grossProfitMonthThb)}
+          hint="รายได้ลบต้นทุน"
+          href={withWarehouse("/reports/sales")}
+        />
+        <LiveKpiCard
           testId="kpi-no-cost"
           label="ล็อตที่ไม่มีต้นทุน"
           value={formatNumber(k.lotsWithoutCost)}

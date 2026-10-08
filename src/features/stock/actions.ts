@@ -311,6 +311,8 @@ export async function suggestFefoAction(
 const issueResultSchema = z.object({
   qty_ea: z.number(),
   override: z.boolean(),
+  unit_price: z.number().nullable().optional(),
+  revenue: z.number().nullable().optional(),
   allocations: z.array(
     z.object({
       movement_id: z.number(),
@@ -347,6 +349,9 @@ export async function issueStockAction(
     p_override_reason: value.overrideReason,
     p_idempotency_key: value.idempotencyKey,
     p_serials: value.serials,
+    p_unit_price:
+      value.unitPrice === null ? undefined : Number(value.unitPrice),
+    p_price_uom: value.unitPrice === null ? undefined : value.priceUom,
   });
   if (error) return fail(toActionError(error));
 
@@ -358,6 +363,8 @@ export async function issueStockAction(
     data: {
       qtyEa: result.data.qty_ea,
       override: result.data.override,
+      unitPrice: result.data.unit_price ?? null,
+      revenue: result.data.revenue ?? null,
       allocations: result.data.allocations.map((allocation) => ({
         movementId: allocation.movement_id,
         locationId: allocation.location_id,

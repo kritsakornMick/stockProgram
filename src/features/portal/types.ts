@@ -5,7 +5,13 @@ import { daysBetween } from "@/lib/report-dates";
 // The brand-owner dashboard (docs/phase-3 B4). The caller never sends a customer id: the
 // database functions take the customer from the signed-in user's own profile.
 
-export const PORTAL_TABS = ["stock", "documents", "movement", "value"] as const;
+export const PORTAL_TABS = [
+  "stock",
+  "documents",
+  "movement",
+  "value",
+  "sales",
+] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number];
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -40,6 +46,8 @@ export type PortalKpis = {
   // THB, formatted only. Stock in the DAMAGED location is not in the value.
   stockValueThb: number;
   lotsWithoutCost: number;
+  salesMonthThb: number;
+  grossProfitMonthThb: number;
 };
 
 export type PortalStockRow = {
@@ -92,6 +100,19 @@ export type PortalValueRow = {
   rowsWithoutCost: number;
 };
 
+export type PortalSalesRow = {
+  kind: "row" | "total";
+  sku: string | null;
+  name: string | null;
+  qtyEa: number;
+  revenueThb: number;
+  costThb: number;
+  grossProfitThb: number;
+  marginPct: number | null;
+  rowsWithoutPrice: number;
+  rowsWithoutCost: number;
+};
+
 export type PortalData = {
   params: PortalParams;
   kpis: PortalKpis;
@@ -99,6 +120,7 @@ export type PortalData = {
   documents: PortalDocumentRow[];
   movements: PortalMovementRow[];
   valueByActivity: PortalValueRow[];
+  sales: PortalSalesRow[];
   // True when more rows exist than are shown (the Excel export has them all).
   truncated: boolean;
 };

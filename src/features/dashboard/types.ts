@@ -16,6 +16,9 @@ export type DashboardKpis = {
   // THB, formatted only; pools without a known cost are not in the value.
   stockValueThb: number;
   lotsWithoutCost: number;
+  // THB, this month (Bangkok), from the goods issues.
+  salesMonthThb: number;
+  grossProfitMonthThb: number;
 };
 
 export type DailyPoint = { day: string; qtyIn: number; qtyOut: number };

@@ -43,11 +43,14 @@ export async function loadPortalData(
       openDocuments: Number(kpi.open_documents),
       stockValueThb: Number(kpi.stock_value_thb),
       lotsWithoutCost: Number(kpi.lots_without_cost),
+      salesMonthThb: Number(kpi.sales_month_thb),
+      grossProfitMonthThb: Number(kpi.gross_profit_month_thb),
     },
     stock: [],
     documents: [],
     movements: [],
     valueByActivity: [],
+    sales: [],
     truncated: false,
   };
 
@@ -89,6 +92,24 @@ export async function loadPortalData(
       totalEa: Number(row.total_ea),
     }));
     data.truncated = result.data.length >= PORTAL_SHOWN_ROWS;
+  } else if (params.tab === "sales") {
+    const result = await supabase.rpc("portal_sales_by_product", {
+      p_from: params.from,
+      p_to: params.to,
+    });
+    if (result.error) return failure(result.error);
+    data.sales = result.data.map((row) => ({
+      kind: row.row_kind === "total" ? "total" : "row",
+      sku: row.sku,
+      name: row.product_name,
+      qtyEa: Number(row.qty_ea),
+      revenueThb: Number(row.revenue_thb),
+      costThb: Number(row.cost_thb),
+      grossProfitThb: Number(row.gross_profit_thb),
+      marginPct: row.margin_pct === null ? null : Number(row.margin_pct),
+      rowsWithoutPrice: Number(row.rows_without_price),
+      rowsWithoutCost: Number(row.rows_without_cost),
+    }));
   } else if (params.tab === "value") {
     const result = await supabase.rpc("portal_value_by_activity", {
       p_from: params.from,

@@ -7,6 +7,7 @@ import {
   ClipboardCheckIcon,
   ClipboardListIcon,
   ClockIcon,
+  GiftIcon,
   HandIcon,
   InboxIcon,
   LayersIcon,
@@ -109,6 +110,16 @@ export const STATUS_MAP = {
     label: "ไม่มีต้นทุน",
     tone: "warning-soft",
     icon: AlertCircleIcon,
+  },
+  "price.missing": {
+    label: "ไม่มีราคา",
+    tone: "warning-soft",
+    icon: AlertCircleIcon,
+  },
+  "price.free": {
+    label: "ไม่คิดราคา (ตัวอย่าง/โปรโมชัน)",
+    tone: "info-soft",
+    icon: GiftIcon,
   },
   // locations
   "location.storage": { label: "จัดเก็บ", tone: "neutral", icon: LayersIcon },

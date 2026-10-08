@@ -18,7 +18,7 @@ import {
   productTabOf,
 } from "@/features/stock/components/product-stock-tabs";
 import { formatBbd } from "@/lib/dates";
-import { formatUnitCost } from "@/lib/money";
+import { formatAmount, formatUnitCost } from "@/lib/money";
 import type { RawParams } from "@/lib/search-params";
 import { logger } from "@/lib/logger";
 import { createGuardedClient, requireRole } from "@/lib/auth";
@@ -126,6 +126,13 @@ async function ProductDetail({
             {row.standard_cost === null
               ? "-"
               : `${formatUnitCost(row.standard_cost)} บาท/${row.unit}`}
+          </Info>
+          <Info label="ราคาขาย">
+            {row.selling_price === null
+              ? "-"
+              : row.selling_price === 0
+                ? "ไม่คิดราคา (0 บาท)"
+                : `${formatAmount(row.selling_price)} บาท/${row.unit}`}
           </Info>
           <Info label="จุดสั่งเติม">
             {row.reorder_point.toLocaleString("th-TH")} {row.unit}

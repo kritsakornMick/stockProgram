@@ -32,6 +32,8 @@ export type ProductDefaults = {
   reorderPoint?: number;
   // THB per base unit, as text; empty = none.
   standardCost?: string;
+  // THB per base unit, as text; empty = no price, 0 = free goods.
+  sellingPrice?: string;
   trackLots?: boolean;
   trackExpiry?: boolean;
   trackSerial?: boolean;
@@ -239,6 +241,23 @@ export function ProductForm({
           className="w-48 text-right tabular-nums"
           autoComplete="off"
           aria-invalid={fieldErrors?.standardCost ? true : undefined}
+        />
+      </FormField>
+
+      <FormField
+        label="ราคาขาย (บาท/EA)"
+        htmlFor="sellingPrice"
+        hint="ใช้เป็นราคาตั้งต้นตอนเบิก/ขาย ใส่ 0 ได้ถ้าเป็นของแจก/ตัวอย่าง"
+        error={fieldErrors?.sellingPrice}
+      >
+        <Input
+          id="sellingPrice"
+          name="sellingPrice"
+          inputMode="decimal"
+          defaultValue={defaults.sellingPrice ?? ""}
+          className="w-48 text-right tabular-nums"
+          autoComplete="off"
+          aria-invalid={fieldErrors?.sellingPrice ? true : undefined}
         />
       </FormField>
 

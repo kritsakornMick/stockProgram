@@ -20,6 +20,12 @@ type Card = { href: string; title: string; icon: LucideIcon; hint: string };
 // (docs/phase-3b F10).
 const MAIN: Card[] = [
   {
+    href: "/reports/sales",
+    title: "ยอดขายตามสินค้า",
+    icon: CoinsIcon,
+    hint: "ขายเท่าไร ต้นทุนเท่าไร กำไรขั้นต้นเท่าไร",
+  },
+  {
     href: "/reports/valuation",
     title: "สรุปสินค้าคงเหลือ",
     icon: BoxesIcon,

@@ -27,6 +27,8 @@ import type {
 import { formatBbd } from "@/lib/dates";
 import type { ActionError } from "@/lib/errors";
 import { feedback } from "@/lib/feedback";
+import { formatAmount } from "@/lib/money";
+import { PriceField } from "@/components/price-field";
 import { parseScan } from "@/lib/qr";
 import { daysBetween } from "@/lib/report-dates";
 import { describeEntry, expiryState } from "@/lib/uom";
@@ -89,6 +91,9 @@ export function IssueScan({
   } | null>(null);
   const [reason, setReason] = useState("");
   const [serialsText, setSerialsText] = useState("");
+  // THB per priceUom (the base unit or a pack), as typed; starts with the product's price.
+  const [price, setPrice] = useState("");
+  const [priceUom, setPriceUom] = useState("");
   const [band, setBand] = useState<Band | null>(null);
   const { resetKey, scanCompleted } = useScanCompletion();
   const [busy, setBusy] = useState(false);
@@ -155,6 +160,8 @@ export function IssueScan({
       setProduct(match);
       setQty("");
       setUom(match.matchedUom ?? match.unit);
+      setPrice(match.sellingPrice === null ? "" : String(match.sellingPrice));
+      setPriceUom(match.unit);
       setSuggestion(null);
       setManual(false);
       setPicked({});
@@ -316,6 +323,9 @@ export function IssueScan({
           : null,
       overrideReason: reason.trim() || null,
       serials: trackSerial ? serialList : undefined,
+      unitPrice: price.trim() === "" ? null : price.trim(),
+      priceUom:
+        price.trim() === "" || priceUom === product.unit ? null : priceUom,
     };
     const result = await issueStockAction({
       ...request,
@@ -331,7 +341,13 @@ export function IssueScan({
     feedback("success");
     show({
       tone: "success",
-      text: `ออก −${result.data.qtyEa.toLocaleString("th-TH")} ${product.unit}`,
+      text: `ออก −${result.data.qtyEa.toLocaleString("th-TH")} ${product.unit}${
+        result.data.revenue === null
+          ? " · ไม่มีราคา"
+          : result.data.unitPrice === 0
+            ? " · ไม่คิดราคา (ตัวอย่าง/โปรโมชัน)"
+            : ` · ขาย ${formatAmount(result.data.revenue)} บาท`
+      }`,
       detail: result.data.override
         ? "เลือกล็อตเอง (บันทึกเหตุผลแล้ว)"
         : "ตามลำดับ FEFO",
@@ -559,6 +575,17 @@ export function IssueScan({
               ) : null}
             </div>
           </div>
+
+          <PriceField
+            id="issue-price"
+            value={price}
+            uom={priceUom}
+            baseUnit={product.unit}
+            options={product.uoms}
+            onChange={setPrice}
+            onUomChange={setPriceUom}
+            hint="ถ้าไม่กรอก ระบบใช้ราคาขายของสินค้า (ถ้ามี) ใส่ 0 สำหรับของแจก/ตัวอย่าง"
+          />
 
           {trackSerial ? (
             <FormField

@@ -59,6 +59,9 @@ export type FefoSuggestion = { rows: FefoRow[]; shortfall: number };
 export type IssueResult = {
   qtyEa: number;
   override: boolean;
+  // THB per EA and the revenue of this line; null when the issue had no price.
+  unitPrice: number | null;
+  revenue: number | null;
   allocations: {
     movementId: number;
     locationId: string;
