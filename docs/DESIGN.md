@@ -200,3 +200,49 @@ Designed for one thumb:
 
 ## 9. Living style guide
 Build a page **`/dev/design`** (returns 404 when `APP_ENV=production`) that shows every token, the type scale, all buttons, inputs, badges for every status, a sample table, KPI cards, the scan screen result bands, an empty state and a skeleton. Screenshot it at desktop and mobile for every phase report. Reviewers use it to catch drift.
+
+---
+
+# v2: simple (Phase 3b, owner decision 2026-10-08)
+
+The owner found the "Warehouse Bold" screens too heavy (10 KPI cards, several dark; a long repetitive movement feed; codes and owner names wrapping in table cells; a long subtitle on every page). v2 keeps the same tokens file and the same status map, and changes how they are used. **Where v2 and sections 1 to 9 disagree, v2 wins.** The goal: calm, clean, obvious screens that a small-business owner understands at a glance, in the spirit of everyday Thai business software (FlowAccount).
+
+## v2.1 Layout and colour
+- **Surfaces:** a very light grey page (`--background`), white content cards with a 1px `--border`. No dark KPI cards, no dark sidebar.
+- **Sidebar (desktop):** light. Items are 44px tall, icon + Thai label. The active item has a teal text and icon, a light teal background (`--info-soft`) and a 3px teal left bar, so it can be seen at a glance.
+- **Colour roles:**
+  - brand teal (`--info`) is identity and links;
+  - amber (`--primary`) is **only the single primary action of a screen** (never a KPI, never a nav item, never a status);
+  - status colours are green (OK), amber-soft (warning) and red (problem), always with an icon and a Thai word.
+- **KPI cards:** white, one number, a small caption. A warning KPI turns its number red or amber, never its background.
+
+## v2.2 Type and numbers
+- Same fonts. Body line height 1.6, headings 1.3, comfortable row height (44px) in tables.
+- Numbers are **right-aligned and tabular** (qty, money, percentages).
+- **Codes (material codes, document numbers, location codes) are monospace and never wrap.** A cell that is too narrow truncates the code with an ellipsis and shows the full value in a tooltip (\`title\`).
+- Owner (customer) names appear as a small chip, not as a column of long text.
+
+## v2.3 Words
+- No page subtitle that only describes the page. A short helper text stays only where a user could make a mistake (for example "การปรับยอดจะบันทึกเป็นรายการใหม่ แก้ย้อนหลังไม่ได้").
+
+## v2.4 Navigation
+- The staff menu has exactly **6 items**: สินค้า, รับสินค้า, เบิก/ขาย, โอนย้าย, สต็อกคงเหลือ, รายงาน. The dashboard is the logo/home link.
+- Everything else (ปรับยอด, นำเข้าไฟล์, Serial, พิมพ์ QR, ตั้งค่า, ผู้ใช้, ลูกค้า, คลัง) is under one **"เพิ่มเติม"** menu; admin items appear only for admins.
+- The header of every staff page has three actions: **สแกน**, **+ รับสินค้า**, **− เบิกสินค้า**. On a phone the same three plus **เมนู** are a bottom bar.
+- Features can be switched off (lots, serials, receiving by invoice, the brand-owner portal): the menu items, fields, columns, KPI cards and report filters that need them disappear (see PLAN / phase 3b report).
+
+## v2.5 Dashboard
+- At most **4 KPI cards**: สินค้าในคลัง (EA), มูลค่าสต็อก, ยอดขายเดือนนี้, ต้องดำเนินการ (a count).
+- One **"ต้องดำเนินการ"** list with a single action link per row (near-expiry and expired lots, low stock, receipts with differences, issues missing delivery info).
+- A compact 30-day chart (in and out, and the sales line).
+- Recent activity **grouped per document** (for example "GR-20261008-0004 · รับเข้า 3 รายการ · +96 EA"), 8 rows and a "ดูทั้งหมด" link.
+
+## v2.6 Lists
+- **Stock** defaults to one row per product (code and name, owner chip, total EA with the pack display, value, nearest BBD, a status chip); a row expands to its locations and lots. A toggle shows the detailed per-location view.
+- **Products** look like a catalogue: thumbnail placeholder, name and code, stock in EA and packs, cost and price, status; search is always visible; the primary action is "+ เพิ่มสินค้า".
+
+## v2.7 Forms
+- One column on a phone, two on desktop; related fields grouped; optional fields collapsed under "เพิ่มเติม"; inline validation in Thai.
+
+## v2.8 Accessibility
+- Text contrast at least 4.5:1, visible focus rings (charcoal, 2px), touch targets at least 44px on scan screens.
