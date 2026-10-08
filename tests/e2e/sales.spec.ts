@@ -129,7 +129,9 @@ test("the sales report, the dashboard KPI and the product price", async ({
 
     await page.goto("/dashboard");
     await expect(page.getByTestId("kpi-sales-month")).toContainText("฿");
-    await expect(page.getByTestId("kpi-profit-month")).toContainText("฿");
+    await expect(page.getByTestId("kpi-sales-month")).toContainText(
+      "กำไรขั้นต้น",
+    );
 
     // the price is on the product form
     await page.goto(`/products/${fx.p1.id}/edit`);

@@ -49,8 +49,8 @@ async function Dashboard({
 function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {Array.from({ length: 10 }, (_, index) => (
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
           <Skeleton key={index} className="h-32 w-full" />
         ))}
       </div>
@@ -62,10 +62,7 @@ function DashboardSkeleton() {
 export default function DashboardPage(props: PageProps<"/dashboard">) {
   return (
     <>
-      <PageHeader
-        title="แดชบอร์ด"
-        description="ภาพรวมสต็อกและงานค้าง อัปเดตเองเมื่อมีการรับหรือส่งสินค้า"
-      />
+      <PageHeader title="แดชบอร์ด" />
       <Suspense fallback={<DashboardSkeleton />}>
         <Dashboard searchParams={props.searchParams} />
       </Suspense>

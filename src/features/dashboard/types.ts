@@ -21,7 +21,13 @@ export type DashboardKpis = {
   grossProfitMonthThb: number;
 };
 
-export type DailyPoint = { day: string; qtyIn: number; qtyOut: number };
+// One day of the 30-day chart: EA in and out, and the sales (THB) from the goods issues.
+export type DailyPoint = {
+  day: string;
+  qtyIn: number;
+  qtyOut: number;
+  revenueThb: number;
+};
 
 export type LowStockItem = {
   productId: string;
@@ -61,16 +67,16 @@ export type PendingDocument = {
   createdAt: string;
 };
 
-export type RecentMovement = {
-  id: number;
-  createdAt: string;
-  movementType: string;
-  sku: string;
-  name: string;
-  qtyChange: number;
-  locationCode: string;
+// Recent activity grouped per document (a receipt, an issue, a transfer, an adjustment).
+export type RecentDocument = {
+  kind: "receipt" | "issue" | "transfer" | "adjustment";
+  id: string;
   docNo: string | null;
-  actorName: string | null;
+  customerCode: string;
+  lineCount: number;
+  // Receipts and adjustments: the net change; issues: what left (negative); transfers: what moved.
+  qtyEa: number;
+  createdAt: string;
 };
 
 export type DashboardData = {
@@ -82,7 +88,7 @@ export type DashboardData = {
   lowStock: LowStockItem[];
   expiring: ExpiringItem[];
   pending: PendingDocument[];
-  recent: RecentMovement[];
+  recent: RecentDocument[];
 };
 
 export const PENDING_PROBLEM_LABELS: Record<PendingProblem, string> = {

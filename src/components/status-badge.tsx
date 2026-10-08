@@ -6,6 +6,8 @@ const TONE_CLASSES: Record<StatusTone, string> = {
   amber: "bg-primary text-primary-foreground border-transparent",
   charcoal: "bg-charcoal text-background border-transparent",
   success: "bg-success text-success-foreground border-transparent",
+  "success-soft":
+    "bg-success-soft text-success-soft-foreground border-transparent",
   "danger-soft":
     "bg-danger-soft text-danger-soft-foreground border-transparent",
   danger: "bg-danger text-danger-foreground border-transparent",

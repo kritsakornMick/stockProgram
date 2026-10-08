@@ -1409,6 +1409,25 @@ export type Database = {
           reference_no: string;
         }[];
       };
+      dashboard_recent_documents: {
+        Args: { p_limit?: number; p_warehouse_id?: string };
+        Returns: {
+          created_at: string;
+          customer_code: string;
+          doc_id: string;
+          doc_kind: string;
+          doc_no: string;
+          line_count: number;
+          qty_ea: number;
+        }[];
+      };
+      dashboard_sales_daily: {
+        Args: { p_days?: number; p_warehouse_id?: string };
+        Returns: {
+          day: string;
+          revenue_thb: number;
+        }[];
+      };
       dashboard_stock_kpis: {
         Args: { p_warehouse_id?: string };
         Returns: {
@@ -1954,6 +1973,37 @@ export type Database = {
           p_receipt_id: string;
         };
         Returns: Json;
+      };
+      stock_by_product: {
+        Args: {
+          p_cursor?: string;
+          p_customer_id?: string;
+          p_limit?: number;
+          p_no_cost?: boolean;
+          p_search?: string;
+          p_warehouse_id?: string;
+          p_within_days?: number;
+        };
+        Returns: {
+          customer_code: string;
+          damaged_ea: number;
+          has_expired: boolean;
+          has_soon: boolean;
+          is_low: boolean;
+          location_count: number;
+          lot_count: number;
+          nearest_expiry: string;
+          pack_qty_per_unit: number;
+          pack_uom: string;
+          product_id: string;
+          product_name: string;
+          rows_without_cost: number;
+          sku: string;
+          sort_key: string;
+          total_ea: number;
+          unit: string;
+          value_thb: number;
+        }[];
       };
       stock_on_hand_totals: {
         Args: {

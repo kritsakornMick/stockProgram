@@ -25,6 +25,7 @@ export type StatusTone =
   | "amber"
   | "charcoal"
   | "success"
+  | "success-soft"
   | "danger-soft"
   | "danger"
   | "warning-soft"
@@ -104,6 +105,11 @@ export const STATUS_MAP = {
     label: "ใกล้หมดอายุ",
     tone: "warning-soft",
     icon: AlertCircleIcon,
+  },
+  "stock.ok": {
+    label: "ปกติ",
+    tone: "success-soft",
+    icon: CheckCircle2Icon,
   },
   // cost and price
   "cost.missing": {

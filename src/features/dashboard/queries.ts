@@ -27,32 +27,38 @@ export async function loadDashboardData(
   warehouseId: string | null,
 ): Promise<DashboardData | null> {
   const warehouse = warehouseId ?? undefined;
-  const [kpis, daily, low, expiring, pending, recent] = await Promise.all([
-    supabase.rpc("dashboard_stock_kpis", { p_warehouse_id: warehouse }),
-    supabase.rpc("dashboard_movements_daily", {
-      p_days: 30,
-      p_warehouse_id: warehouse,
-    }),
-    supabase.rpc("low_stock_products", { p_limit: 50 }),
-    supabase.rpc("expiring_lots", {
-      p_days: 30,
-      p_limit: 50,
-      p_warehouse_id: warehouse,
-    }),
-    supabase.rpc("dashboard_pending_documents", {
-      p_limit: 20,
-      p_warehouse_id: warehouse,
-    }),
-    supabase.rpc("recent_movements", {
-      p_limit: 20,
-      p_warehouse_id: warehouse,
-    }),
-  ]);
+  const [kpis, daily, sales, low, expiring, pending, recent] =
+    await Promise.all([
+      supabase.rpc("dashboard_stock_kpis", { p_warehouse_id: warehouse }),
+      supabase.rpc("dashboard_movements_daily", {
+        p_days: 30,
+        p_warehouse_id: warehouse,
+      }),
+      supabase.rpc("dashboard_sales_daily", {
+        p_days: 30,
+        p_warehouse_id: warehouse,
+      }),
+      supabase.rpc("low_stock_products", { p_limit: 50 }),
+      supabase.rpc("expiring_lots", {
+        p_days: 30,
+        p_limit: 50,
+        p_warehouse_id: warehouse,
+      }),
+      supabase.rpc("dashboard_pending_documents", {
+        p_limit: 20,
+        p_warehouse_id: warehouse,
+      }),
+      supabase.rpc("dashboard_recent_documents", {
+        p_limit: 8,
+        p_warehouse_id: warehouse,
+      }),
+    ]);
   const kpi = kpis.data?.[0];
   if (
     kpis.error ||
     !kpi ||
     daily.error ||
+    sales.error ||
     low.error ||
     expiring.error ||
     pending.error ||
@@ -86,6 +92,9 @@ export async function loadDashboardData(
       day: row.day,
       qtyIn: Number(row.qty_in),
       qtyOut: Number(row.qty_out),
+      revenueThb: Number(
+        sales.data.find((point) => point.day === row.day)?.revenue_thb ?? 0,
+      ),
     })),
     lowStock: low.data.map((row) => ({
       productId: row.product_id,
@@ -117,15 +126,18 @@ export async function loadDashboardData(
       createdAt: row.created_at,
     })),
     recent: recent.data.map((row) => ({
-      id: row.id,
-      createdAt: row.created_at,
-      movementType: row.movement_type,
-      sku: row.sku,
-      name: row.product_name,
-      qtyChange: row.qty_change,
-      locationCode: row.location_code,
+      kind:
+        row.doc_kind === "receipt" ||
+        row.doc_kind === "issue" ||
+        row.doc_kind === "transfer"
+          ? row.doc_kind
+          : "adjustment",
+      id: row.doc_id,
       docNo: row.doc_no,
-      actorName: row.actor_name,
+      customerCode: row.customer_code,
+      lineCount: Number(row.line_count),
+      qtyEa: Number(row.qty_ea),
+      createdAt: row.created_at,
     })),
   };
 }

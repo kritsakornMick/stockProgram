@@ -168,7 +168,7 @@ export function ReceivingScan({
       }
       window.setTimeout(() => qtyRef.current?.focus(), 50);
     },
-    [expected, hasExpectedList, show],
+    [expected, hasExpectedList, show, features.lots],
   );
 
   const handleScan = useCallback(
