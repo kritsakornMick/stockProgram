@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { storageStatePath } from "./auth-state";
-import { fillLogin } from "./helpers";
+import { adminApi, fillLogin } from "./helpers";
 import {
   adjustEa,
   createPlainProduct,
@@ -175,6 +175,9 @@ test("2. a screen never keeps a stale number after a network drop", async ({
     await scan(scanPage, fx.p1.qr);
     await scanPage.getByLabel("จำนวน", { exact: true }).fill("1");
     await expect(scanPage.getByTestId("receive-save")).toBeEnabled();
+    // Let the refreshes that start when a screen subscribes finish before the network is cut.
+    await waitLive(scanPage);
+    await scanPage.waitForTimeout(3_500);
 
     await contextA.setOffline(true);
     await expect(a.getByTestId("offline-banner")).toBeVisible();
@@ -221,6 +224,64 @@ test("2. a screen never keeps a stale number after a network drop", async ({
     await expect(scanPage.getByTestId("receive-save")).toBeEnabled();
   } finally {
     await contextA.close();
+  }
+});
+
+test("2b. a live refresh waits while a quantity is typed, then shows the new data after saving (Phase 3 review MINOR-2)", async ({
+  browser,
+}) => {
+  const contextA = await staffContext(browser);
+  const page = await contextA.newPage();
+  const linesHeading = page.getByRole("heading", { name: /^รายการที่รับแล้ว/ });
+  const lineCount = async () =>
+    Number(
+      ((await linesHeading.textContent()) ?? "").replace(/[^0-9]/g, "") || "0",
+    );
+  // A product of its own, so the stock numbers the other tests check do not move.
+  const sku = `E2E-TY-${tag}`;
+  const productId = await createPlainProduct(fx, sku);
+  const { data: product } = await adminApi()
+    .from("products")
+    .select("qr_code")
+    .eq("id", productId)
+    .single();
+  const qr = (product as { qr_code: string }).qr_code;
+  try {
+    await page.goto(`/receiving/${receiptId}`);
+    await waitLive(page);
+    // A screen fetches once when it subscribes and again 2.5 s later; let both finish, so no
+    // refresh that started before the typing is still in flight.
+    await page.waitForTimeout(3_500);
+    const before = await lineCount();
+    await scan(page, qr);
+    await expect(page.getByTestId("product-sku")).toHaveText(sku);
+    await page.evaluate(() => {
+      (window as unknown as { __noReload: number }).__noReload = 1;
+    });
+    await page.getByLabel("จำนวน", { exact: true }).fill("3");
+
+    // Another device receives the same product on the same receipt: this screen would refresh now.
+    await receiveEa(staffApi, receiptId, productId, fx.receiving.id, 2);
+    await page.waitForTimeout(4_000);
+    // The refresh is deferred: the typed quantity is still there and the list has not changed.
+    await expect(page.getByLabel("จำนวน", { exact: true })).toHaveValue("3");
+    expect(await lineCount()).toBe(before);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __noReload?: number }).__noReload,
+      ),
+    ).toBe(1);
+
+    // After saving, the form is idle and the page shows both receipts (the other device's and ours).
+    await page.getByTestId("receive-save").click();
+    await expect(page.getByTestId("result-band")).toContainText("+3");
+    await expect(linesHeading).toContainText(String(before + 2), {
+      timeout: 20_000,
+    });
+  } finally {
+    await contextA.close();
+    // Put the stock back: the portal tests below count every product of this merchant.
+    await adjustEa(staffApi, productId, fx.receiving.id, -5).catch(() => {});
   }
 });
 

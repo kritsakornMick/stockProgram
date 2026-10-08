@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { LiveStatus } from "@/components/live-status";
 import { actionError, type ActionResult } from "@/lib/errors";
+import { watchFormActivity } from "@/lib/realtime/form-idle";
 import {
   useLiveQuery,
   type LiveSubscription,
@@ -15,6 +16,13 @@ import {
 // (router.refresh) using the same rules as every live screen (debounce, one fetch at a time,
 // refetch after reconnect and on focus). Numbers are always the ones the server renders: nothing
 // is calculated in the browser.
+//
+// A refresh is deferred while the user is typing (Phase 3 review MINOR-2): if the network drops
+// during a refresh, Next reloads the whole page and the typed text would be lost. The refresh
+// runs as soon as the form is idle again (the form was submitted or the field was cleared).
+// How often a deferred refresh checks whether the form became idle.
+const IDLE_POLL_MS = 400;
+
 export function LiveRefresh({
   liveKey,
   subscriptions,
@@ -29,6 +37,18 @@ export function LiveRefresh({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const waiting = useRef<(() => void) | null>(null);
+  const activity = useRef<ReturnType<typeof watchFormActivity> | null>(null);
+  const disposed = useRef(false);
+
+  useEffect(() => {
+    disposed.current = false;
+    activity.current = watchFormActivity(document);
+    return () => {
+      disposed.current = true;
+      activity.current?.dispose();
+      activity.current = null;
+    };
+  }, []);
 
   // The refresh is finished when the transition that started it is no longer pending.
   useEffect(() => {
@@ -38,29 +58,30 @@ export function LiveRefresh({
     }
   }, [pending]);
 
-  const fetcher = useCallback(
-    () =>
-      new Promise<ActionResult<number>>((resolve) => {
-        const finish = () => resolve({ ok: true, data: Date.now() });
-        // A refresh that fails because the network is not really back makes Next reload the whole
-        // page (and lose what the user was typing). A tiny request to a static file first tells us
-        // whether the network works; if not, report a failure and let the hook retry later.
-        fetch("/icons/icon-192.png", { method: "HEAD", cache: "no-store" })
-          .then((response) => {
-            if (!response.ok) throw new Error("network");
-            waiting.current = finish;
-            window.setTimeout(() => {
-              if (waiting.current === finish) {
-                waiting.current = null;
-                finish();
-              }
-            }, 4000);
-            startTransition(() => router.refresh());
-          })
-          .catch(() => resolve({ ok: false, error: actionError("UNKNOWN") }));
-      }),
-    [router],
-  );
+  const fetcher = useCallback(async () => {
+    while (activity.current?.isBusy() && !disposed.current) {
+      await new Promise((resolve) => window.setTimeout(resolve, IDLE_POLL_MS));
+    }
+    return new Promise<ActionResult<number>>((resolve) => {
+      const finish = () => resolve({ ok: true, data: Date.now() });
+      // A refresh that fails because the network is not really back makes Next reload the whole
+      // page (and lose what the user was typing). A tiny request to a static file first tells us
+      // whether the network works; if not, report a failure and let the hook retry later.
+      fetch("/icons/icon-192.png", { method: "HEAD", cache: "no-store" })
+        .then((response) => {
+          if (!response.ok) throw new Error("network");
+          waiting.current = finish;
+          window.setTimeout(() => {
+            if (waiting.current === finish) {
+              waiting.current = null;
+              finish();
+            }
+          }, 4000);
+          startTransition(() => router.refresh());
+        })
+        .catch(() => resolve({ ok: false, error: actionError("UNKNOWN") }));
+    });
+  }, [router]);
 
   const live = useLiveQuery<number>({
     key: liveKey,
