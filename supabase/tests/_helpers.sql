@@ -256,7 +256,8 @@ $$;
 create function tests.seed_movement(
   p_product_id uuid, p_location_id uuid, p_lot_id uuid, p_qty integer,
   p_type text default 'receive', p_at timestamptz default now(), p_reference_type text default null,
-  p_reference_id uuid default null, p_actor uuid default null
+  p_reference_id uuid default null, p_actor uuid default null,
+  p_unit_cost numeric default null
 )
 returns bigint
 language plpgsql
@@ -264,6 +265,9 @@ as $$
 declare
   v_balance integer;
   v_id bigint;
+  v_pool_qty integer;
+  v_pool_avg numeric;
+  v_new_avg numeric;
 begin
   insert into public.stock_levels (product_id, location_id, lot_id)
   values (p_product_id, p_location_id, p_lot_id)
@@ -272,11 +276,27 @@ begin
      set on_hand = on_hand + p_qty
    where product_id = p_product_id and location_id = p_location_id and lot_id is not distinct from p_lot_id
   returning on_hand into v_balance;
+  -- With a cost (positive quantities only) the movement is costed and the cost pool follows, with the
+  -- same weighted average as private.apply_movement; the pool starts at the quantity before.
+  if p_unit_cost is not null then
+    insert into public.cost_pools (product_id, lot_id, qty)
+    values (p_product_id, p_lot_id, greatest(v_balance - p_qty, 0))
+    on conflict on constraint cost_pools_key do nothing;
+    select qty, avg_unit_cost into v_pool_qty, v_pool_avg
+      from public.cost_pools where product_id = p_product_id and lot_id is not distinct from p_lot_id;
+    v_new_avg := case when v_pool_qty = 0 then p_unit_cost
+                      when v_pool_avg is null then null
+                      else round((v_pool_qty * v_pool_avg + p_qty * p_unit_cost) / (v_pool_qty + p_qty), 4) end;
+    update public.cost_pools set qty = qty + p_qty, avg_unit_cost = v_new_avg
+     where product_id = p_product_id and lot_id is not distinct from p_lot_id;
+  end if;
   insert into public.stock_movements (
-    product_id, location_id, lot_id, movement_type, qty_change, balance_after, reference_type, reference_id, actor_id, created_at
+    product_id, location_id, lot_id, movement_type, qty_change, balance_after, reference_type, reference_id, actor_id, created_at,
+    unit_cost, value_change, avg_cost_after
   ) values (
     p_product_id, p_location_id, p_lot_id, p_type::public.movement_type, p_qty, v_balance,
-    p_reference_type, p_reference_id, coalesce(p_actor, gen_random_uuid()), p_at
+    p_reference_type, p_reference_id, coalesce(p_actor, gen_random_uuid()), p_at,
+    p_unit_cost, round(p_qty * p_unit_cost, 2), v_new_avg
   ) returning id into v_id;
   return v_id;
 end;

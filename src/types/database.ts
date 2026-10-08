@@ -1264,6 +1264,8 @@ export type Database = {
           sku: string | null;
           stock_level_id: string | null;
           unit: string | null;
+          unit_cost: number | null;
+          value_thb: number | null;
           warehouse_code: string | null;
           warehouse_id: string | null;
         };
@@ -1361,11 +1363,13 @@ export type Database = {
         Returns: {
           active_skus_with_stock: number;
           expired_lots_on_hand: number;
+          lots_without_cost: number;
           low_stock_count: number;
           near_expiry_lots: number;
           open_issues_missing_delivery_info: number;
           open_receipts_with_discrepancy: number;
           receipts_today: number;
+          stock_value_thb: number;
           total_units_ea: number;
           units_issued_today: number;
           units_received_today: number;
@@ -1496,6 +1500,8 @@ export type Database = {
           movement_date: string;
           qty_ea: number;
           received_date: string;
+          unit_cost: number;
+          value_thb: number;
         }[];
       };
       portal_documents: {
@@ -1524,9 +1530,11 @@ export type Database = {
           expired_lots: number;
           issued_week_ea: number;
           lots_near_bbd: number;
+          lots_without_cost: number;
           open_documents: number;
           received_week_ea: number;
           skus_with_stock: number;
+          stock_value_thb: number;
           total_ea_on_hand: number;
         }[];
       };
@@ -1542,6 +1550,19 @@ export type Database = {
           qty_damaged_ea: number;
           qty_ea: number;
           sort_key: string;
+          unit_cost: number;
+          value_thb: number;
+        }[];
+      };
+      portal_value_by_activity: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          activity: string;
+          documents: number;
+          issued_ea: number;
+          row_kind: string;
+          rows_without_cost: number;
+          value_thb: number;
         }[];
       };
       receive_stock: {
@@ -1599,6 +1620,8 @@ export type Database = {
           movement_date: string;
           qty_ea: number;
           received_date: string;
+          unit_cost: number;
+          value_thb: number;
         }[];
       };
       report_client_stock: {
@@ -1613,6 +1636,21 @@ export type Database = {
           qty_damaged_ea: number;
           qty_ea: number;
           unit: string;
+          unit_cost: number;
+          value_thb: number;
+        }[];
+      };
+      report_loss_value: {
+        Args: { p_customer_id: string; p_from: string; p_to: string };
+        Returns: {
+          product_id: string;
+          product_name: string;
+          qty_ea: number;
+          reason: string;
+          row_kind: string;
+          rows_without_cost: number;
+          sku: string;
+          value_thb: number;
         }[];
       };
       report_movements: {
@@ -1678,6 +1716,57 @@ export type Database = {
           warehouse_code: string;
         }[];
       };
+      report_stock_valuation: {
+        Args: { p_as_of?: string; p_customer_id?: string };
+        Returns: {
+          avg_unit_cost: number;
+          bbd: string;
+          customer_code: string;
+          damaged_value_thb: number;
+          lot_id: string;
+          lot_no: string;
+          lots_without_cost: number;
+          no_cost: boolean;
+          product_id: string;
+          product_name: string;
+          qty_damaged_ea: number;
+          qty_ea: number;
+          row_kind: string;
+          sku: string;
+          total_value_thb: number;
+          unit: string;
+          value_thb: number;
+        }[];
+      };
+      report_value_by_activity: {
+        Args: { p_customer_id: string; p_from: string; p_to: string };
+        Returns: {
+          activity: string;
+          documents: number;
+          issued_ea: number;
+          row_kind: string;
+          rows_without_cost: number;
+          value_thb: number;
+        }[];
+      };
+      report_value_by_activity_documents: {
+        Args: {
+          p_activity?: string;
+          p_customer_id: string;
+          p_from: string;
+          p_to: string;
+        };
+        Returns: {
+          delivered_date: string;
+          delivery_doc_no: string;
+          issue_id: string;
+          issue_no: string;
+          issued_ea: number;
+          rows_without_cost: number;
+          status: string;
+          value_thb: number;
+        }[];
+      };
       revalue_cost_pool: {
         Args: {
           p_idempotency_key: string;
@@ -1727,9 +1816,11 @@ export type Database = {
           lot_count: number;
           product_count: number;
           row_count: number;
+          rows_without_cost: number;
           soon_lots: number;
           soon_rows: number;
           total_on_hand: number;
+          total_value_thb: number;
         }[];
       };
       suggest_fefo: {
