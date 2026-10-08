@@ -33,6 +33,7 @@ import type { ActionError } from "@/lib/errors";
 import { feedback } from "@/lib/feedback";
 import { formatAmount } from "@/lib/money";
 import { parseScan } from "@/lib/qr";
+import { useFeatures } from "@/components/features-provider";
 import { useOnline } from "@/lib/realtime/online";
 import { describeEntry } from "@/lib/uom";
 import { cn } from "@/lib/utils";
@@ -78,6 +79,7 @@ export function QuickReceive({
   initialCode?: string;
 }) {
   const online = useOnline();
+  const features = useFeatures();
   const [warehouseId, setWarehouseId] = useState(warehouses[0]?.id ?? "");
   const [location, setLocation] = useState<{ id: string; code: string } | null>(
     null,
@@ -232,8 +234,8 @@ export function QuickReceive({
     qtyNumber >= 1 &&
     !busy &&
     online &&
-    (!product.trackLots || entry.lotNo.trim() !== "") &&
-    (!product.trackExpiry || entry.expiryDate !== "");
+    (!(product.trackLots && features.lots) || entry.lotNo.trim() !== "") &&
+    (!(product.trackExpiry && features.lots) || entry.expiryDate !== "");
 
   async function save() {
     if (!product || !canSave) return;
@@ -245,8 +247,9 @@ export function QuickReceive({
       locationId: location?.id ?? null,
       qty: qtyNumber,
       uom: entry.uom === product.unit ? null : entry.uom,
-      lotNo: product.trackLots ? entry.lotNo.trim() : null,
-      expiryDate: product.trackExpiry ? entry.expiryDate : null,
+      lotNo: product.trackLots && features.lots ? entry.lotNo.trim() : null,
+      expiryDate:
+        product.trackExpiry && features.lots ? entry.expiryDate : null,
       unitCost: cost === "" ? null : cost,
       costUom:
         cost === "" || entry.costUom === product.unit ? null : entry.costUom,
@@ -366,12 +369,14 @@ export function QuickReceive({
             คลัง {warehouse?.code ?? "-"}
           </span>
         )}
-        <Link
-          href="/receiving"
-          className="inline-flex min-h-12 items-center rounded-md border border-border bg-card px-4 text-base font-semibold hover:bg-muted"
-        >
-          รับตาม Invoice
-        </Link>
+        {features.invoiceReceiving ? (
+          <Link
+            href="/receiving"
+            className="inline-flex min-h-12 items-center rounded-md border border-border bg-card px-4 text-base font-semibold hover:bg-muted"
+          >
+            รับตาม Invoice
+          </Link>
+        ) : null}
       </div>
 
       {choices ? (
@@ -514,7 +519,7 @@ export function QuickReceive({
             ) : null}
           </div>
 
-          {product.trackLots ? (
+          {product.trackLots && features.lots ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField label="เลขล็อต" htmlFor="quick-lot" required>
                 <Input
@@ -527,7 +532,7 @@ export function QuickReceive({
                   autoComplete="off"
                 />
               </FormField>
-              {product.trackExpiry ? (
+              {product.trackExpiry && features.lots ? (
                 <FormField
                   label="BBD / วันหมดอายุ"
                   htmlFor="quick-expiry"

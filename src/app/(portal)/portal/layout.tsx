@@ -1,9 +1,12 @@
+import { LockIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { PortalShell } from "@/components/shells";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/empty-state";
 import { requireRole } from "@/lib/auth";
+import { getFeatures } from "@/lib/features.server";
 import { createClient } from "@/lib/supabase/server";
 
 async function PortalGate({ children }: { children: ReactNode }) {
@@ -16,9 +19,18 @@ async function PortalGate({ children }: { children: ReactNode }) {
     .select("name")
     .maybeSingle();
 
+  const features = await getFeatures();
+
   return (
     <PortalShell user={user} customerName={customer?.name ?? ""}>
-      {children}
+      {features.portal ? (
+        children
+      ) : (
+        <EmptyState
+          icon={LockIcon}
+          title="หน้าเจ้าของสินค้าปิดใช้งานอยู่ กรุณาติดต่อ Pinnacle Express"
+        />
+      )}
     </PortalShell>
   );
 }

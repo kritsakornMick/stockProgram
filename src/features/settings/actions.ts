@@ -11,6 +11,7 @@ import {
   formDataToObject,
   type FormState,
 } from "@/lib/form-state";
+import { FEATURE_DEFINITIONS } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import { checkbox, nonNegativeInt } from "@/lib/zod-helpers";
 
@@ -53,4 +54,48 @@ export async function updateSettingsAction(
 
   revalidatePath("/admin/settings");
   return { ok: true, message: "บันทึกการตั้งค่าเรียบร้อย" };
+}
+
+// The feature switches ("ฟีเจอร์ที่ใช้", docs/phase-3b F10). Admin with a verified second step only
+// (the database checks that too). Turning lots or serials off while products that use them still
+// have stock is refused by the database (FEATURE_IN_USE, with the number of products).
+const featuresSchema = z.object({
+  lots: checkbox,
+  serials: checkbox,
+  invoiceReceiving: checkbox,
+  portal: checkbox,
+});
+
+export async function updateFeaturesAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const auth = await authorizeAction(["admin"], { mfa: true });
+  if (!auth.ok) return failureFrom(auth.error);
+
+  const parsed = featuresSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) {
+    return { ok: false, fieldErrors: fieldErrorsFrom(parsed.error) };
+  }
+  const supabase = await createClient();
+  for (const definition of FEATURE_DEFINITIONS) {
+    const { error } = await supabase
+      .from("app_settings")
+      .update({ value: parsed.data[definition.key] })
+      .eq("key", definition.setting);
+    if (error) {
+      const mapped = toActionError(error);
+      return failureFrom({
+        ...mapped,
+        detail:
+          mapped.code === "FEATURE_IN_USE" && mapped.detail
+            ? `${definition.label}: ${mapped.detail} รายการ`
+            : mapped.detail,
+      });
+    }
+  }
+
+  // The menu and the screens read the switches on every request.
+  revalidatePath("/", "layout");
+  return { ok: true, message: "บันทึกฟีเจอร์ที่ใช้เรียบร้อย" };
 }

@@ -11,6 +11,7 @@ import {
   FormMessage,
   NativeSelect,
 } from "@/components/form-controls";
+import { useFeatures } from "@/components/features-provider";
 import { LinkButton } from "@/components/link-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
@@ -82,6 +83,7 @@ export function ProductForm({
   defaults?: ProductDefaults;
 }) {
   const router = useRouter();
+  const features = useFeatures();
   const [state, formAction] = useActionState(
     mode === "create" ? createProductAction : updateProductAction,
     null,
@@ -261,33 +263,43 @@ export function ProductForm({
         />
       </FormField>
 
-      <fieldset className="flex flex-col gap-4 rounded-md border border-border bg-card p-4">
-        <legend className="px-1 text-lg font-semibold">การติดตามสินค้า</legend>
-        <FlagSelect
-          id="trackLots"
-          label="ติดตามล็อต"
-          hint="เก็บเลขล็อตการผลิตของสินค้า"
-          mode={mode}
-          value={defaults.trackLots}
-          error={fieldErrors?.trackLots}
-        />
-        <FlagSelect
-          id="trackExpiry"
-          label="ติดตามวันหมดอายุ (BBD)"
-          hint="เก็บวันหมดอายุของแต่ละล็อต ต้องเปิดการติดตามล็อตด้วย"
-          mode={mode}
-          value={defaults.trackExpiry}
-          error={fieldErrors?.trackExpiry}
-        />
-        <FlagSelect
-          id="trackSerial"
-          label="ติดตามเลขประจำเครื่อง (Serial)"
-          hint="ต้องสแกนเลขประจำเครื่องทุกชิ้นตอนรับเข้าและตอนหยิบ เปลี่ยนไม่ได้เมื่อสินค้ามีสต็อกหรือประวัติ Serial แล้ว"
-          mode={mode}
-          value={defaults.trackSerial}
-          error={fieldErrors?.trackSerial}
-        />
-      </fieldset>
+      {features.lots || features.serials ? (
+        <fieldset className="flex flex-col gap-4 rounded-md border border-border bg-card p-4">
+          <legend className="px-1 text-lg font-semibold">
+            การติดตามสินค้า
+          </legend>
+          {features.lots ? (
+            <FlagSelect
+              id="trackLots"
+              label="ติดตามล็อต"
+              hint="เก็บเลขล็อตการผลิตของสินค้า"
+              mode={mode}
+              value={defaults.trackLots}
+              error={fieldErrors?.trackLots}
+            />
+          ) : null}
+          {features.lots ? (
+            <FlagSelect
+              id="trackExpiry"
+              label="ติดตามวันหมดอายุ (BBD)"
+              hint="เก็บวันหมดอายุของแต่ละล็อต ต้องเปิดการติดตามล็อตด้วย"
+              mode={mode}
+              value={defaults.trackExpiry}
+              error={fieldErrors?.trackExpiry}
+            />
+          ) : null}
+          {features.serials ? (
+            <FlagSelect
+              id="trackSerial"
+              label="ติดตามเลขประจำเครื่อง (Serial)"
+              hint="ต้องสแกนเลขประจำเครื่องทุกชิ้นตอนรับเข้าและตอนหยิบ เปลี่ยนไม่ได้เมื่อสินค้ามีสต็อกหรือประวัติ Serial แล้ว"
+              mode={mode}
+              value={defaults.trackSerial}
+              error={fieldErrors?.trackSerial}
+            />
+          ) : null}
+        </fieldset>
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
         <SubmitButton>

@@ -10,6 +10,7 @@ import { FormField } from "@/components/form-controls";
 import { ResultBand, ScanLayout } from "@/components/scan-layout";
 import { ScanInput, useScanCompletion } from "@/components/scan-input";
 import { Button } from "@/components/ui/button";
+import { useFeatures } from "@/components/features-provider";
 import { useOnline } from "@/lib/realtime/online";
 import { Input } from "@/components/ui/input";
 import {
@@ -93,6 +94,7 @@ export function ReceivingScan({
 }) {
   const router = useRouter();
   const online = useOnline();
+  const features = useFeatures();
   const [location, setLocation] = useState(defaultLocation);
   const [product, setProduct] = useState<ProductMatch | null>(null);
   const [choices, setChoices] = useState<ProductMatch[] | null>(null);
@@ -146,8 +148,9 @@ export function ReceivingScan({
       setEntry({
         ...EMPTY_ENTRY,
         uom: match.matchedUom ?? match.unit,
-        lotNo: match.trackLots ? (single?.lotNo ?? "") : "",
-        expiryDate: match.trackExpiry ? (single?.expiryDate ?? "") : "",
+        lotNo: match.trackLots && features.lots ? (single?.lotNo ?? "") : "",
+        expiryDate:
+          match.trackExpiry && features.lots ? (single?.expiryDate ?? "") : "",
         // The cost field starts with the cost of the invoice line, else the standard cost.
         cost: prefilledCost(lines, match.standardCost),
         costUom: match.unit,
@@ -272,7 +275,7 @@ export function ReceivingScan({
     .map((line) => line.trim())
     .filter((line) => line !== "");
 
-  const trackSerial = product?.trackSerial ?? false;
+  const trackSerial = (product?.trackSerial ?? false) && features.serials;
   const qtyEa = qtyNumber * perUnit;
   const canSave =
     product !== null &&
@@ -281,8 +284,8 @@ export function ReceivingScan({
     !busy &&
     receipt.status === "open" &&
     (!isUnexpected || confirmedUnexpected) &&
-    (!product.trackLots || entry.lotNo.trim() !== "") &&
-    (!product.trackExpiry || entry.expiryDate !== "") &&
+    (!(product.trackLots && features.lots) || entry.lotNo.trim() !== "") &&
+    (!(product.trackExpiry && features.lots) || entry.expiryDate !== "") &&
     (!trackSerial || entry.generate || serialList.length === qtyEa);
 
   async function save() {
@@ -294,8 +297,9 @@ export function ReceivingScan({
       locationId: location.id,
       qty: qtyNumber,
       uom: entry.uom === product.unit ? null : entry.uom,
-      lotNo: product.trackLots ? entry.lotNo.trim() : null,
-      expiryDate: product.trackExpiry ? entry.expiryDate : null,
+      lotNo: product.trackLots && features.lots ? entry.lotNo.trim() : null,
+      expiryDate:
+        product.trackExpiry && features.lots ? entry.expiryDate : null,
       note: entry.note.trim() || null,
       serials: trackSerial && !entry.generate ? serialList : undefined,
       generateSerials: trackSerial && entry.generate,
@@ -543,7 +547,7 @@ export function ReceivingScan({
             </div>
           </div>
 
-          {product.trackLots ? (
+          {product.trackLots && features.lots ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField label="เลขล็อต" htmlFor="receive-lot" required>
                 <Input
@@ -559,7 +563,7 @@ export function ReceivingScan({
                   autoComplete="off"
                 />
               </FormField>
-              {product.trackExpiry ? (
+              {product.trackExpiry && features.lots ? (
                 <FormField
                   label="BBD / วันหมดอายุ"
                   htmlFor="receive-expiry"

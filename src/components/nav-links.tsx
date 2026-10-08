@@ -1,63 +1,132 @@
 "use client";
 
-import { MenuIcon, XIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  MenuIcon,
+  MinusIcon,
+  PlusIcon,
+  ScanLineIcon,
+  XIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { useFeatures } from "@/components/features-provider";
+import { activeNav, buildStaffNav, type NavItem } from "@/components/nav-items";
 import { useHydrated } from "@/components/use-hydrated";
-import { staffNavItems } from "@/components/nav-items";
 import type { AppRole } from "@/lib/access";
 import { cn } from "@/lib/utils";
 
-function matches(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+function NavLink({
+  item,
+  active,
+  onNavigate,
+  size = "desktop",
+}: {
+  item: NavItem;
+  active: boolean;
+  onNavigate?: () => void;
+  size?: "desktop" | "mobile";
+}) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "relative flex items-center gap-3 rounded-md px-3 text-base font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        size === "desktop" ? "min-h-11" : "min-h-12",
+        active
+          ? "bg-nav-active text-nav-active-foreground before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-sm before:bg-info"
+          : "text-nav-foreground hover:bg-nav-hover",
+      )}
+    >
+      <Icon className="size-5 shrink-0" aria-hidden="true" />
+      {item.label}
+    </Link>
+  );
 }
 
-// The item with the longest matching path is the active one, so /stock/adjust highlights
-// "ปรับยอด" and not "สต็อก" as well.
-function activeHref(pathname: string, hrefs: string[]): string | undefined {
-  return hrefs
-    .filter((href) => matches(pathname, href))
-    .sort((a, b) => b.length - a.length)[0];
+// "เพิ่มเติม": the one menu for everything that is not one of the six everyday items. It opens
+// inline (no modal) and stays open on a page that belongs to it.
+function MoreMenu({
+  items,
+  activeHref,
+  onNavigate,
+  size,
+}: {
+  items: NavItem[];
+  activeHref: string | null;
+  onNavigate?: () => void;
+  size?: "desktop" | "mobile";
+}) {
+  const [open, setOpen] = useState(false);
+  const hydrated = useHydrated();
+  if (items.length === 0) return null;
+  const expanded = open || activeHref !== null;
+  return (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        disabled={!hydrated}
+        aria-expanded={expanded}
+        aria-controls="more-menu"
+        onClick={() => setOpen((value) => !value)}
+        className="flex min-h-11 items-center justify-between rounded-md px-3 text-base font-medium text-nav-foreground outline-none hover:bg-nav-hover focus-visible:ring-2 focus-visible:ring-ring"
+        data-testid="nav-more"
+      >
+        เพิ่มเติม
+        <ChevronDownIcon
+          className={cn(
+            "size-5 transition-transform",
+            expanded && "rotate-180",
+          )}
+          aria-hidden="true"
+        />
+      </button>
+      {expanded ? (
+        <div id="more-menu" className="flex flex-col gap-1 pl-3">
+          {items.map((item) => (
+            <NavLink
+              key={item.href}
+              item={item}
+              active={item.href === activeHref}
+              onNavigate={onNavigate}
+              size={size}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
-// Sidebar list for desktop (DESIGN §5.1): the active item has amber text, a charcoal-light
-// background and a 3px amber bar on the left.
+// Sidebar list for desktop (DESIGN v2.4): six items, then "เพิ่มเติม". The active item has a teal
+// text, a light teal background and a 3px teal bar on the left.
 export function SidebarNav({ role }: { role: AppRole }) {
   const pathname = usePathname();
-  const items = staffNavItems(role);
-  const current = activeHref(
-    pathname,
-    items.map((item) => item.href),
-  );
+  const features = useFeatures();
+  const nav = buildStaffNav(role, features);
+  const active = activeNav(pathname, nav);
   return (
     <nav aria-label="เมนูหลัก" className="flex flex-col gap-1 px-3">
-      {items.map(({ href, label, icon: Icon }) => {
-        const active = href === current;
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "relative flex min-h-11 items-center gap-3 rounded-md px-3 text-base font-medium outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-              active
-                ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded-l-md before:bg-primary"
-                : "text-sidebar-foreground hover:bg-sidebar-accent/60",
-            )}
-          >
-            <Icon className="size-5 shrink-0" aria-hidden="true" />
-            {label}
-          </Link>
-        );
-      })}
+      {nav.main.map((item) => (
+        <NavLink
+          key={item.href}
+          item={item}
+          active={item.href === active.main}
+        />
+      ))}
+      <div className="my-2 border-t border-nav-border" />
+      <MoreMenu items={nav.more} activeHref={active.more} />
     </nav>
   );
 }
 
-// Phone navigation: the primary items plus a "เมนู" button that opens an inline panel with
-// everything else and the extra slot (sign out). No modal.
+// Phone navigation (DESIGN v2.4): a bottom bar with สแกน, + รับสินค้า, − เบิกสินค้า and เมนู. The
+// menu opens an inline panel with the six items, "เพิ่มเติม" and the extra slot (sign out).
 export function BottomNav({
   role,
   menuFooter,
@@ -65,66 +134,66 @@ export function BottomNav({
   role: AppRole;
   menuFooter: ReactNode;
 }) {
-  const items = staffNavItems(role);
   const pathname = usePathname();
+  const features = useFeatures();
+  const nav = buildStaffNav(role, features);
+  const active = activeNav(pathname, nav);
   const [open, setOpen] = useState(false);
   const hydrated = useHydrated();
-  const primary = items.filter((item) => item.primary);
-  const current = activeHref(
-    pathname,
-    items.map((item) => item.href),
-  );
+  const close = () => setOpen(false);
+
+  const actions: { href: string; label: string; icon: typeof PlusIcon }[] = [
+    { href: "/scan", label: "สแกน", icon: ScanLineIcon },
+    { href: "/receiving/quick", label: "รับสินค้า", icon: PlusIcon },
+    { href: "/issues", label: "เบิกสินค้า", icon: MinusIcon },
+  ];
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden">
       {open ? (
         <div
           id="mobile-menu"
-          className="flex flex-col gap-1 border-t border-sidebar-border bg-sidebar p-3 text-sidebar-foreground"
+          className="flex max-h-[70dvh] flex-col gap-1 overflow-y-auto border-t border-nav-border bg-nav p-3 text-nav-foreground"
         >
-          {items.map(({ href, label, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              onClick={() => setOpen(false)}
-              className={cn(
-                "flex min-h-12 items-center gap-3 rounded-md px-3 text-base font-medium",
-                href === current
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "hover:bg-sidebar-accent/60",
-              )}
-            >
-              <Icon className="size-5" aria-hidden="true" />
-              {label}
-            </Link>
+          {nav.main.map((item) => (
+            <NavLink
+              key={item.href}
+              item={item}
+              active={item.href === active.main}
+              onNavigate={close}
+              size="mobile"
+            />
           ))}
-          <div className="mt-1 border-t border-sidebar-border pt-2">
+          <div className="my-1 border-t border-nav-border" />
+          <MoreMenu
+            items={nav.more}
+            activeHref={active.more}
+            onNavigate={close}
+            size="mobile"
+          />
+          <div className="mt-1 border-t border-nav-border pt-2">
             {menuFooter}
           </div>
         </div>
       ) : null}
       <nav
         aria-label="เมนูมือถือ"
-        className="flex border-t border-sidebar-border bg-sidebar text-sidebar-foreground"
+        className="flex border-t border-nav-border bg-nav text-nav-foreground"
       >
-        {primary.map(({ href, label, icon: Icon }) => {
-          const active = href === current;
-          return (
-            <Link
-              key={href}
-              href={href}
-              onClick={() => setOpen(false)}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium",
-                active && "text-sidebar-accent-foreground",
-              )}
-            >
-              <Icon className="size-6" aria-hidden="true" />
-              {label}
-            </Link>
-          );
-        })}
+        {actions.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            onClick={close}
+            className={cn(
+              "flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium",
+              pathname === href && "text-nav-active-foreground",
+            )}
+          >
+            <Icon className="size-6" aria-hidden="true" />
+            {label}
+          </Link>
+        ))}
         <button
           type="button"
           disabled={!hydrated}

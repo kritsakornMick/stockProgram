@@ -22,6 +22,12 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar: var(--sidebar);
+  --color-nav: var(--nav);
+  --color-nav-foreground: var(--nav-foreground);
+  --color-nav-hover: var(--nav-hover);
+  --color-nav-active: var(--nav-active);
+  --color-nav-active-foreground: var(--nav-active-foreground);
+  --color-nav-border: var(--nav-border);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -75,9 +81,10 @@
   --radius-4xl: 6px;
 }
 
-/* "Warehouse Bold" tokens: docs/DESIGN.md §1. Components use these tokens, never raw hex. */
+/* "Warehouse Bold" tokens: docs/DESIGN.md §1, used the v2 (simple) way of docs/DESIGN.md: a very
+   light grey page, white cards, a light navigation. Components use these tokens, never raw hex. */
 :root {
-  --background: #f1efe8;
+  --background: #f6f6f4;
   --foreground: #2c2c2a;
   --card: #ffffff;
   --card-foreground: #2c2c2a;
@@ -89,9 +96,9 @@
   --primary-soft: #faeeda;
   --secondary: #ffffff;
   --secondary-foreground: #2c2c2a;
-  --muted: #f1efe8;
+  --muted: #f3f3f0;
   --muted-foreground: #5f5e5a;
-  --accent: #f1efe8;
+  --accent: #f3f3f0;
   --accent-foreground: #2c2c2a;
   --destructive: #a32d2d;
   --border: #d3d1c7;
@@ -136,6 +143,19 @@
   --sidebar-accent-foreground: #ef9f27;
   --sidebar-border: #444441;
   --sidebar-ring: #ef9f27;
+
+  /* The staff navigation (DESIGN v2.1): light, with a clear teal active state. */
+  --nav: #ffffff;
+  --nav-foreground: #2c2c2a;
+  --nav-hover: #f3f3f0;
+  --nav-active: #e0f2f2;
+  --nav-active-foreground: #004d4d;
+  --nav-border: #d3d1c7;
+}
+
+/* Codes (material codes, document numbers, locations) never wrap inside a cell (DESIGN v2.2). */
+.font-mono:not(input):not(textarea) {
+  white-space: nowrap;
 }
 
 @layer base {

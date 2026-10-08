@@ -6,8 +6,8 @@ import { useFlashOnChange } from "@/lib/realtime/use-flash";
 import { cn } from "@/lib/utils";
 
 // Big-number card for live dashboards (DESIGN §6): optionally a link to the list behind the
-// number, and a brief highlight when the number changes. A "danger" card (low stock, expired) is
-// charcoal with an amber number.
+// number, and a brief highlight when the number changes. A "danger" card (low stock, expired) is a white
+// card with a red number (DESIGN v2).
 export function LiveKpiCard({
   label,
   value,
@@ -26,30 +26,20 @@ export function LiveKpiCard({
   const flash = useFlashOnChange(value);
   const body = (
     <>
-      <span
-        className={cn(
-          "text-[13px] font-medium",
-          danger ? "text-sidebar-foreground" : "text-muted-foreground",
-        )}
-      >
+      <span className={cn("text-[13px] font-medium", "text-muted-foreground")}>
         {label}
       </span>
       <span
         className={cn(
           "text-[40px] leading-tight font-bold tabular-nums",
-          danger && "text-primary",
+          danger && "text-danger",
         )}
         data-testid={testId ? `${testId}-value` : undefined}
       >
         {value}
       </span>
       {hint ? (
-        <span
-          className={cn(
-            "text-[13px]",
-            danger ? "text-sidebar-foreground" : "text-muted-foreground",
-          )}
-        >
+        <span className={cn("text-[13px]", "text-muted-foreground")}>
           {hint}
         </span>
       ) : null}
@@ -57,11 +47,8 @@ export function LiveKpiCard({
   );
   const className = cn(
     "flex flex-col gap-1 rounded-xl border p-4 transition-colors duration-150 md:p-5",
-    danger
-      ? "border-charcoal bg-charcoal text-background"
-      : "border-border bg-card text-card-foreground",
-    flash && !danger && "bg-primary-soft",
-    flash && danger && "border-primary",
+    "border-border bg-card text-card-foreground",
+    flash && "bg-primary-soft",
     href &&
       "outline-none hover:border-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
   );

@@ -3,10 +3,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BrandLockup } from "@/components/brand-mark";
+import { FeaturesProvider } from "@/components/features-provider";
 import { NotificationBellLoader } from "@/features/notifications/components/bell-loader";
 import { BottomNav, SidebarNav } from "@/components/nav-links";
 import { SubmitButton } from "@/components/submit-button";
 import type { CurrentUser } from "@/lib/access";
+import type { Features } from "@/lib/features";
 import { signOutAction } from "@/features/auth/actions";
 
 const ROLE_LABELS = {
@@ -78,42 +80,54 @@ function QuickActions() {
 // charcoal bottom bar on phones. The user comes from requireRole() in the layout.
 export function StaffShell({
   user,
+  features,
   children,
 }: {
   user: CurrentUser;
+  features: Features;
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 bg-sidebar py-5 text-sidebar-foreground lg:flex">
-        <div className="px-6 text-background">
-          <BrandLockup variant="light" />
-        </div>
-        <SidebarNav role={user.role} />
-      </aside>
-      <div className="flex min-w-0 flex-col">
-        <header className="flex h-16 items-center justify-between gap-3 border-b border-border bg-card px-4 md:px-6">
-          <div className="lg:hidden">
+    <FeaturesProvider features={features}>
+      <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
+        <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-nav-border bg-nav py-5 text-nav-foreground lg:flex">
+          <Link
+            href="/dashboard"
+            aria-label="หน้าแรก (แดชบอร์ด)"
+            className="mx-3 rounded-md px-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <BrandLockup />
-          </div>
-          <div className="ml-auto flex items-center gap-3 md:gap-4">
-            <QuickActions />
-            <NotificationBellLoader audience="staff" />
-            <UserChip user={user} />
-            <div className="hidden lg:block">
-              <SignOutButton />
+          </Link>
+          <SidebarNav role={user.role} />
+        </aside>
+        <div className="flex min-w-0 flex-col">
+          <header className="flex h-16 items-center justify-between gap-3 border-b border-border bg-card px-4 md:px-6">
+            <Link
+              href="/dashboard"
+              aria-label="หน้าแรก (แดชบอร์ด)"
+              className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+            >
+              <BrandLockup />
+            </Link>
+            <div className="ml-auto flex items-center gap-3 md:gap-4">
+              <QuickActions />
+              <NotificationBellLoader audience="staff" />
+              <UserChip user={user} />
+              <div className="hidden lg:block">
+                <SignOutButton />
+              </div>
             </div>
-          </div>
-        </header>
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-28 md:p-6 lg:pb-6">
-          {children}
-        </main>
+          </header>
+          <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-28 md:p-6 lg:pb-6">
+            {children}
+          </main>
+        </div>
+        <BottomNav
+          role={user.role}
+          menuFooter={<SignOutButton variant="ghost" />}
+        />
       </div>
-      <BottomNav
-        role={user.role}
-        menuFooter={<SignOutButton variant="ghost" />}
-      />
-    </div>
+    </FeaturesProvider>
   );
 }
 

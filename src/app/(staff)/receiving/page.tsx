@@ -1,5 +1,6 @@
 import { InboxIcon, PlusIcon, SearchIcon } from "lucide-react";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { DataTable, type Column } from "@/components/data-table";
@@ -17,6 +18,7 @@ import { listWarehouseOptions } from "@/features/stock/queries";
 import { createGuardedClient } from "@/lib/auth";
 import { decodeCursor, descCursorFilter, encodeCursor } from "@/lib/cursor";
 import { formatDate } from "@/lib/dates";
+import { getFeatures } from "@/lib/features.server";
 import { logger } from "@/lib/logger";
 import {
   oneOf,
@@ -291,7 +293,31 @@ async function ListFromParams({
   return <ReceiptList params={await searchParams} />;
 }
 
+async function InvoiceGate({ children }: { children: ReactNode }) {
+  const features = await getFeatures();
+  if (features.invoiceReceiving) return children;
+  return (
+    <EmptyState
+      icon={InboxIcon}
+      title="การรับสินค้าตาม Invoice ปิดใช้งานอยู่ ใช้ “รับสินค้า” แบบด่วนแทน"
+      action={<LinkButton href="/receiving/quick">ไปหน้ารับสินค้า</LinkButton>}
+    />
+  );
+}
+
 export default function ReceivingPage(props: PageProps<"/receiving">) {
+  return (
+    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <InvoiceGate>
+        <ReceivingContent searchParams={props.searchParams} />
+      </InvoiceGate>
+    </Suspense>
+  );
+}
+
+function ReceivingContent(props: {
+  searchParams: PageProps<"/receiving">["searchParams"];
+}) {
   return (
     <>
       <PageHeader
