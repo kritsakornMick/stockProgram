@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { QrSvg } from "@/components/qr-svg";
 import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProductCostTab } from "@/features/stock/components/product-cost-tab";
 import { AddLotForm } from "@/features/products/components/add-lot-form";
 import {
   ProductCardTab,
@@ -17,9 +18,10 @@ import {
   productTabOf,
 } from "@/features/stock/components/product-stock-tabs";
 import { formatBbd } from "@/lib/dates";
+import { formatUnitCost } from "@/lib/money";
 import type { RawParams } from "@/lib/search-params";
 import { logger } from "@/lib/logger";
-import { createGuardedClient } from "@/lib/auth";
+import { createGuardedClient, requireRole } from "@/lib/auth";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = {
@@ -54,6 +56,7 @@ async function ProductDetail({
   const tab = productTabOf(query.tab);
 
   const supabase = await createGuardedClient(["admin", "staff"]);
+  const user = await requireRole(["admin", "staff"]);
   const [product, lots, uoms] = await Promise.all([
     supabase
       .from("products")
@@ -82,6 +85,14 @@ async function ProductDetail({
         <ProductTabs productId={id} current={tab} />
         {tab === "stock" ? (
           <ProductStockTab productId={id} />
+        ) : tab === "cost" ? (
+          <ProductCostTab
+            productId={id}
+            customerId={row.customer_id}
+            standardCost={row.standard_cost}
+            unit={row.unit}
+            canRevalue={user.role === "admin" && user.aal === "aal2"}
+          />
         ) : (
           <ProductCardTab productId={id} params={query} />
         )}
@@ -110,6 +121,11 @@ async function ProductDetail({
           <Info label="หน่วยนับ (หน่วยฐาน)">{row.unit}</Info>
           <Info label="บาร์โค้ด">
             <span className="font-mono">{row.barcode ?? "-"}</span>
+          </Info>
+          <Info label="ต้นทุนมาตรฐาน">
+            {row.standard_cost === null
+              ? "-"
+              : `${formatUnitCost(row.standard_cost)} บาท/${row.unit}`}
           </Info>
           <Info label="จุดสั่งเติม">
             {row.reorder_point.toLocaleString("th-TH")} {row.unit}

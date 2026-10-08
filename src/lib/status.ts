@@ -104,6 +104,12 @@ export const STATUS_MAP = {
     tone: "warning-soft",
     icon: AlertCircleIcon,
   },
+  // cost and price
+  "cost.missing": {
+    label: "ไม่มีต้นทุน",
+    tone: "warning-soft",
+    icon: AlertCircleIcon,
+  },
   // locations
   "location.storage": { label: "จัดเก็บ", tone: "neutral", icon: LayersIcon },
   "location.receiving": {

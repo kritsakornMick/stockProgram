@@ -22,10 +22,12 @@ import { expiryState } from "@/lib/uom";
 import { cn } from "@/lib/utils";
 import { BoxesIcon } from "lucide-react";
 
-export type ProductTab = "info" | "stock" | "card";
+export type ProductTab = "info" | "stock" | "card" | "cost";
 
 export function productTabOf(value: string | string[] | undefined): ProductTab {
-  return value === "stock" || value === "card" ? value : "info";
+  return value === "stock" || value === "card" || value === "cost"
+    ? value
+    : "info";
 }
 
 export function ProductTabs({
@@ -39,6 +41,7 @@ export function ProductTabs({
     ["info", "รายละเอียด", `/products/${productId}`],
     ["stock", "สต็อกตามตำแหน่ง", `/products/${productId}?tab=stock`],
     ["card", "Stock Card", `/products/${productId}?tab=card`],
+    ["cost", "ต้นทุน", `/products/${productId}?tab=cost`],
   ];
   return (
     <nav aria-label="หัวข้อสินค้า" className="mb-6 flex flex-wrap gap-2">

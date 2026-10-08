@@ -26,7 +26,7 @@ export async function GET(request: Request) {
       let query = supabase
         .from("v_stock_on_hand")
         .select(
-          "sku, product_name, unit, customer_code, warehouse_code, location_code, location_kind, lot_no, expiry_date, days_to_expiry, on_hand, stock_level_id",
+          "sku, product_name, unit, customer_code, warehouse_code, location_code, location_kind, lot_no, expiry_date, days_to_expiry, on_hand, unit_cost, value_thb, stock_level_id",
         )
         .order("sku", { ascending: true })
         .order("stock_level_id", { ascending: true })
@@ -44,6 +44,7 @@ export async function GET(request: Request) {
       if (filters.withinDays !== null) {
         query = query.lte("days_to_expiry", filters.withinDays);
       }
+      if (filters.noCost) query = query.is("unit_cost", null);
       return query;
     });
 
@@ -102,6 +103,18 @@ export async function GET(request: Request) {
             thai: "จำนวน (EA)",
             type: "integer",
             value: (r) => r.on_hand,
+          },
+          {
+            header: "Unit cost (THB/EA)",
+            thai: "ต้นทุน/EA (บาท)",
+            type: "money",
+            value: (r) => r.unit_cost,
+          },
+          {
+            header: "Value (THB)",
+            thai: "มูลค่า (บาท)",
+            type: "money",
+            value: (r) => r.value_thb,
           },
         ],
       },

@@ -1806,6 +1806,7 @@ export type Database = {
         Args: {
           p_customer_id?: string;
           p_location_kind?: Database["public"]["Enums"]["location_kind"];
+          p_no_cost?: boolean;
           p_search?: string;
           p_warehouse_id?: string;
           p_within_days?: number;

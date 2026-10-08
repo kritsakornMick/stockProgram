@@ -29,6 +29,7 @@ import {
 import { createGuardedClient } from "@/lib/auth";
 import { ascCursorFilter, decodeCursor, encodeCursor } from "@/lib/cursor";
 import { formatBbd } from "@/lib/dates";
+import { formatAmount, formatUnitCost } from "@/lib/money";
 import { logger } from "@/lib/logger";
 import { textParam, type RawParams } from "@/lib/search-params";
 import { locationKindStatus } from "@/lib/status";
@@ -54,7 +55,7 @@ async function StockList({ params }: { params: RawParams }) {
   let query = supabase
     .from("v_stock_on_hand")
     .select(
-      "stock_level_id, sku, product_name, unit, customer_code, warehouse_code, location_code, location_kind, lot_no, expiry_date, days_to_expiry, on_hand",
+      "stock_level_id, sku, product_name, unit, customer_code, warehouse_code, location_code, location_kind, lot_no, expiry_date, days_to_expiry, on_hand, unit_cost, value_thb",
     )
     .order("sku", { ascending: true })
     .order("stock_level_id", { ascending: true })
@@ -70,6 +71,7 @@ async function StockList({ params }: { params: RawParams }) {
   }
   if (filters.withinDays !== null)
     query = query.lte("days_to_expiry", filters.withinDays);
+  if (filters.noCost) query = query.is("unit_cost", null);
   if (cursor)
     query = query.or(ascCursorFilter("sku", cursor, "stock_level_id"));
 
@@ -81,6 +83,7 @@ async function StockList({ params }: { params: RawParams }) {
       p_location_kind: filters.kind || undefined,
       p_search: filters.q || undefined,
       p_within_days: filters.withinDays ?? undefined,
+      p_no_cost: filters.noCost || undefined,
     }),
   ]);
   if (error) {
@@ -170,6 +173,12 @@ async function StockList({ params }: { params: RawParams }) {
               <th scope="col" className="px-3 py-2.5 text-right">
                 คงเหลือ
               </th>
+              <th scope="col" className="px-3 py-2.5 text-right">
+                ต้นทุน/EA
+              </th>
+              <th scope="col" className="px-3 py-2.5 text-right">
+                มูลค่า (บาท)
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -219,6 +228,27 @@ async function StockList({ params }: { params: RawParams }) {
                   <td className="px-3 py-2.5 text-right font-semibold tabular-nums">
                     {(row.on_hand ?? 0).toLocaleString("th-TH")} {row.unit}
                   </td>
+                  {row.unit_cost === null ? (
+                    <td
+                      colSpan={2}
+                      className="px-3 py-2.5 text-right"
+                      data-testid="no-cost"
+                    >
+                      <StatusBadge status="cost.missing" />
+                    </td>
+                  ) : (
+                    <>
+                      <td className="px-3 py-2.5 text-right tabular-nums">
+                        {formatUnitCost(row.unit_cost)}
+                      </td>
+                      <td
+                        className="px-3 py-2.5 text-right tabular-nums"
+                        data-testid="row-value"
+                      >
+                        {formatAmount(row.value_thb)}
+                      </td>
+                    </>
+                  )}
                 </tr>
               );
             })}
@@ -231,6 +261,13 @@ async function StockList({ params }: { params: RawParams }) {
                 </td>
                 <td className="px-3 py-2.5 text-right tabular-nums">
                   {Number(total.total_on_hand).toLocaleString("th-TH")}
+                </td>
+                <td className="px-3 py-2.5" />
+                <td
+                  className="px-3 py-2.5 text-right tabular-nums"
+                  data-testid="stock-total-value"
+                >
+                  {formatAmount(total.total_value_thb)}
                 </td>
               </tr>
             </tfoot>
@@ -326,6 +363,16 @@ async function Filters({ filters }: { filters: StockFilters }) {
           placeholder="เช่น 30"
           autoComplete="off"
         />
+      </label>
+      <label className="flex min-h-11 items-center gap-2 text-base font-semibold">
+        <input
+          type="checkbox"
+          name="nocost"
+          value="1"
+          defaultChecked={filters.noCost}
+          className="size-5 accent-primary"
+        />
+        เฉพาะที่ไม่มีต้นทุน
       </label>
       <Button type="submit" variant="secondary">
         <SearchIcon aria-hidden="true" />

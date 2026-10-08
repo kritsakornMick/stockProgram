@@ -22,6 +22,8 @@ export type StockFilters = {
   kind: LocationKind | "";
   q: string;
   withinDays: number | null;
+  // Only the rows whose cost is unknown ("ไม่มีต้นทุน").
+  noCost: boolean;
 };
 
 // Characters that mean something inside a PostgREST filter are removed from search text.
@@ -41,6 +43,7 @@ export function parseStockFilters(params: RawParams): StockFilters {
     q: searchTerm(textParam(params.q)),
     // "bbdWithin" is the name used by the dashboard links; -1 means already expired.
     withinDays: signedIntParam(params.bbdWithin ?? params.within, -1, 3650),
+    noCost: textParam(params.nocost) === "1",
   };
 }
 
@@ -52,5 +55,6 @@ export function stockFilterParams(filters: StockFilters): URLSearchParams {
   if (filters.q) query.set("q", filters.q);
   if (filters.withinDays !== null)
     query.set("within", String(filters.withinDays));
+  if (filters.noCost) query.set("nocost", "1");
   return query;
 }

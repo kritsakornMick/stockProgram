@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 
+import { EXCEL_MONEY_FORMAT } from "@/lib/money";
 import { formatYmd, parseYmd } from "@/lib/report-dates";
 
 // Excel export helpers (docs/phase-2 B7). Reports use English headers with Thai underneath, a
@@ -30,7 +31,8 @@ export type ExcelColumn<Row> = {
   thai: string;
   width?: number;
   // "date" cells take a YYYY-MM-DD string and become real dates; "integer" cells are numbers.
-  type?: "text" | "integer" | "date" | "datetime";
+  // "money" cells are numbers shown as #,##0.00 (THB); the value comes from the database.
+  type?: "text" | "integer" | "date" | "datetime" | "money";
   value: (row: Row) => CellInput;
 };
 
@@ -114,6 +116,7 @@ export async function buildReportWorkbook<Row>(
     if (column.type === "date") sheetColumn.numFmt = "[$-409]dd/mm/yyyy";
     if (column.type === "datetime") sheetColumn.numFmt = "yyyy-mm-dd hh:mm";
     if (column.type === "integer") sheetColumn.numFmt = "#,##0";
+    if (column.type === "money") sheetColumn.numFmt = EXCEL_MONEY_FORMAT;
     if (column.type === "text" || column.type === undefined) {
       // Codes such as material codes keep their leading zeros.
       sheetColumn.numFmt = "@";
