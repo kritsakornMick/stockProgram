@@ -84,6 +84,11 @@ export const ERROR_MESSAGES = {
     "ยกเลิกการรับได้ภายใน 10 นาทีเท่านั้น ถ้าเลยเวลาให้ใช้ปรับยอดตามปกติ",
   UNDO_NOT_ALLOWED:
     "ยกเลิกรายการนี้ไม่ได้ (ต้องเป็นรายการของคุณเองในใบรับด่วน และยังไม่ถูกยกเลิก)",
+  // feature switches (Phase 3b)
+  FEATURE_DISABLED:
+    "ฟีเจอร์นี้ปิดใช้งานอยู่ (แอดมินเปิดได้ที่ ตั้งค่า > ฟีเจอร์ที่ใช้)",
+  FEATURE_IN_USE:
+    "ปิดฟีเจอร์นี้ไม่ได้ เพราะยังมีสินค้าที่ใช้ฟีเจอร์นี้และมีสต็อกอยู่",
   UNKNOWN: "เกิดข้อผิดพลาด กรุณาลองใหม่",
 } as const;
 
@@ -107,6 +112,7 @@ const DETAIL_CODES: readonly ErrorCode[] = [
   "SERIAL_NOT_AT_LOCATION",
   "SERIAL_DUPLICATE_IN_REQUEST",
   "BARCODE_TAKEN",
+  "FEATURE_IN_USE",
 ];
 
 // A detail that starts with "row N" names the row of an import or expected list that failed.
