@@ -2005,6 +2005,15 @@ export type Database = {
           value_thb: number;
         }[];
       };
+      stock_for_products: {
+        Args: { p_product_ids: string[] };
+        Returns: {
+          pack_qty_per_unit: number;
+          pack_uom: string;
+          product_id: string;
+          total_ea: number;
+        }[];
+      };
       stock_on_hand_totals: {
         Args: {
           p_customer_id?: string;

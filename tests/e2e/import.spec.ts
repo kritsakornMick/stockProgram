@@ -99,7 +99,7 @@ test("a file with one bad row shows the error, a fixed file imports, and a repea
     .getByText(`${prefix}-1`)
     .first()
     .locator("xpath=ancestor::tr")
-    .getByRole("link", { name: "เปิด" })
+    .getByRole("link")
     .click();
   await expect(page.getByTestId("pack-size")).toContainText("= 24 EA");
 

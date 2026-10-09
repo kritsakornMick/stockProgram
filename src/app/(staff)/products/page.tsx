@@ -1,11 +1,13 @@
 import {
   PackageIcon,
   PackagePlusIcon,
+  PlusIcon,
   PrinterIcon,
   SearchIcon,
   UploadIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { DataTable, type Column } from "@/components/data-table";
@@ -27,6 +29,8 @@ import {
 } from "@/features/products/search";
 import { logger } from "@/lib/logger";
 import { createGuardedClient } from "@/lib/auth";
+import { formatAmount, formatUnitCost, isFreePrice } from "@/lib/money";
+import { formatPackQty } from "@/lib/uom";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = { title: "สินค้า · Pinnacle Express" };
@@ -42,30 +46,100 @@ type ProductRow = {
   track_lots: boolean;
   track_expiry: boolean;
   track_serial: boolean;
+  standard_cost: number | null;
+  selling_price: number | null;
   customers: { code: string } | null;
   isLow?: boolean;
+  totalEa?: number;
+  packUom?: string | null;
+  packQty?: number | null;
 };
 
-function trackingSummary(row: ProductRow): string {
-  const parts: string[] = [];
-  if (row.track_lots) parts.push("ล็อต");
-  if (row.track_expiry) parts.push("BBD");
-  if (row.track_serial) parts.push("Serial");
-  return parts.length > 0 ? parts.join(" · ") : "-";
-}
-
+// A catalogue row (docs/phase-3b F4): a thumbnail placeholder (images come in Phase 4), the name
+// and the material code, the owner as a chip, the stock in EA and packs, the cost and the selling
+// price, and the status. The name opens the product.
 const COLUMNS: Column<ProductRow>[] = [
-  { key: "sku", header: "รหัสสินค้า", cell: (row) => row.sku, mono: true },
-  { key: "name", header: "ชื่อสินค้า", cell: (row) => row.name },
+  {
+    key: "product",
+    header: "สินค้า",
+    cell: (row) => (
+      <span className="flex min-w-0 items-center gap-3 text-left">
+        <span
+          aria-hidden="true"
+          className="flex size-11 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+        >
+          <PackageIcon className="size-5" />
+        </span>
+        <span className="min-w-0">
+          <Link
+            href={`/products/${row.id}`}
+            className="block max-w-[22rem] truncate font-semibold hover:underline"
+            title={row.name}
+          >
+            {row.name}
+          </Link>
+          <span
+            className="block font-mono text-[13px] whitespace-nowrap text-muted-foreground"
+            title={row.sku}
+          >
+            {row.sku}
+          </span>
+        </span>
+      </span>
+    ),
+  },
   {
     key: "customer",
-    header: "เจ้าของสินค้า",
-    cell: (row) => row.customers?.code ?? "-",
-    mono: true,
+    header: "เจ้าของ",
+    cell: (row) => (
+      <span
+        className="inline-flex rounded-sm border border-border bg-muted px-2 font-mono text-[13px] font-medium"
+        title={row.customers?.code ?? undefined}
+      >
+        {row.customers?.code ?? "-"}
+      </span>
+    ),
   },
-  { key: "unit", header: "หน่วย", cell: (row) => row.unit },
-  { key: "tracking", header: "ติดตาม", cell: trackingSummary },
-  { key: "qr", header: "รหัส QR", cell: (row) => row.qr_code, mono: true },
+  {
+    key: "stock",
+    header: "คงเหลือ",
+    align: "right",
+    cell: (row) => (
+      <span data-testid="product-stock">
+        <span className="font-semibold">
+          {(row.totalEa ?? 0).toLocaleString("th-TH")} {row.unit}
+        </span>
+        {row.packUom ? (
+          <span className="block text-[13px] text-muted-foreground">
+            {formatPackQty(
+              row.totalEa ?? 0,
+              { uom: row.packUom, perUnit: row.packQty ?? null },
+              row.unit,
+            )}
+          </span>
+        ) : null}
+      </span>
+    ),
+  },
+  {
+    key: "cost",
+    header: "ต้นทุน (บาท)",
+    align: "right",
+    cell: (row) => formatUnitCost(row.standard_cost),
+  },
+  {
+    key: "price",
+    header: "ราคาขาย (บาท)",
+    align: "right",
+    cell: (row) =>
+      row.selling_price === null ? (
+        "-"
+      ) : isFreePrice(row.selling_price) ? (
+        <StatusBadge status="price.free" />
+      ) : (
+        formatAmount(row.selling_price)
+      ),
+  },
   {
     key: "status",
     header: "สถานะ",
@@ -74,15 +148,6 @@ const COLUMNS: Column<ProductRow>[] = [
         <StatusBadge status={row.is_active ? "active" : "inactive"} />
         {row.isLow ? <StatusBadge status="low-stock" /> : null}
       </span>
-    ),
-  },
-  {
-    key: "open",
-    header: "ดู",
-    cell: (row) => (
-      <LinkButton href={`/products/${row.id}`} variant="secondary" size="sm">
-        เปิด
-      </LinkButton>
     ),
   },
 ];
@@ -115,7 +180,7 @@ async function ProductList({ params }: { params: Params }) {
   let query = supabase
     .from("products")
     .select(
-      "id, sku, name, unit, barcode, qr_code, is_active, track_lots, track_expiry, track_serial, customers(code)",
+      "id, sku, name, unit, barcode, qr_code, is_active, track_lots, track_expiry, track_serial, standard_cost, selling_price, customers(code)",
     )
     .order("sku", { ascending: true })
     .order("id", { ascending: true })
@@ -140,10 +205,26 @@ async function ProductList({ params }: { params: Params }) {
   }
 
   const hasMore = data.length > PAGE_SIZE;
-  const rows = (data.slice(0, PAGE_SIZE) as ProductRow[]).map((row) => ({
-    ...row,
-    isLow: lowIds.has(row.id),
-  }));
+  const page = data.slice(0, PAGE_SIZE) as ProductRow[];
+  // The stock of the whole page in one query.
+  const stockResult = await supabase.rpc("stock_for_products", {
+    p_product_ids: page.map((row) => row.id),
+  });
+  if (stockResult.error)
+    logger.error("products.stock_failed", stockResult.error);
+  const stockById = new Map(
+    (stockResult.data ?? []).map((row) => [row.product_id, row]),
+  );
+  const rows = page.map((row) => {
+    const stock = stockById.get(row.id);
+    return {
+      ...row,
+      isLow: lowIds.has(row.id),
+      totalEa: Number(stock?.total_ea ?? 0),
+      packUom: stock?.pack_uom ?? null,
+      packQty: stock?.pack_qty_per_unit ?? null,
+    };
+  });
   const last = rows.at(-1);
 
   const base = new URLSearchParams();
@@ -272,7 +353,6 @@ export default function ProductsPage(props: PageProps<"/products">) {
     <>
       <PageHeader
         title="สินค้า"
-        description="ค้นหาด้วยรหัสสินค้า ชื่อ บาร์โค้ด หรือรหัส QR"
         actions={
           <>
             <LinkButton href="/products/import" variant="secondary">
@@ -280,7 +360,7 @@ export default function ProductsPage(props: PageProps<"/products">) {
               นำเข้าจากไฟล์
             </LinkButton>
             <LinkButton href="/products/new">
-              <PackagePlusIcon aria-hidden="true" />
+              <PlusIcon aria-hidden="true" />
               เพิ่มสินค้า
             </LinkButton>
           </>
