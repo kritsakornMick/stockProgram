@@ -154,7 +154,7 @@ export function ScanLookup({ customers }: { customers: CustomerChoice[] }) {
           ))}
           <Link
             href={`/serials?q=${encodeURIComponent(result.serial)}`}
-            className="text-base font-semibold text-info hover:underline"
+            className="inline-flex min-h-11 items-center text-base font-semibold text-info hover:underline"
           >
             ดูประวัติทั้งหมดของ Serial นี้
           </Link>

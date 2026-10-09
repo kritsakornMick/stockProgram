@@ -162,6 +162,12 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* A visible 2px ring on every keyboard-focused control (DESIGN v2.8). Components that draw their
+     own ring set outline-none, which wins over this base rule. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
   html {
     @apply font-sans;
   }

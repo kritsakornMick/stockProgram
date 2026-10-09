@@ -97,6 +97,12 @@ export function StaffShell({
 }) {
   return (
     <FeaturesProvider features={features}>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-3 focus:text-base focus:font-semibold focus:shadow-md"
+      >
+        ข้ามไปที่เนื้อหา
+      </a>
       <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
         <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-nav-border bg-nav py-5 text-nav-foreground lg:flex">
           <Link
@@ -128,7 +134,10 @@ export function StaffShell({
               </div>
             </div>
           </header>
-          <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-28 md:p-6 lg:pb-6">
+          <main
+            id="main"
+            className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-28 md:p-6 lg:pb-6"
+          >
             {children}
           </main>
         </div>
