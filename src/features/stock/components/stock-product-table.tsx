@@ -73,7 +73,7 @@ export function StockProductTable({
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card">
       <table
-        className="w-full min-w-[52rem] text-left text-[14px]"
+        className="w-full text-left text-[14px] md:min-w-[52rem]"
         data-testid="stock-product-table"
       >
         <caption className="sr-only">สต็อกคงเหลือตามสินค้า</caption>
@@ -85,21 +85,27 @@ export function StockProductTable({
             <th scope="col" className="px-3 py-2.5">
               สินค้า
             </th>
-            <th scope="col" className="px-3 py-2.5">
+            <th scope="col" className="hidden px-3 py-2.5 md:table-cell">
               เจ้าของ
             </th>
-            <th scope="col" className="px-3 py-2.5 text-right">
+            <th
+              scope="col"
+              className="hidden px-3 py-2.5 text-right md:table-cell"
+            >
               คงเหลือ
             </th>
-            <th scope="col" className="px-3 py-2.5 text-right">
+            <th
+              scope="col"
+              className="hidden px-3 py-2.5 text-right md:table-cell"
+            >
               มูลค่า (บาท)
             </th>
             {features.lots ? (
-              <th scope="col" className="px-3 py-2.5">
+              <th scope="col" className="hidden px-3 py-2.5 md:table-cell">
                 BBD ใกล้สุด
               </th>
             ) : null}
-            <th scope="col" className="px-3 py-2.5">
+            <th scope="col" className="hidden px-3 py-2.5 md:table-cell">
               สถานะ
             </th>
           </tr>
@@ -174,16 +180,27 @@ function ProductRow({
           <span className="block truncate" title={row.name}>
             {row.name}
           </span>
-        </td>
-        <td className="px-3 py-2.5">
-          <span
-            className="inline-flex rounded-sm border border-border bg-muted px-2 font-mono text-[13px] font-medium"
-            title={row.customerCode}
-          >
-            {row.customerCode}
+          <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 md:hidden">
+            <OwnerChip code={row.customerCode} />
+            <span className="font-semibold tabular-nums">
+              {row.totalEa.toLocaleString("th-TH")} {row.unit}
+            </span>
+            {row.rowsWithoutCost > 0 ? (
+              <span data-testid="no-cost">
+                <StatusBadge status="cost.missing" />
+              </span>
+            ) : (
+              <span className="tabular-nums" data-testid="row-value">
+                {formatAmount(row.valueThb)}
+              </span>
+            )}
+            <StatusChips row={row} />
           </span>
         </td>
-        <td className="px-3 py-2.5 text-right tabular-nums">
+        <td className="hidden px-3 py-2.5 md:table-cell">
+          <OwnerChip code={row.customerCode} />
+        </td>
+        <td className="hidden px-3 py-2.5 text-right tabular-nums md:table-cell">
           <span className="font-semibold">
             {row.totalEa.toLocaleString("th-TH")} {row.unit}
           </span>
@@ -202,7 +219,7 @@ function ProductRow({
             </span>
           ) : null}
         </td>
-        <td className="px-3 py-2.5 text-right tabular-nums">
+        <td className="hidden px-3 py-2.5 text-right tabular-nums md:table-cell">
           {row.rowsWithoutCost > 0 ? (
             <span data-testid="no-cost">
               <StatusBadge status="cost.missing" />
@@ -212,23 +229,12 @@ function ProductRow({
           )}
         </td>
         {features.lots ? (
-          <td className="px-3 py-2.5 whitespace-nowrap">
+          <td className="hidden px-3 py-2.5 whitespace-nowrap md:table-cell">
             {formatBbd(row.nearestExpiry)}
           </td>
         ) : null}
-        <td className="px-3 py-2.5">
-          <span className="flex flex-wrap gap-1">
-            {features.lots && row.hasExpired ? (
-              <StatusBadge status="expiry.expired" />
-            ) : null}
-            {features.lots && !row.hasExpired && row.hasSoon ? (
-              <StatusBadge status="expiry.soon" />
-            ) : null}
-            {row.isLow ? <StatusBadge status="low-stock" /> : null}
-            {!row.hasExpired && !row.hasSoon && !row.isLow ? (
-              <StatusBadge status="stock.ok" />
-            ) : null}
-          </span>
+        <td className="hidden px-3 py-2.5 md:table-cell">
+          <StatusChips row={row} />
         </td>
       </tr>
       {expanded ? (
@@ -284,5 +290,34 @@ function ProductRow({
         </tr>
       ) : null}
     </>
+  );
+}
+
+function OwnerChip({ code }: { code: string }) {
+  return (
+    <span
+      className="inline-flex rounded-sm border border-border bg-muted px-2 font-mono text-[13px] font-medium"
+      title={code}
+    >
+      {code}
+    </span>
+  );
+}
+
+function StatusChips({ row }: { row: ProductStockRow }) {
+  const features = useFeatures();
+  return (
+    <span className="flex flex-wrap gap-1">
+      {features.lots && row.hasExpired ? (
+        <StatusBadge status="expiry.expired" />
+      ) : null}
+      {features.lots && !row.hasExpired && row.hasSoon ? (
+        <StatusBadge status="expiry.soon" />
+      ) : null}
+      {row.isLow ? <StatusBadge status="low-stock" /> : null}
+      {!row.hasExpired && !row.hasSoon && !row.isLow ? (
+        <StatusBadge status="stock.ok" />
+      ) : null}
+    </span>
   );
 }

@@ -78,12 +78,16 @@ test("receiving with a cost per CS shows the value, and the stock list adds up",
     await page.goto(
       `/stock?customer=${fx.customerA.id}&q=${encodeURIComponent(fx.p1.sku)}`,
     );
-    await expect(page.getByTestId("no-cost").first()).toBeVisible();
+    await expect(
+      page.locator('[data-testid="no-cost"]:visible').first(),
+    ).toBeVisible();
     // Only rows without a cost
     await page.goto(
       `/stock?customer=${fx.customerA.id}&q=${encodeURIComponent(fx.p1.sku)}&nocost=1`,
     );
-    await expect(page.getByTestId("no-cost").first()).toBeVisible();
+    await expect(
+      page.locator('[data-testid="no-cost"]:visible').first(),
+    ).toBeVisible();
   } finally {
     await context.close();
   }
@@ -150,7 +154,9 @@ test("a pool with a known average: stock value, value by activity and the cost t
     await page.goto(
       `/stock?customer=${fx.customerA.id}&q=${encodeURIComponent(sku)}`,
     );
-    await expect(page.getByTestId("row-value").first()).toHaveText("575.00");
+    await expect(
+      page.locator('[data-testid="row-value"]:visible').first(),
+    ).toHaveText("575.00");
 
     // The issue is worth 15 x 23.00 = 345.00
     await page.goto(`/reports/value-by-activity?customer=${fx.customerA.id}`);
@@ -202,7 +208,9 @@ test("a pool with a known average: stock value, value by activity and the cost t
     await admin.goto(
       `/stock?customer=${fx.customerA.id}&q=${encodeURIComponent(sku)}`,
     );
-    await expect(admin.getByTestId("row-value").first()).toHaveText("625.00");
+    await expect(
+      admin.locator('[data-testid="row-value"]:visible').first(),
+    ).toHaveText("625.00");
   } finally {
     await adminContext.close();
   }

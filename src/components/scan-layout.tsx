@@ -33,7 +33,7 @@ export function ScanLayout({
       <div className="flex items-center justify-between gap-3 bg-sidebar px-4 py-3 text-sidebar-foreground">
         <span className="truncate text-base font-semibold">{context}</span>
         {chip ? (
-          <span className="shrink-0 rounded-sm bg-primary px-2 py-1 font-mono text-[13px] font-medium text-primary-foreground">
+          <span className="shrink-0 rounded-sm bg-info px-2 py-1 font-mono text-[13px] font-medium text-info-foreground">
             {chip}
           </span>
         ) : null}

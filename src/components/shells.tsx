@@ -56,12 +56,12 @@ function UserChip({
 // The three actions every staff page has in its header (docs/phase-3b D6, F5).
 function QuickActions() {
   const base =
-    "inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-base font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring";
+    "min-h-11 items-center gap-1.5 rounded-md border px-3 text-base font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <div className="flex items-center gap-2" data-testid="quick-actions">
       <Link
         href="/scan"
-        className={`${base} border-border bg-card hover:bg-muted`}
+        className={`${base} inline-flex border-border bg-card hover:bg-muted`}
       >
         <ScanLineIcon className="size-5" aria-hidden="true" />
         สแกน

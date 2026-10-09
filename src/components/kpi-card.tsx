@@ -28,7 +28,7 @@ export function KpiCard({
       </span>
       <span
         className={cn(
-          "text-[40px] leading-tight font-bold tabular-nums",
+          "text-[28px] leading-tight font-bold tabular-nums md:text-[40px]",
           danger && "text-danger",
         )}
       >
