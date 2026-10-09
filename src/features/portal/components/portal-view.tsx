@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { loadPortalAction } from "@/features/portal/actions";
+import { PortalStockTable } from "@/features/portal/components/portal-stock-table";
 import {
   PORTAL_SHOWN_ROWS,
   type PortalData,
@@ -22,15 +23,14 @@ import { PresetLinks } from "@/features/stock/components/preset-links";
 import { formatBbd, formatDateCe, formatNumber } from "@/lib/dates";
 import { formatAmount, formatThbCompact, formatUnitCost } from "@/lib/money";
 import { useLiveQuery } from "@/lib/realtime/use-live-query";
-import { expiryState } from "@/lib/uom";
 import { cn } from "@/lib/utils";
 
 const TABS: { id: PortalTab; label: string }[] = [
   { id: "stock", label: "สต็อกของฉัน" },
   { id: "documents", label: "เอกสารรับ/ส่ง" },
+  { id: "sales", label: "ยอดขาย" },
   { id: "movement", label: "Stock Movement Report" },
   { id: "value", label: "มูลค่าเบิกออกตามกิจกรรม" },
-  { id: "sales", label: "ยอดขาย" },
 ];
 
 const TYPE_LABELS: Record<string, string> = {
@@ -155,9 +155,9 @@ export function PortalView({
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
         <LiveKpiCard
           testId="portal-kpi-total"
-          label="สินค้าคงเหลือทั้งหมด"
+          label="สินค้าคงเหลือ (EA)"
           value={formatNumber(k.totalEaOnHand)}
-          hint="ชิ้น (หน่วย EA) ไม่รวมของชำรุด"
+          hint={`${formatNumber(k.skusWithStock)} รายการ · รับเข้า ${formatNumber(k.receivedWeekEa)} · ส่งออก ${formatNumber(k.issuedWeekEa)} สัปดาห์นี้`}
         />
         <LiveKpiCard
           testId="portal-kpi-value"
@@ -176,41 +176,11 @@ export function PortalView({
           hint={`กำไรขั้นต้น ${formatThbCompact(k.grossProfitMonthThb)}`}
         />
         <LiveKpiCard
-          testId="portal-kpi-skus"
-          label="รหัสสินค้าที่มีสต็อก"
-          value={formatNumber(k.skusWithStock)}
-          hint="รายการ"
-        />
-        <LiveKpiCard
-          testId="portal-kpi-near"
-          label="ใกล้หมดอายุ"
-          value={formatNumber(k.lotsNearBbd)}
-          hint="ล็อตที่ BBD ภายใน 30 วัน"
-        />
-        <LiveKpiCard
-          testId="portal-kpi-expired"
-          label="หมดอายุแล้ว"
-          value={formatNumber(k.expiredLots)}
-          hint="ล็อตที่ยังมียอดคงเหลือ"
+          testId="portal-kpi-attention"
+          label="ต้องดำเนินการ"
+          value={formatNumber(k.lotsNearBbd + k.expiredLots)}
+          hint={`ใกล้หมดอายุ ${formatNumber(k.lotsNearBbd)} · หมดอายุแล้ว ${formatNumber(k.expiredLots)} ล็อต`}
           danger={k.expiredLots > 0}
-        />
-        <LiveKpiCard
-          testId="portal-kpi-received"
-          label="รับเข้าสัปดาห์นี้"
-          value={formatNumber(k.receivedWeekEa)}
-          hint="ชิ้น (หน่วย EA)"
-        />
-        <LiveKpiCard
-          testId="portal-kpi-issued"
-          label="ส่งออกสัปดาห์นี้"
-          value={formatNumber(k.issuedWeekEa)}
-          hint="ชิ้น (หน่วย EA)"
-        />
-        <LiveKpiCard
-          testId="portal-kpi-open"
-          label="เอกสารที่ยังเปิดอยู่"
-          value={formatNumber(k.openDocuments)}
-          hint="ใบรับและใบส่งที่ยังไม่ปิด"
         />
       </div>
 
@@ -225,7 +195,7 @@ export function PortalView({
             className={cn(
               "inline-flex min-h-11 items-center rounded-md border px-4 text-base font-semibold",
               tab.id === params.tab
-                ? "border-foreground bg-primary text-primary-foreground"
+                ? "border-info bg-info-soft text-info-soft-foreground"
                 : "border-border bg-card hover:bg-muted",
             )}
           >
@@ -268,100 +238,7 @@ export function PortalView({
           ) : (
             <>
               <ShownNote count={data.stock.length} truncated={data.truncated} />
-              <TableCard minWidth="min-w-[52rem]" testId="portal-stock-table">
-                <caption className="sr-only">Stock Amount Report</caption>
-                <thead>
-                  <tr className="bg-muted">
-                    <Th en="Material Code" th="รหัสสินค้า" />
-                    <Th en="Material Description" th="ชื่อสินค้า" />
-                    <Th en="Lot No." th="เลขล็อต" />
-                    <Th en="BBD" th="วันหมดอายุ" />
-                    <Th en="Qty in EA" th="จำนวน (EA)" right />
-                    <Th en="Qty in packs" th="จำนวนเป็นลัง" right />
-                    <Th en="Damaged (EA)" th="ชำรุด (EA)" right />
-                    <Th en="Unit cost (THB/EA)" th="ต้นทุน/EA (บาท)" right />
-                    <Th en="Value (THB)" th="มูลค่า (บาท)" right />
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.stock.map((row, index) => {
-                    const state = expiryState(row.daysLeft);
-                    return (
-                      <tr
-                        key={`${row.materialCode}-${row.lotNo}-${index}`}
-                        data-expiry={state}
-                        className={cn(
-                          "border-t border-border",
-                          state === "expired" && "bg-danger-soft",
-                          state === "soon" && "bg-warning-soft",
-                        )}
-                      >
-                        <td className="px-3 py-2 font-mono font-semibold">
-                          {row.materialCode}
-                        </td>
-                        <td className="px-3 py-2">{row.description}</td>
-                        <td className="px-3 py-2 font-mono">
-                          {row.lotNo ?? "-"}
-                        </td>
-                        <td className="px-3 py-2">
-                          {formatBbd(row.bbd)}
-                          {state === "expired" ? (
-                            <>
-                              {" "}
-                              <StatusBadge status="expiry.expired" />
-                            </>
-                          ) : null}
-                          {state === "soon" ? (
-                            <>
-                              {" "}
-                              <StatusBadge status="expiry.soon" />
-                            </>
-                          ) : null}
-                          {row.daysLeft !== null ? (
-                            <span className="block text-[13px] text-muted-foreground tabular-nums">
-                              {row.daysLeft < 0
-                                ? `หมดอายุมา ${formatNumber(-row.daysLeft)} วัน`
-                                : `อีก ${formatNumber(row.daysLeft)} วัน`}
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                          {formatNumber(row.qtyEa)}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          {row.packDisplay}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          {row.qtyDamagedEa > 0
-                            ? formatNumber(row.qtyDamagedEa)
-                            : "-"}
-                        </td>
-                        {row.valueThb === null ? (
-                          <td
-                            colSpan={2}
-                            className="px-3 py-2 text-right"
-                            data-testid="portal-no-cost"
-                          >
-                            <StatusBadge status="cost.missing" />
-                          </td>
-                        ) : (
-                          <>
-                            <td className="px-3 py-2 text-right tabular-nums">
-                              {formatUnitCost(row.unitCost)}
-                            </td>
-                            <td
-                              className="px-3 py-2 text-right tabular-nums"
-                              data-testid="portal-row-value"
-                            >
-                              {formatAmount(row.valueThb)}
-                            </td>
-                          </>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </TableCard>
+              <PortalStockTable rows={data.stock} />
             </>
           )}
         </section>

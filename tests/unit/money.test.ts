@@ -10,6 +10,7 @@ import {
   formatThbCompact,
   formatUnitCost,
   isValidCostText,
+  sumAmounts,
 } from "@/lib/money";
 
 describe("formatThb", () => {
@@ -143,5 +144,32 @@ describe("prices", () => {
     expect(pricePerBase("-1", 24)).toBeNull();
     expect(pricePerBase("1.234", 24)).toBeNull();
     expect(pricePerBase("10", 0)).toBeNull();
+  });
+});
+
+describe("sumAmounts", () => {
+  it("adds amounts exactly, without float drift", () => {
+    expect(sumAmounts([0.1, 0.2])).toEqual({ total: "0.30", unknown: 0 });
+    expect(sumAmounts(["1440.00", 345.5, "0.05"])).toEqual({
+      total: "1785.55",
+      unknown: 0,
+    });
+  });
+
+  it("skips unknown amounts and counts them", () => {
+    expect(sumAmounts([100, null, "", undefined])).toEqual({
+      total: "100.00",
+      unknown: 3,
+    });
+  });
+
+  it("has no total when nothing is known", () => {
+    expect(sumAmounts([null, null])).toEqual({ total: null, unknown: 2 });
+    expect(sumAmounts([])).toEqual({ total: null, unknown: 0 });
+  });
+
+  it("handles negative and small amounts", () => {
+    expect(sumAmounts([-345, 0.05])).toEqual({ total: "-344.95", unknown: 0 });
+    expect(sumAmounts([0.04, -0.04])).toEqual({ total: "0.00", unknown: 0 });
   });
 });

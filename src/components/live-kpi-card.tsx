@@ -39,7 +39,10 @@ export function LiveKpiCard({
         {value}
       </span>
       {hint ? (
-        <span className={cn("text-[13px]", "text-muted-foreground")}>
+        <span
+          className={cn("text-[13px]", "text-muted-foreground")}
+          data-testid={testId ? `${testId}-hint` : undefined}
+        >
           {hint}
         </span>
       ) : null}

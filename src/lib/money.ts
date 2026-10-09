@@ -79,6 +79,30 @@ export function formatThbCompact(value: MoneyInput): string {
   return thb.format(number);
 }
 
+// The total of amounts the database gave (at most 2 decimals each), for a product row that groups
+// lots. It adds whole satang with BigInt, so it is exact. Unknown amounts (null) are skipped and
+// counted in `unknown`; `total` is null when no amount is known.
+export function sumAmounts(values: MoneyInput[]): {
+  total: string | null;
+  unknown: number;
+} {
+  let satang = 0n;
+  let known = 0;
+  for (const value of values) {
+    const number = toNumber(value);
+    if (number === null) continue;
+    satang += BigInt(number.toFixed(2).replace(".", ""));
+    known += 1;
+  }
+  if (known === 0) return { total: null, unknown: values.length };
+  const negative = satang < 0n;
+  const digits = (negative ? -satang : satang).toString().padStart(3, "0");
+  return {
+    total: `${negative ? "-" : ""}${digits.slice(0, -2)}.${digits.slice(-2)}`,
+    unknown: values.length - known,
+  };
+}
+
 // A price typed in a form: digits with up to 2 decimals (THB per unit). 0 is a price (free goods).
 export const PRICE_PATTERN = /^[0-9]{1,12}(\.[0-9]{1,2})?$/;
 

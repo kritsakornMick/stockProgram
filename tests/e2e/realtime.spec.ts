@@ -325,10 +325,9 @@ test("3. the brand-owner portal updates live when staff issue stock, and another
 
     const totalCell = owner.page.getByTestId("portal-kpi-total-value");
     await expect(totalCell).toHaveText(money(77));
-    const issuedBefore = await owner.page
-      .getByTestId("portal-kpi-issued-value")
-      .innerText();
-    expect(issuedBefore).toBe("0");
+    await expect(owner.page.getByTestId("portal-kpi-total-hint")).toContainText(
+      "ส่งออก 0 สัปดาห์นี้",
+    );
     const shopTotal = await shop
       .getByTestId("portal-kpi-total-value")
       .innerText();
@@ -339,8 +338,8 @@ test("3. the brand-owner portal updates live when staff issue stock, and another
     await issueEa(staffApi, fx, fx.p1.id, 5);
 
     await expect(totalCell).toHaveText(money(72), { timeout: 5_000 });
-    await expect(owner.page.getByTestId("portal-kpi-issued-value")).toHaveText(
-      "5",
+    await expect(owner.page.getByTestId("portal-kpi-total-hint")).toContainText(
+      "ส่งออก 5 สัปดาห์นี้",
     );
     await expect(
       owner.page.getByTestId("portal-stock-table").locator("tr", {

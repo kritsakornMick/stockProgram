@@ -41,7 +41,7 @@ export function PresetLinks({
             className={cn(
               "inline-flex min-h-11 items-center rounded-md border px-3 text-base font-medium",
               active
-                ? "border-foreground bg-primary text-primary-foreground"
+                ? "border-info bg-info-soft text-info-soft-foreground"
                 : "border-border bg-card hover:bg-muted",
             )}
           >

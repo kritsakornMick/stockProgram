@@ -103,7 +103,7 @@ export function NotificationBell({
           className={cn(
             "inline-flex min-w-6 items-center justify-center rounded-sm px-1.5 text-[13px] leading-6 font-bold tabular-nums",
             shown.unread > 0
-              ? "bg-primary text-primary-foreground"
+              ? "bg-info text-info-foreground"
               : "bg-muted text-muted-foreground",
           )}
         >

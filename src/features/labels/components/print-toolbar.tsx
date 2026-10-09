@@ -40,7 +40,7 @@ export function PrintToolbar({
             className={cn(
               "inline-flex h-11 items-center rounded-md border px-3 text-base font-medium",
               preset.key === current
-                ? "border-foreground bg-primary text-primary-foreground"
+                ? "border-info bg-info-soft text-info-soft-foreground"
                 : "border-border bg-card hover:bg-muted",
             )}
           >
