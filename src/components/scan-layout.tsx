@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 
 // Frame of a scan screen (docs/DESIGN.md §5.2), designed for one thumb on a phone:
 // a charcoal context bar, the scan input, a result band, content, and a fixed amber action.
+// On a phone the action sticks above the 4rem bottom bar of the staff shell (bottom-16).
 // No modals inside scan flows: use inline panels.
 export function ScanLayout({
   context,
@@ -43,7 +44,9 @@ export function ScanLayout({
         {children}
       </div>
       {action ? (
-        <div className="sticky bottom-0 bg-background p-4 pt-2">{action}</div>
+        <div className="sticky bottom-16 bg-background p-4 pt-2 lg:bottom-0">
+          {action}
+        </div>
       ) : null}
     </div>
   );

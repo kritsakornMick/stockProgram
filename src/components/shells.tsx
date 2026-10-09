@@ -32,9 +32,17 @@ function SignOutButton({
   );
 }
 
-function UserChip({ user }: { user: CurrentUser }) {
+function UserChip({
+  user,
+  align = "end",
+}: {
+  user: CurrentUser;
+  align?: "start" | "end";
+}) {
   return (
-    <div className="flex min-w-0 flex-col items-end leading-tight">
+    <div
+      className={`flex min-w-0 flex-col leading-tight ${align === "end" ? "items-end" : "items-start"}`}
+    >
       <span className="max-w-[12rem] truncate text-base font-semibold">
         {user.fullName || user.email}
       </span>
@@ -112,7 +120,9 @@ export function StaffShell({
             <div className="ml-auto flex items-center gap-3 md:gap-4">
               <QuickActions />
               <NotificationBellLoader audience="staff" />
-              <UserChip user={user} />
+              <div className="hidden md:block">
+                <UserChip user={user} />
+              </div>
               <div className="hidden lg:block">
                 <SignOutButton />
               </div>
@@ -124,7 +134,12 @@ export function StaffShell({
         </div>
         <BottomNav
           role={user.role}
-          menuFooter={<SignOutButton variant="ghost" />}
+          menuFooter={
+            <div className="flex flex-col gap-2">
+              <UserChip user={user} align="start" />
+              <SignOutButton variant="ghost" />
+            </div>
+          }
         />
       </div>
     </FeaturesProvider>

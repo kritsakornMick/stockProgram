@@ -125,6 +125,10 @@ export function SidebarNav({ role }: { role: AppRole }) {
   );
 }
 
+function isCurrent(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 // Phone navigation (DESIGN v2.4): a bottom bar with สแกน, + รับสินค้า, − เบิกสินค้า and เมนู. The
 // menu opens an inline panel with the six items, "เพิ่มเติม" and the extra slot (sign out).
 export function BottomNav({
@@ -185,9 +189,12 @@ export function BottomNav({
             key={href}
             href={href}
             onClick={close}
+            aria-current={isCurrent(pathname, href) ? "page" : undefined}
             className={cn(
-              "flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium",
-              pathname === href && "text-nav-active-foreground",
+              "flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              isCurrent(pathname, href)
+                ? "bg-nav-active text-nav-active-foreground"
+                : "hover:bg-nav-hover",
             )}
           >
             <Icon className="size-6" aria-hidden="true" />
@@ -200,7 +207,7 @@ export function BottomNav({
           aria-expanded={open}
           aria-controls="mobile-menu"
           onClick={() => setOpen((value) => !value)}
-          className="flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium"
+          className="flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium outline-none hover:bg-nav-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
           {open ? (
             <XIcon className="size-6" aria-hidden="true" />
