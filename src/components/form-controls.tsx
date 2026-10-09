@@ -1,10 +1,24 @@
 import { AlertCircleIcon } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-// Thai label above the control, help text and a field-level error below it (DESIGN §6).
+type ControlProps = {
+  id?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
+};
+
+// Thai label above the control, help text and a field-level error below it (DESIGN §6). The
+// control gets aria-describedby (hint and error) and aria-invalid, so a screen reader reads the
+// message with the field.
 export function FormField({
   label,
   htmlFor,
@@ -22,6 +36,19 @@ export function FormField({
   children: ReactNode;
   className?: string;
 }) {
+  const describedBy =
+    [hint ? `${htmlFor}-hint` : null, error ? `${htmlFor}-error` : null]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  const control =
+    isValidElement<ControlProps>(children) &&
+    children.props.id === htmlFor &&
+    describedBy
+      ? cloneElement(children as ReactElement<ControlProps>, {
+          "aria-describedby": children.props["aria-describedby"] ?? describedBy,
+          "aria-invalid": error ? true : children.props["aria-invalid"],
+        })
+      : children;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <Label htmlFor={htmlFor} className="text-base leading-snug font-semibold">
@@ -32,7 +59,7 @@ export function FormField({
           </span>
         ) : null}
       </Label>
-      {children}
+      {control}
       {hint ? (
         <p id={`${htmlFor}-hint`} className="text-sm text-muted-foreground">
           {hint}
@@ -131,5 +158,34 @@ export function FormMessage({
     >
       {children}
     </p>
+  );
+}
+
+// Two columns on a desktop, one on a phone (DESIGN v2.7).
+export function FormGrid({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("grid gap-4 md:grid-cols-2", className)}>{children}</div>
+  );
+}
+
+// A group of related fields with a heading.
+export function FormSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+      <legend className="px-1 text-lg font-semibold">{title}</legend>
+      {children}
+    </fieldset>
   );
 }

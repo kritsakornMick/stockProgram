@@ -289,7 +289,6 @@ export default function IssuesPage(props: PageProps<"/issues">) {
     <>
       <PageHeader
         title="เบิก/ส่งออก"
-        description="ใบเบิก/ส่งสินค้าออก ตามเอกสารการส่ง (เบิกตามลำดับหมดอายุก่อน)"
         actions={
           <LinkButton href="/issues/new">
             <PlusIcon aria-hidden="true" />

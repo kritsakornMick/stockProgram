@@ -77,3 +77,12 @@ export function adminApi() {
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
 }
+
+// Opens the "เพิ่มเติม" block of a form (optional fields are collapsed there). Safe to call when
+// it is already open.
+export async function openMoreFields(page: Page) {
+  const more = page.getByTestId("more-fields");
+  if ((await more.getAttribute("open")) === null) {
+    await more.locator("summary").click();
+  }
+}

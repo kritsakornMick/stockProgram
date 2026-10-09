@@ -32,7 +32,7 @@ export default function AdjustPage() {
         title="ปรับยอดสต็อก"
         backHref="/stock"
         backLabel="สต็อก"
-        description="เลือกสินค้า ตำแหน่ง และล็อต ใส่จำนวนที่เพิ่มหรือลดพร้อมเหตุผล ทุกการปรับถูกบันทึกในประวัติและแก้ย้อนหลังไม่ได้"
+        description="ทุกการปรับถูกบันทึกในประวัติและแก้ย้อนหลังไม่ได้"
       />
       <Suspense fallback={<Skeleton className="h-96 w-full max-w-2xl" />}>
         <Adjust />

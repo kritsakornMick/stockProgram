@@ -9,9 +9,12 @@ import { toast } from "sonner";
 import {
   CheckboxField,
   FormField,
+  FormGrid,
   FormMessage,
+  FormSection,
   NativeSelect,
 } from "@/components/form-controls";
+import { MoreFields } from "@/components/more-fields";
 import { LinkButton } from "@/components/link-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
@@ -64,7 +67,7 @@ export function CustomerForm({
   return (
     <ActionForm
       action={formAction}
-      className="flex max-w-2xl flex-col gap-4"
+      className="flex max-w-3xl flex-col gap-4"
       noValidate
     >
       {state?.ok === false && state.error ? (
@@ -74,89 +77,106 @@ export function CustomerForm({
         <input type="hidden" name="id" value={defaults.id} />
       ) : null}
 
-      {mode === "create" ? (
-        <FormField
-          label="รหัสเจ้าของสินค้า"
-          htmlFor="code"
-          required
-          hint="ตัวอักษรอังกฤษพิมพ์ใหญ่ ตัวเลข หรือ - ยาว 2-20 ตัว เช่น SHOP-A (แก้ไขภายหลังไม่ได้)"
-          error={fieldErrors?.code}
-        >
-          <Input
-            id="code"
-            name="code"
-            className="font-mono uppercase"
-            autoComplete="off"
-            aria-invalid={fieldErrors?.code ? true : undefined}
-          />
-        </FormField>
-      ) : (
-        <FormField label="รหัสเจ้าของสินค้า" htmlFor="code-readonly">
-          <Input
-            id="code-readonly"
-            value={defaults.code ?? ""}
-            className="font-mono"
-            disabled
-            readOnly
-          />
-        </FormField>
-      )}
+      <FormSection title="เจ้าของสินค้า">
+        <FormGrid>
+          {mode === "create" ? (
+            <FormField
+              label="รหัสเจ้าของสินค้า"
+              htmlFor="code"
+              required
+              hint="ตัวอักษรอังกฤษพิมพ์ใหญ่ ตัวเลข หรือ - ยาว 2-20 ตัว เช่น SHOP-A (แก้ไขภายหลังไม่ได้)"
+              error={fieldErrors?.code}
+            >
+              <Input
+                id="code"
+                name="code"
+                className="font-mono uppercase"
+                autoComplete="off"
+              />
+            </FormField>
+          ) : (
+            <FormField label="รหัสเจ้าของสินค้า" htmlFor="code-readonly">
+              <Input
+                id="code-readonly"
+                value={defaults.code ?? ""}
+                className="font-mono"
+                disabled
+                readOnly
+              />
+            </FormField>
+          )}
+          <FormField
+            label="ชื่อ"
+            htmlFor="name"
+            required
+            error={fieldErrors?.name}
+          >
+            <Input id="name" name="name" defaultValue={defaults.name ?? ""} />
+          </FormField>
+        </FormGrid>
+      </FormSection>
 
-      <FormField label="ชื่อ" htmlFor="name" required error={fieldErrors?.name}>
-        <Input
-          id="name"
-          name="name"
-          defaultValue={defaults.name ?? ""}
-          aria-invalid={fieldErrors?.name ? true : undefined}
-        />
-      </FormField>
-      <div className="grid gap-4 md:grid-cols-2">
-        <FormField
-          label="ผู้ติดต่อ"
-          htmlFor="contactName"
-          error={fieldErrors?.contactName}
-        >
-          <Input
-            id="contactName"
-            name="contactName"
-            defaultValue={defaults.contactName ?? ""}
-          />
-        </FormField>
-        <FormField label="เบอร์โทร" htmlFor="phone" error={fieldErrors?.phone}>
-          <Input
-            id="phone"
-            name="phone"
-            inputMode="tel"
-            defaultValue={defaults.phone ?? ""}
-          />
-        </FormField>
-      </div>
-      <FormField
-        label="อีเมล"
-        htmlFor="contactEmail"
-        error={fieldErrors?.email}
+      <MoreFields
+        label="เพิ่มเติม (ผู้ติดต่อ)"
+        hasError={Boolean(
+          fieldErrors?.contactName ||
+          fieldErrors?.phone ||
+          fieldErrors?.email ||
+          fieldErrors?.address,
+        )}
       >
-        <Input
-          id="contactEmail"
-          name="email"
-          type="email"
-          inputMode="email"
-          defaultValue={defaults.email ?? ""}
-          aria-invalid={fieldErrors?.email ? true : undefined}
-        />
-      </FormField>
-      <FormField label="ที่อยู่" htmlFor="address" error={fieldErrors?.address}>
-        <Input
-          id="address"
-          name="address"
-          defaultValue={defaults.address ?? ""}
-        />
-      </FormField>
+        <FormGrid>
+          <FormField
+            label="ผู้ติดต่อ"
+            htmlFor="contactName"
+            error={fieldErrors?.contactName}
+          >
+            <Input
+              id="contactName"
+              name="contactName"
+              defaultValue={defaults.contactName ?? ""}
+            />
+          </FormField>
+          <FormField
+            label="เบอร์โทร"
+            htmlFor="phone"
+            error={fieldErrors?.phone}
+          >
+            <Input
+              id="phone"
+              name="phone"
+              inputMode="tel"
+              defaultValue={defaults.phone ?? ""}
+            />
+          </FormField>
+          <FormField
+            label="อีเมล"
+            htmlFor="contactEmail"
+            error={fieldErrors?.email}
+          >
+            <Input
+              id="contactEmail"
+              name="email"
+              type="email"
+              inputMode="email"
+              defaultValue={defaults.email ?? ""}
+            />
+          </FormField>
+          <FormField
+            label="ที่อยู่"
+            htmlFor="address"
+            error={fieldErrors?.address}
+          >
+            <Input
+              id="address"
+              name="address"
+              defaultValue={defaults.address ?? ""}
+            />
+          </FormField>
+        </FormGrid>
+      </MoreFields>
 
-      <fieldset className="flex flex-col gap-4 rounded-md border border-border bg-card p-4">
-        <legend className="px-1 text-lg font-semibold">
-          ค่าเริ่มต้นของสินค้าใหม่
-        </legend>
+      <FormSection title="ค่าเริ่มต้นของสินค้าใหม่">
         <CheckboxField
           id="defaultTrackLots"
           name="defaultTrackLots"
@@ -189,7 +209,7 @@ export function CustomerForm({
             <option value="no">ปิด</option>
           </NativeSelect>
         </FormField>
-      </fieldset>
+      </FormSection>
 
       <div className="flex flex-wrap gap-2">
         <SubmitButton>

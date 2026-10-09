@@ -7,9 +7,12 @@ import { toast } from "sonner";
 
 import {
   FormField,
+  FormGrid,
   FormMessage,
+  FormSection,
   NativeSelect,
 } from "@/components/form-controls";
+import { MoreFields } from "@/components/more-fields";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
 import type { CustomerOption } from "@/features/customers/queries";
@@ -43,7 +46,7 @@ export function ReceiptForm({
   return (
     <ActionForm
       action={formAction}
-      className="flex max-w-2xl flex-col gap-4"
+      className="flex max-w-3xl flex-col gap-4"
       noValidate
     >
       {state?.ok === false && state.error ? (
@@ -57,76 +60,92 @@ export function ReceiptForm({
         suppressHydrationWarning
       />
 
-      <FormField
-        label="เจ้าของสินค้า"
-        htmlFor="customerId"
-        required
-        error={fieldErrors?.customerId}
-      >
-        <NativeSelect id="customerId" name="customerId" defaultValue="">
-          <option value="">เลือกเจ้าของสินค้า</option>
-          {customers.map((customer) => (
-            <option key={customer.id} value={customer.id}>
-              {customer.code} · {customer.name}
-            </option>
-          ))}
-        </NativeSelect>
-      </FormField>
+      <FormSection title="ใบรับสินค้า">
+        <FormGrid>
+          <FormField
+            label="เจ้าของสินค้า"
+            htmlFor="customerId"
+            required
+            error={fieldErrors?.customerId}
+          >
+            <NativeSelect id="customerId" name="customerId" defaultValue="">
+              <option value="">เลือกเจ้าของสินค้า</option>
+              {customers.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.code} · {customer.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+          <FormField
+            label="คลังที่รับเข้า"
+            htmlFor="warehouseId"
+            required
+            error={fieldErrors?.warehouseId}
+          >
+            <NativeSelect
+              id="warehouseId"
+              name="warehouseId"
+              defaultValue={warehouses.length === 1 ? warehouses[0]?.id : ""}
+            >
+              <option value="">เลือกคลัง</option>
+              {warehouses.map((warehouse) => (
+                <option key={warehouse.id} value={warehouse.id}>
+                  {warehouse.code} · {warehouse.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+          <FormField
+            label="เลขที่ Invoice เจ้าของสินค้า"
+            htmlFor="supplierInvoiceNo"
+            hint="เลขที่ใน Invoice ที่เจ้าของสินค้าส่งมาพร้อมของ"
+            error={fieldErrors?.supplierInvoiceNo}
+            className="md:col-span-2"
+          >
+            <Input
+              id="supplierInvoiceNo"
+              name="supplierInvoiceNo"
+              autoComplete="off"
+            />
+          </FormField>
+        </FormGrid>
+      </FormSection>
 
-      <FormField
-        label="คลังที่รับเข้า"
-        htmlFor="warehouseId"
-        required
-        error={fieldErrors?.warehouseId}
+      <MoreFields
+        hasError={Boolean(
+          fieldErrors?.activityRef ||
+          fieldErrors?.receivedDate ||
+          fieldErrors?.note,
+        )}
       >
-        <NativeSelect
-          id="warehouseId"
-          name="warehouseId"
-          defaultValue={warehouses.length === 1 ? warehouses[0]?.id : ""}
-        >
-          <option value="">เลือกคลัง</option>
-          {warehouses.map((warehouse) => (
-            <option key={warehouse.id} value={warehouse.id}>
-              {warehouse.code} · {warehouse.name}
-            </option>
-          ))}
-        </NativeSelect>
-      </FormField>
-
-      <FormField
-        label="เลขที่ Invoice เจ้าของสินค้า"
-        htmlFor="supplierInvoiceNo"
-        hint="เลขที่ใน Invoice ที่เจ้าของสินค้าส่งมาพร้อมของ"
-        error={fieldErrors?.supplierInvoiceNo}
-      >
-        <Input
-          id="supplierInvoiceNo"
-          name="supplierInvoiceNo"
-          autoComplete="off"
-        />
-      </FormField>
-
-      <FormField
-        label="กิจกรรม/แคมเปญ"
-        htmlFor="activityRef"
-        hint="ข้อความอิสระ เช่น Pet Expo 2026"
-        error={fieldErrors?.activityRef}
-      >
-        <Input id="activityRef" name="activityRef" autoComplete="off" />
-      </FormField>
-
-      <FormField
-        label="วันที่รับ"
-        htmlFor="receivedDate"
-        error={fieldErrors?.receivedDate}
-        hint="ไม่ใส่ = วันนี้ ห้ามเป็นวันในอนาคต"
-      >
-        <Input id="receivedDate" name="receivedDate" type="date" max={today} />
-      </FormField>
-
-      <FormField label="หมายเหตุ" htmlFor="note" error={fieldErrors?.note}>
-        <Input id="note" name="note" autoComplete="off" />
-      </FormField>
+        <FormGrid>
+          <FormField
+            label="กิจกรรม/แคมเปญ"
+            htmlFor="activityRef"
+            hint="ข้อความอิสระ เช่น Pet Expo 2026"
+            error={fieldErrors?.activityRef}
+          >
+            <Input id="activityRef" name="activityRef" autoComplete="off" />
+          </FormField>
+          <FormField
+            label="วันที่รับ"
+            htmlFor="receivedDate"
+            error={fieldErrors?.receivedDate}
+            hint="ไม่ใส่ = วันนี้ ห้ามเป็นวันในอนาคต"
+          >
+            <Input
+              id="receivedDate"
+              name="receivedDate"
+              type="date"
+              max={today}
+            />
+          </FormField>
+        </FormGrid>
+        <FormField label="หมายเหตุ" htmlFor="note" error={fieldErrors?.note}>
+          <Input id="note" name="note" autoComplete="off" />
+        </FormField>
+      </MoreFields>
 
       <div>
         <SubmitButton>สร้างใบรับสินค้า</SubmitButton>

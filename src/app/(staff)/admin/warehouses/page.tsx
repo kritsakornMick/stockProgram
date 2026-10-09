@@ -86,7 +86,6 @@ export default function WarehousesPage() {
     <>
       <PageHeader
         title="คลังสินค้า"
-        description="ระบบรองรับหลายคลัง แต่ละคลังมีตำแหน่งจัดเก็บของตัวเอง"
         actions={
           <LinkButton href="/admin/warehouses/new">เพิ่มคลัง</LinkButton>
         }

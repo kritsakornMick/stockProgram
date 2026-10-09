@@ -229,10 +229,7 @@ export default function MovementsReportPage(
 ) {
   return (
     <>
-      <PageHeader
-        title="การเคลื่อนไหวสต็อก"
-        description="ประวัติรับ-จ่าย-ย้าย-ปรับ ทุกรายการ ใครทำ เมื่อไหร่ ด้วยเหตุผลอะไร (แก้ไขหรือลบย้อนหลังไม่ได้)"
-      />
+      <PageHeader title="การเคลื่อนไหวสต็อก" />
       <Suspense fallback={<Skeleton className="mb-4 h-56 w-full" />}>
         <ControlsFromParams searchParams={props.searchParams} />
       </Suspense>

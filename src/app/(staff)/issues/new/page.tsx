@@ -39,7 +39,6 @@ export default function NewIssuePage(props: PageProps<"/issues/new">) {
         title="สร้างใบเบิก/ส่งสินค้าออก"
         backHref="/issues"
         backLabel="เบิก/ส่งออก"
-        description="สร้างแล้วจึงสแกนสินค้าที่จะเบิก"
       />
       <Suspense fallback={<Skeleton className="h-96 w-full max-w-2xl" />}>
         <NewIssueFromParams searchParams={props.searchParams} />

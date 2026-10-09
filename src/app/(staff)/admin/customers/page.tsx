@@ -112,7 +112,6 @@ export default function CustomersPage() {
     <>
       <PageHeader
         title="เจ้าของสินค้า"
-        description="ร้านค้าและแบรนด์ที่ฝากสินค้า (ปิดใช้งานได้ ลบไม่ได้)"
         actions={
           <LinkButton href="/admin/customers/new">
             เพิ่มเจ้าของสินค้า

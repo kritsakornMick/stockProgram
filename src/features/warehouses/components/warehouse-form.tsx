@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
 import { toast } from "sonner";
 
-import { FormField, FormMessage } from "@/components/form-controls";
+import { FormField, FormGrid, FormMessage } from "@/components/form-controls";
 import { LinkButton } from "@/components/link-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
@@ -45,7 +45,7 @@ export function WarehouseForm({
   return (
     <ActionForm
       action={formAction}
-      className="flex max-w-xl flex-col gap-4"
+      className="flex max-w-3xl flex-col gap-4"
       noValidate
     >
       {state?.ok === false && state.error ? (
@@ -55,53 +55,61 @@ export function WarehouseForm({
         <input type="hidden" name="id" value={defaults.id} />
       ) : null}
 
-      {mode === "create" ? (
+      <FormGrid>
+        {mode === "create" ? (
+          <FormField
+            label="รหัสคลัง"
+            htmlFor="code"
+            required
+            hint="ตัวอักษรอังกฤษพิมพ์ใหญ่ ตัวเลข หรือ - ยาว 2-20 ตัว เช่น WH1 (แก้ไขภายหลังไม่ได้) ระบบจะสร้างตำแหน่ง RECEIVING และ DAMAGED ให้อัตโนมัติ"
+            error={fieldErrors?.code}
+          >
+            <Input
+              id="code"
+              name="code"
+              className="font-mono uppercase"
+              autoComplete="off"
+              aria-invalid={fieldErrors?.code ? true : undefined}
+            />
+          </FormField>
+        ) : (
+          <FormField label="รหัสคลัง" htmlFor="code-readonly">
+            <Input
+              id="code-readonly"
+              value={defaults.code ?? ""}
+              className="font-mono"
+              disabled
+              readOnly
+            />
+          </FormField>
+        )}
         <FormField
-          label="รหัสคลัง"
-          htmlFor="code"
+          label="ชื่อคลัง"
+          htmlFor="name"
           required
-          hint="ตัวอักษรอังกฤษพิมพ์ใหญ่ ตัวเลข หรือ - ยาว 2-20 ตัว เช่น WH1 (แก้ไขภายหลังไม่ได้) ระบบจะสร้างตำแหน่ง RECEIVING และ DAMAGED ให้อัตโนมัติ"
-          error={fieldErrors?.code}
+          error={fieldErrors?.name}
         >
           <Input
-            id="code"
-            name="code"
-            className="font-mono uppercase"
-            autoComplete="off"
-            aria-invalid={fieldErrors?.code ? true : undefined}
+            id="name"
+            name="name"
+            defaultValue={defaults.name ?? ""}
+            aria-invalid={fieldErrors?.name ? true : undefined}
           />
         </FormField>
-      ) : (
-        <FormField label="รหัสคลัง" htmlFor="code-readonly">
+        <FormField
+          label="ที่อยู่"
+          htmlFor="address"
+          error={fieldErrors?.address}
+          className="md:col-span-2"
+        >
           <Input
-            id="code-readonly"
-            value={defaults.code ?? ""}
-            className="font-mono"
-            disabled
-            readOnly
+            id="address"
+            name="address"
+            defaultValue={defaults.address ?? ""}
           />
         </FormField>
-      )}
-      <FormField
-        label="ชื่อคลัง"
-        htmlFor="name"
-        required
-        error={fieldErrors?.name}
-      >
-        <Input
-          id="name"
-          name="name"
-          defaultValue={defaults.name ?? ""}
-          aria-invalid={fieldErrors?.name ? true : undefined}
-        />
-      </FormField>
-      <FormField label="ที่อยู่" htmlFor="address" error={fieldErrors?.address}>
-        <Input
-          id="address"
-          name="address"
-          defaultValue={defaults.address ?? ""}
-        />
-      </FormField>
+      </FormGrid>
+
       <div className="flex flex-wrap gap-2">
         <SubmitButton>
           {mode === "create" ? (

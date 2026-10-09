@@ -50,7 +50,6 @@ export default function NewReceiptPage() {
         title="สร้างใบรับสินค้า"
         backHref="/receiving"
         backLabel="รับสินค้า"
-        description="สร้างแล้วจึงใส่รายการตาม Invoice (ถ้ามี) และสแกนรับของ"
       />
       <Suspense fallback={<Skeleton className="h-96 w-full max-w-2xl" />}>
         <InvoiceGate>

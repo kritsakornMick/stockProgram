@@ -154,10 +154,7 @@ async function ResultFromParams({
 export default function SerialsPage(props: PageProps<"/serials">) {
   return (
     <>
-      <PageHeader
-        title="ค้นหา Serial"
-        description="ดูว่า Serial อยู่ที่ไหน สถานะอะไร และเคยผ่านอะไรมาบ้าง"
-      />
+      <PageHeader title="ค้นหา Serial" />
       <form
         method="get"
         action="/serials"

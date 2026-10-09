@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import {
   FormField,
+  FormGrid,
   FormMessage,
   NativeSelect,
 } from "@/components/form-controls";
@@ -83,7 +84,7 @@ export function UserForm({
   return (
     <ActionForm
       action={formAction}
-      className="flex max-w-xl flex-col gap-4"
+      className="flex max-w-3xl flex-col gap-4"
       noValidate
     >
       {state?.ok === false && state.error ? (
@@ -93,90 +94,92 @@ export function UserForm({
         <input type="hidden" name="id" value={defaults.id} />
       ) : null}
 
-      {mode === "create" ? (
+      <FormGrid>
+        {mode === "create" ? (
+          <FormField
+            label="อีเมล"
+            htmlFor="email"
+            required
+            error={fieldErrors?.email}
+          >
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              aria-invalid={fieldErrors?.email ? true : undefined}
+            />
+          </FormField>
+        ) : (
+          <FormField label="อีเมล" htmlFor="email-readonly">
+            <Input
+              id="email-readonly"
+              value={defaults.email ?? ""}
+              disabled
+              readOnly
+            />
+          </FormField>
+        )}
+
         <FormField
-          label="อีเมล"
-          htmlFor="email"
+          label="ชื่อ-นามสกุล"
+          htmlFor="fullName"
           required
-          error={fieldErrors?.email}
+          error={fieldErrors?.fullName}
         >
           <Input
-            id="email"
-            name="email"
-            type="email"
-            inputMode="email"
+            id="fullName"
+            name="fullName"
+            defaultValue={defaults.fullName ?? ""}
             autoComplete="off"
-            aria-invalid={fieldErrors?.email ? true : undefined}
+            aria-invalid={fieldErrors?.fullName ? true : undefined}
           />
         </FormField>
-      ) : (
-        <FormField label="อีเมล" htmlFor="email-readonly">
-          <Input
-            id="email-readonly"
-            value={defaults.email ?? ""}
-            disabled
-            readOnly
-          />
-        </FormField>
-      )}
 
-      <FormField
-        label="ชื่อ-นามสกุล"
-        htmlFor="fullName"
-        required
-        error={fieldErrors?.fullName}
-      >
-        <Input
-          id="fullName"
-          name="fullName"
-          defaultValue={defaults.fullName ?? ""}
-          autoComplete="off"
-          aria-invalid={fieldErrors?.fullName ? true : undefined}
-        />
-      </FormField>
-
-      <FormField
-        label="บทบาท"
-        htmlFor="role"
-        required
-        error={fieldErrors?.role}
-      >
-        <NativeSelect
-          id="role"
-          name="role"
-          value={role}
-          onChange={(event) => setRole(event.target.value as AppRole)}
-        >
-          {ROLE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </NativeSelect>
-      </FormField>
-
-      {role === "customer" ? (
         <FormField
-          label="เจ้าของสินค้า"
-          htmlFor="customerId"
+          label="บทบาท"
+          htmlFor="role"
           required
-          error={fieldErrors?.customerId}
+          error={fieldErrors?.role}
         >
           <NativeSelect
-            id="customerId"
-            name="customerId"
-            defaultValue={defaults.customerId ?? ""}
-            aria-invalid={fieldErrors?.customerId ? true : undefined}
+            id="role"
+            name="role"
+            value={role}
+            onChange={(event) => setRole(event.target.value as AppRole)}
           >
-            <option value="">เลือกเจ้าของสินค้า</option>
-            {customers.map((customer) => (
-              <option key={customer.id} value={customer.id}>
-                {customer.code} · {customer.name}
+            {ROLE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
               </option>
             ))}
           </NativeSelect>
         </FormField>
-      ) : null}
+
+        {role === "customer" ? (
+          <FormField
+            label="เจ้าของสินค้า"
+            htmlFor="customerId"
+            required
+            error={fieldErrors?.customerId}
+          >
+            <NativeSelect
+              id="customerId"
+              name="customerId"
+              defaultValue={defaults.customerId ?? ""}
+              aria-invalid={fieldErrors?.customerId ? true : undefined}
+            >
+              <option value="">เลือกเจ้าของสินค้า</option>
+              {customers.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.code} · {customer.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+        ) : null}
+      </FormGrid>
 
       <div className="flex flex-wrap gap-2">
         <SubmitButton>

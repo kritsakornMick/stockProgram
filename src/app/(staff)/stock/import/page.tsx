@@ -33,7 +33,7 @@ export default function StockImportPage() {
         title="นำเข้าสต็อกตั้งต้น"
         backHref="/stock"
         backLabel="สต็อก"
-        description="นำเข้ายอดตั้งต้นหรือรับเข้าครั้งละมากๆ จากไฟล์ ระบบสร้างใบรับสินค้าที่ปิดแล้วให้ 1 ใบ"
+        description="ระบบสร้างใบรับสินค้าที่ปิดแล้วให้ 1 ใบ"
       />
       <Suspense fallback={<Skeleton className="h-96 w-full max-w-xl" />}>
         <ImportContent />

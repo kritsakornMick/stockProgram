@@ -449,10 +449,7 @@ async function ReportFromParams({
 export default function ClientReportPage(props: PageProps<"/reports/client">) {
   return (
     <>
-      <PageHeader
-        title="รายงานลูกค้า"
-        description="รายงานรูปแบบที่เจ้าของสินค้าใช้ (รายสัปดาห์ รายเดือน และรายงานหลังส่งสินค้า) ส่งออกเป็น Excel ได้"
-      />
+      <PageHeader title="รายงานลูกค้า" />
       <AutoRefreshToggle
         liveKey="client-report"
         subscriptions={[

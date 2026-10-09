@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { expect, test, type Page } from "@playwright/test";
 
 import { storageStatePath } from "./auth-state";
+import { openMoreFields } from "./helpers";
 import { createStockFixture, type StockFixture } from "./stock-fixtures";
 
 // Phase 2 flows, in one story per fixture: receive against an invoice, issue by FEFO, report,
@@ -48,6 +49,7 @@ test("receiving against an invoice: expected list, scan, reconciliation, close a
     .selectOption(fx.customerA.id);
   await page.getByLabel("คลังที่รับเข้า").selectOption(fx.warehouse.id);
   await page.getByLabel("เลขที่ Invoice เจ้าของสินค้า").fill(invoice);
+  await openMoreFields(page);
   await page.getByLabel("กิจกรรม/แคมเปญ").fill("Pet Expo E2E");
   await page.getByRole("button", { name: "สร้างใบรับสินค้า" }).click();
   await expect(page).toHaveURL(/\/receiving\/[0-9a-f-]{36}$/);
@@ -179,6 +181,7 @@ test("goods issue follows FEFO, closes with a delivery document, and the client 
     .getByRole("combobox", { name: "เจ้าของสินค้า" })
     .selectOption(fx.customerA.id);
   await page.getByLabel("คลังที่เบิก").selectOption(fx.warehouse.id);
+  await openMoreFields(page);
   await page.getByLabel("กิจกรรม/แคมเปญ").fill("Pet Expo E2E");
   await page.getByLabel("ปลายทาง").fill("Booth E2E");
   await page.getByRole("button", { name: "สร้างใบเบิก/ส่งสินค้าออก" }).click();

@@ -85,7 +85,6 @@ export default function UsersPage() {
     <>
       <PageHeader
         title="ผู้ใช้"
-        description="ผู้ดูแลระบบสร้างบัญชีทั้งหมด (ไม่มีการสมัครเอง)"
         actions={
           <LinkButton href="/admin/users/new">
             <UserPlusIcon aria-hidden="true" />

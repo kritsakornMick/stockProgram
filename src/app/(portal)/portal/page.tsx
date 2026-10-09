@@ -93,10 +93,7 @@ async function Portal({
 export default function PortalHomePage(props: PageProps<"/portal">) {
   return (
     <>
-      <PageHeader
-        title="ภาพรวมสต็อกของฉัน"
-        description="สินค้าที่ฝากไว้กับ Pinnacle Express อัปเดตเองเมื่อมีการรับหรือส่งสินค้า (ดูได้อย่างเดียว)"
-      />
+      <PageHeader title="ภาพรวมสต็อกของฉัน" />
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <Portal searchParams={props.searchParams} />
       </Suspense>

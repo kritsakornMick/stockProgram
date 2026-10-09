@@ -322,7 +322,6 @@ function ReceivingContent(props: {
     <>
       <PageHeader
         title="รับสินค้า"
-        description="ใบรับสินค้าเข้าคลังตาม Invoice ของเจ้าของสินค้า"
         actions={
           <LinkButton href="/receiving/new">
             <PlusIcon aria-hidden="true" />

@@ -8,9 +8,12 @@ import { toast } from "sonner";
 
 import {
   FormField,
+  FormGrid,
   FormMessage,
+  FormSection,
   NativeSelect,
 } from "@/components/form-controls";
+import { MoreFields } from "@/components/more-fields";
 import { useFeatures } from "@/components/features-provider";
 import { LinkButton } from "@/components/link-button";
 import { SubmitButton } from "@/components/submit-button";
@@ -98,10 +101,19 @@ export function ProductForm({
     }
   }, [state, mode, router]);
 
+  const moreHasError = Boolean(
+    fieldErrors?.description ||
+    fieldErrors?.barcode ||
+    fieldErrors?.reorderPoint ||
+    fieldErrors?.trackLots ||
+    fieldErrors?.trackExpiry ||
+    fieldErrors?.trackSerial,
+  );
+
   return (
     <ActionForm
       action={formAction}
-      className="flex max-w-2xl flex-col gap-4"
+      className="flex max-w-3xl flex-col gap-4"
       noValidate
     >
       {state?.ok === false && state.error ? (
@@ -111,164 +123,160 @@ export function ProductForm({
         <input type="hidden" name="id" value={defaults.id} />
       ) : null}
 
-      {mode === "create" ? (
-        <FormField
-          label="เจ้าของสินค้า"
-          htmlFor="customerId"
-          required
-          hint="เลือกแล้วเปลี่ยนภายหลังไม่ได้"
-          error={fieldErrors?.customerId}
-        >
-          <NativeSelect
-            id="customerId"
-            name="customerId"
-            defaultValue={defaults.customerId ?? ""}
-            aria-invalid={fieldErrors?.customerId ? true : undefined}
+      <FormSection title="ข้อมูลสินค้า">
+        <FormGrid>
+          {mode === "create" ? (
+            <FormField
+              label="เจ้าของสินค้า"
+              htmlFor="customerId"
+              required
+              hint="เลือกแล้วเปลี่ยนภายหลังไม่ได้"
+              error={fieldErrors?.customerId}
+              className="md:col-span-2"
+            >
+              <NativeSelect
+                id="customerId"
+                name="customerId"
+                defaultValue={defaults.customerId ?? ""}
+              >
+                <option value="">เลือกเจ้าของสินค้า</option>
+                {customers.map((customer) => (
+                  <option key={customer.id} value={customer.id}>
+                    {customer.code} · {customer.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FormField>
+          ) : (
+            <FormField
+              label="เจ้าของสินค้า"
+              htmlFor="customer-readonly"
+              hint="เปลี่ยนไม่ได้ เพราะจะทำให้ประวัติสต็อกผิด"
+              className="md:col-span-2"
+            >
+              <Input
+                id="customer-readonly"
+                value={defaults.customerLabel ?? ""}
+                disabled
+                readOnly
+              />
+            </FormField>
+          )}
+          <FormField
+            label="รหัสสินค้า (Material Code)"
+            htmlFor="sku"
+            required
+            error={fieldErrors?.sku}
           >
-            <option value="">เลือกเจ้าของสินค้า</option>
-            {customers.map((customer) => (
-              <option key={customer.id} value={customer.id}>
-                {customer.code} · {customer.name}
-              </option>
-            ))}
-          </NativeSelect>
-        </FormField>
-      ) : (
+            <Input
+              id="sku"
+              name="sku"
+              defaultValue={defaults.sku ?? ""}
+              className="font-mono"
+              autoComplete="off"
+            />
+          </FormField>
+          <FormField
+            label="ชื่อสินค้า"
+            htmlFor="name"
+            required
+            error={fieldErrors?.name}
+          >
+            <Input id="name" name="name" defaultValue={defaults.name ?? ""} />
+          </FormField>
+          <FormField
+            label="หน่วยนับ"
+            htmlFor="unit"
+            hint="หน่วยฐานของสต็อกและรายงาน"
+            error={fieldErrors?.unit}
+          >
+            <Input
+              id="unit"
+              name="unit"
+              defaultValue={defaults.unit ?? "EA"}
+              className="font-mono"
+            />
+          </FormField>
+        </FormGrid>
+      </FormSection>
+
+      <FormSection title="ต้นทุนและราคา">
+        <FormGrid>
+          <FormField
+            label="ต้นทุนมาตรฐาน (บาท/EA)"
+            htmlFor="standardCost"
+            hint="ใช้เป็นต้นทุนตั้งต้นตอนรับสินค้าที่ไม่ได้กรอกต้นทุน ไม่กรอกก็ได้"
+            error={fieldErrors?.standardCost}
+          >
+            <Input
+              id="standardCost"
+              name="standardCost"
+              inputMode="decimal"
+              defaultValue={defaults.standardCost ?? ""}
+              className="text-right tabular-nums"
+              autoComplete="off"
+            />
+          </FormField>
+          <FormField
+            label="ราคาขาย (บาท/EA)"
+            htmlFor="sellingPrice"
+            hint="ใช้เป็นราคาตั้งต้นตอนเบิก/ขาย ใส่ 0 ได้ถ้าเป็นของแจก/ตัวอย่าง"
+            error={fieldErrors?.sellingPrice}
+          >
+            <Input
+              id="sellingPrice"
+              name="sellingPrice"
+              inputMode="decimal"
+              defaultValue={defaults.sellingPrice ?? ""}
+              className="text-right tabular-nums"
+              autoComplete="off"
+            />
+          </FormField>
+        </FormGrid>
+      </FormSection>
+
+      <MoreFields hasError={moreHasError}>
         <FormField
-          label="เจ้าของสินค้า"
-          htmlFor="customer-readonly"
-          hint="เปลี่ยนไม่ได้ เพราะจะทำให้ประวัติสต็อกผิด"
+          label="คำอธิบาย"
+          htmlFor="description"
+          error={fieldErrors?.description}
         >
           <Input
-            id="customer-readonly"
-            value={defaults.customerLabel ?? ""}
-            disabled
-            readOnly
+            id="description"
+            name="description"
+            defaultValue={defaults.description ?? ""}
           />
         </FormField>
-      )}
-
-      <FormField
-        label="รหัสสินค้า (Material Code)"
-        htmlFor="sku"
-        required
-        error={fieldErrors?.sku}
-      >
-        <Input
-          id="sku"
-          name="sku"
-          defaultValue={defaults.sku ?? ""}
-          className="font-mono"
-          autoComplete="off"
-          aria-invalid={fieldErrors?.sku ? true : undefined}
-        />
-      </FormField>
-      <FormField
-        label="ชื่อสินค้า"
-        htmlFor="name"
-        required
-        error={fieldErrors?.name}
-      >
-        <Input
-          id="name"
-          name="name"
-          defaultValue={defaults.name ?? ""}
-          aria-invalid={fieldErrors?.name ? true : undefined}
-        />
-      </FormField>
-      <FormField
-        label="คำอธิบาย"
-        htmlFor="description"
-        error={fieldErrors?.description}
-      >
-        <Input
-          id="description"
-          name="description"
-          defaultValue={defaults.description ?? ""}
-        />
-      </FormField>
-      <div className="grid gap-4 md:grid-cols-3">
-        <FormField
-          label="หน่วยนับ"
-          htmlFor="unit"
-          hint="หน่วยฐานของสต็อกและรายงาน"
-          error={fieldErrors?.unit}
-        >
-          <Input
-            id="unit"
-            name="unit"
-            defaultValue={defaults.unit ?? "EA"}
-            className="font-mono"
-          />
-        </FormField>
-        <FormField
-          label="บาร์โค้ด (ถ้ามี)"
-          htmlFor="barcode"
-          error={fieldErrors?.barcode}
-        >
-          <Input
-            id="barcode"
-            name="barcode"
-            inputMode="numeric"
-            defaultValue={defaults.barcode ?? ""}
-            className="font-mono"
-          />
-        </FormField>
-        <FormField
-          label="จุดสั่งเติม"
-          htmlFor="reorderPoint"
-          hint="แจ้งเตือนเมื่อสต็อกต่ำกว่าจำนวนนี้"
-          error={fieldErrors?.reorderPoint}
-        >
-          <Input
-            id="reorderPoint"
-            name="reorderPoint"
-            inputMode="numeric"
-            defaultValue={String(defaults.reorderPoint ?? 0)}
-          />
-        </FormField>
-      </div>
-
-      <FormField
-        label="ต้นทุนมาตรฐาน (บาท/EA)"
-        htmlFor="standardCost"
-        hint="ใช้เป็นต้นทุนตั้งต้นตอนรับสินค้าที่ไม่ได้กรอกต้นทุน ไม่กรอกก็ได้"
-        error={fieldErrors?.standardCost}
-      >
-        <Input
-          id="standardCost"
-          name="standardCost"
-          inputMode="decimal"
-          defaultValue={defaults.standardCost ?? ""}
-          className="w-48 text-right tabular-nums"
-          autoComplete="off"
-          aria-invalid={fieldErrors?.standardCost ? true : undefined}
-        />
-      </FormField>
-
-      <FormField
-        label="ราคาขาย (บาท/EA)"
-        htmlFor="sellingPrice"
-        hint="ใช้เป็นราคาตั้งต้นตอนเบิก/ขาย ใส่ 0 ได้ถ้าเป็นของแจก/ตัวอย่าง"
-        error={fieldErrors?.sellingPrice}
-      >
-        <Input
-          id="sellingPrice"
-          name="sellingPrice"
-          inputMode="decimal"
-          defaultValue={defaults.sellingPrice ?? ""}
-          className="w-48 text-right tabular-nums"
-          autoComplete="off"
-          aria-invalid={fieldErrors?.sellingPrice ? true : undefined}
-        />
-      </FormField>
-
-      {features.lots || features.serials ? (
-        <fieldset className="flex flex-col gap-4 rounded-md border border-border bg-card p-4">
-          <legend className="px-1 text-lg font-semibold">
-            การติดตามสินค้า
-          </legend>
-          {features.lots ? (
+        <FormGrid>
+          <FormField
+            label="บาร์โค้ด (ถ้ามี)"
+            htmlFor="barcode"
+            error={fieldErrors?.barcode}
+          >
+            <Input
+              id="barcode"
+              name="barcode"
+              inputMode="numeric"
+              defaultValue={defaults.barcode ?? ""}
+              className="font-mono"
+            />
+          </FormField>
+          <FormField
+            label="จุดสั่งเติม"
+            htmlFor="reorderPoint"
+            hint="แจ้งเตือนเมื่อสต็อกต่ำกว่าจำนวนนี้"
+            error={fieldErrors?.reorderPoint}
+          >
+            <Input
+              id="reorderPoint"
+              name="reorderPoint"
+              inputMode="numeric"
+              defaultValue={String(defaults.reorderPoint ?? 0)}
+            />
+          </FormField>
+        </FormGrid>
+        {features.lots ? (
+          <FormGrid>
             <FlagSelect
               id="trackLots"
               label="ติดตามล็อต"
@@ -277,8 +285,6 @@ export function ProductForm({
               value={defaults.trackLots}
               error={fieldErrors?.trackLots}
             />
-          ) : null}
-          {features.lots ? (
             <FlagSelect
               id="trackExpiry"
               label="ติดตามวันหมดอายุ (BBD)"
@@ -287,19 +293,19 @@ export function ProductForm({
               value={defaults.trackExpiry}
               error={fieldErrors?.trackExpiry}
             />
-          ) : null}
-          {features.serials ? (
-            <FlagSelect
-              id="trackSerial"
-              label="ติดตามเลขประจำเครื่อง (Serial)"
-              hint="ต้องสแกนเลขประจำเครื่องทุกชิ้นตอนรับเข้าและตอนหยิบ เปลี่ยนไม่ได้เมื่อสินค้ามีสต็อกหรือประวัติ Serial แล้ว"
-              mode={mode}
-              value={defaults.trackSerial}
-              error={fieldErrors?.trackSerial}
-            />
-          ) : null}
-        </fieldset>
-      ) : null}
+          </FormGrid>
+        ) : null}
+        {features.serials ? (
+          <FlagSelect
+            id="trackSerial"
+            label="ติดตามเลขประจำเครื่อง (Serial)"
+            hint="ต้องสแกนเลขประจำเครื่องทุกชิ้นตอนรับเข้าและตอนหยิบ เปลี่ยนไม่ได้เมื่อสินค้ามีสต็อกหรือประวัติ Serial แล้ว"
+            mode={mode}
+            value={defaults.trackSerial}
+            error={fieldErrors?.trackSerial}
+          />
+        ) : null}
+      </MoreFields>
 
       <div className="flex flex-wrap gap-2">
         <SubmitButton>
