@@ -58,7 +58,7 @@ test("receiving against an invoice: expected list, scan, reconciliation, close a
   // The expected list from the invoice: two lines (the first in cases).
   await page.getByLabel("รหัสสินค้า แถว 1").fill(fx.p1.sku);
   await page.getByLabel("จำนวน แถว 1").fill("2");
-  await page.getByLabel("หน่วย แถว 1").fill("cs");
+  await page.getByLabel("หน่วยนับ แถว 1", { exact: true }).fill("cs");
   await page.getByRole("button", { name: "เพิ่มแถว" }).click();
   await page.getByLabel("รหัสสินค้า แถว 2").fill(fx.p2.sku);
   await page.getByLabel("จำนวน แถว 2").fill("100");

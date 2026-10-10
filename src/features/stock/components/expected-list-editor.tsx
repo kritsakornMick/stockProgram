@@ -237,7 +237,7 @@ export function ExpectedListEditor({
                 </td>
                 <td className="px-1 py-1">
                   <Input
-                    aria-label={`หน่วย แถว ${index + 1}`}
+                    aria-label={`หน่วยนับ แถว ${index + 1}`}
                     value={line.uom}
                     placeholder="EA"
                     onChange={(e) =>
