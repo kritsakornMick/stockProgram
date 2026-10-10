@@ -53,3 +53,6 @@ docs/private/
 
 # saved browser sessions of the E2E seed users
 tests/e2e/.auth/
+
+# database backups (db:backup): they hold real data, never commit
+/backups/

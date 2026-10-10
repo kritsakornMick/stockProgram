@@ -269,6 +269,18 @@ test("admin changes a setting and it is saved", async ({ page }) => {
   await expect(page.getByText("บันทึกการตั้งค่าเรียบร้อย")).toBeVisible();
 });
 
+test("settings show how full the database is against the 500 MB limit", async ({
+  page,
+}) => {
+  await page.goto("/admin/settings");
+  const card = page.getByTestId("db-size-card");
+  await expect(card).toBeVisible();
+  await expect(card.getByTestId("db-size-text")).toContainText(
+    /MB จาก 500\.0 MB \(\d+%\)/,
+  );
+  await expect(card.getByRole("progressbar")).toBeVisible();
+});
+
 test("deactivating a customer blocks its portal users, reactivating restores them", async ({
   page,
   browser,

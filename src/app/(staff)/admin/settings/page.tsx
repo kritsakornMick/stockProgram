@@ -3,11 +3,13 @@ import { Suspense } from "react";
 
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DbSizeCard } from "@/features/settings/components/db-size-card";
 import { FeaturesForm } from "@/features/settings/components/features-form";
 import { SettingsForm } from "@/features/settings/components/settings-form";
 import { parseFeatures } from "@/lib/features";
 import { logger } from "@/lib/logger";
 import { createGuardedClient } from "@/lib/auth";
+import { rpc } from "@/lib/db/rpc";
 
 export const metadata: Metadata = { title: "ตั้งค่า · Pinnacle Express" };
 
@@ -25,6 +27,13 @@ async function Settings() {
       "feature_portal",
     ]);
   if (error) logger.error("settings.read_failed", error);
+
+  const { data: size, error: sizeError } = await rpc(
+    supabase,
+    "admin_db_size",
+    {},
+  );
+  if (sizeError) logger.error("settings.db_size_failed", sizeError);
 
   const byKey = new Map((data ?? []).map((row) => [row.key, row.value]));
   const threshold = byKey.get("adjust_admin_threshold");
@@ -44,6 +53,7 @@ async function Settings() {
         serialDefaultNewProducts={serial === true}
       />
       <FeaturesForm features={features} />
+      <DbSizeCard usedBytes={typeof size === "number" ? size : null} />
     </div>
   );
 }

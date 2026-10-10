@@ -1341,6 +1341,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_db_size: { Args: Record<PropertyKey, never>; Returns: number };
       app_features: { Args: Record<PropertyKey, never>; Returns: Json };
       app_health: { Args: Record<PropertyKey, never>; Returns: Json };
       close_inbound_receipt: {

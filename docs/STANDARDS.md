@@ -71,6 +71,13 @@ tests/unit/  tests/e2e/
 docs/                      STANDARDS, phase reports, reviews, manuals, screenshots
 ```
 
+### Proposed, not yet enforced (portability, Phase 4)
+
+The owner may later move the system to plain PostgreSQL on a Thai VPS (`docs/portability.md`). To keep that move small, new code follows these two rules where practical. They are not checked by lint yet; Phase 4 follows them for the code it adds and lists the exceptions in its report.
+
+- Features reach the database only through `src/lib/db/*` (today these are thin doors over the Supabase clients: `src/lib/db/rpc.ts` for the typed `rpc()` call and `src/lib/db/server.ts` for `createUserDb()` and `createAdminDb()`). Put new reads in `features/<domain>/queries.ts` and writes in `actions.ts`; do not call a Supabase client from a page or a component.
+- Features reach authentication only through `src/lib/auth.ts` (`requireRole`, `authorizeAction`, `createGuardedClient`). Do not call `supabase.auth.*` anywhere else.
+
 ---
 
 ## 4. TypeScript and code style

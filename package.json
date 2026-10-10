@@ -16,6 +16,8 @@
     "test:e2e:prod": "tsx scripts/run-e2e-prod.ts",
     "db:push": "tsx scripts/db-push.ts",
     "db:types": "tsx scripts/db-types.ts",
+    "db:backup": "tsx scripts/db-backup.ts",
+    "db:restore": "tsx scripts/db-restore.ts",
     "seed:dev": "tsx scripts/seed-dev.ts",
     "check": "npm run lint && npm run typecheck && npm run test && npm run test:db && npm run build",
     "bootstrap:admin": "tsx scripts/bootstrap-admin.ts",
