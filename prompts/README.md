@@ -12,7 +12,8 @@
 | `phase-1-auth-catalog.md` | ✅ เสร็จและรีวิวแล้ว (`docs/phase-1-review.md`) |
 | `phase-2-stock.md` | ✅ เสร็จและรีวิวแล้ว (`docs/phase-2-review.md`) |
 | `phase-3-realtime.md` | ✅ เสร็จและรีวิวแล้ว (`docs/phase-3-review.md`) |
-| `phase-3b-cost-sales-ux.md` | ✅ **พร้อมใช้:** ต้นทุน/มูลค่าสต็อก, ราคาขาย/ยอดขาย, ผูกบาร์โค้ด/สแกนค้นหา, หน้าจอเรียบง่าย |
+| `phase-3b-cost-sales-ux.md` | ✅ เสร็จและรีวิวแล้ว (`docs/phase-3b-review.md`) |
+| `phase-4-orders.md` | ✅ **พร้อมใช้:** ออเดอร์ หยิบ แพ็ก ส่ง รับคืน, หน้าเช็คพัสดุ, ลูกค้าดูออเดอร์, เตรียมย้าย VPS |
 | `drafts/phase-4 … phase-7` | 📝 ร่าง: **ยังไม่ต้องใช้** Opus จะปรับให้ตรงกับโค้ดจริงหลังรีวิวเฟสก่อนหน้า แล้วย้ายออกมาไว้ที่ `prompts/` ทีละไฟล์ |
 | `review.md` | Part B: prompt ให้ Sonnet แก้ตามผลรีวิว |
 
