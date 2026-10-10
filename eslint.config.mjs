@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     "blob-report/**",
     "coverage/**",
     "src/types/database.ts",
+    // Local helper scripts, excluded from git via .git/info/exclude.
+    ".scratch/**",
   ]),
 ]);
 
