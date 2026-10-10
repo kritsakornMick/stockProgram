@@ -246,18 +246,26 @@ declare
   v_c uuid := tests.make_customer();
   v_staff uuid := tests.create_user('staff');
   v_started timestamptz;
+  v_rows jsonb;
+  v_res jsonb;
+  v_elapsed interval;
   v_too_many text := format('select tests.import(%L, (select jsonb_agg(jsonb_build_object(''sku'', ''B'' || i, ''name'', ''n'')) from generate_series(1, 5001) i))', v_c);
 begin
   perform tests.login_as(v_staff);
   perform tests.assert_throws(v_too_many, 'VALIDATION_FAILED');
   perform tests.assert_eq(tests.error_detail(v_too_many), 'at most 5000 rows'::text, '5001 rows are rejected');
 
+  -- Phase 3b review MINOR-1: the clock covers only the import call itself (server time inside the
+  -- transaction); building the 5000 rows and the first assertion are outside it. PostgREST gives
+  -- authenticated requests 8 seconds, so 8 seconds is the hard limit; slower than 6 seconds is
+  -- reported as a TIMING notice (the runner prints it) but is not a failure.
+  v_rows := (select jsonb_agg(jsonb_build_object('sku', 'B' || i, 'name', 'n' || i, 'case_uom', 'CS', 'case_label', 'ลัง', 'case_qty', 12)) from generate_series(1, 5000) i);
   v_started := clock_timestamp();
-  perform tests.assert_eq(
-    tests.import(v_c, (select jsonb_agg(jsonb_build_object('sku', 'B' || i, 'name', 'n' || i, 'case_uom', 'CS', 'case_label', 'ลัง', 'case_qty', 12)) from generate_series(1, 5000) i)),
-    '{"inserted": 5000, "updated": 0}'::jsonb, '5000 rows are accepted');
-  -- PostgREST gives authenticated requests 8 seconds; stay well below that.
-  perform tests.assert(clock_timestamp() - v_started < interval '6 seconds', '5000-row import is fast enough: ' || (clock_timestamp() - v_started)::text);
+  v_res := tests.import(v_c, v_rows);
+  v_elapsed := clock_timestamp() - v_started;
+  raise notice 'TIMING 5000-row product import: %', v_elapsed;
+  perform tests.assert_eq(v_res, '{"inserted": 5000, "updated": 0}'::jsonb, '5000 rows are accepted');
+  perform tests.assert(v_elapsed < interval '8 seconds', '5000-row import stays under the 8 s API limit: ' || v_elapsed::text);
   perform tests.logout();
   perform tests.assert_eq((select count(*) from public.products where customer_id = v_c), 5000::bigint, '5000 products stored');
   perform tests.assert_eq((select count(*) from public.product_uoms u join public.products p on p.id = u.product_id where p.customer_id = v_c), 5000::bigint, '5000 pack sizes stored');

@@ -139,10 +139,16 @@ test("1. a stock list shows what another device receives, without a reload", asy
     await b.getByLabel("จำนวน", { exact: true }).fill("3");
     await b.getByTestId("receive-save").click();
     await expect(b.getByTestId("result-band")).toContainText("+72");
+    const confirmedAt = Date.now();
 
     // A shows the new number within seconds of B confirmation (0.9 to 1.4 s on an idle dev server, up to about 3 s when other tests hammer the same server; 15 s allowed), and never reloaded.
     await expect(a.locator("tr", { hasText: fx.p1.sku })).toContainText("72", {
       timeout: FOLLOW_MS,
+    });
+    // Kept in the report so a slow run shows how close it came to the bound (Phase 3b review MINOR-2).
+    test.info().annotations.push({
+      type: "follow-ms",
+      description: String(Date.now() - confirmedAt),
     });
     expect(
       await a.evaluate(

@@ -260,6 +260,8 @@ declare
   v_rows jsonb;
   v_before bigint;
   v_t timestamptz;
+  v_big jsonb;
+  v_elapsed interval;
 begin
   perform tests.set_tracking(v_p, false, false, false);
   perform tests.set_tracking(v_plot, true, true, false);
@@ -351,10 +353,15 @@ begin
 
   -- 5000 rows are accepted (and finish well inside the API statement timeout), 5001 are not
   perform tests.login_as(v_staff);
+  -- Phase 3b review MINOR-1: server time of the import call only (see 150_import_products); the
+  -- hard limit is the 8 s PostgREST limit, slower than 6 s is only reported as a TIMING notice.
+  v_big := (select jsonb_agg(jsonb_build_object('sku', 'IMP-1', 'qty', 1)) from generate_series(1, 5000));
   v_t := clock_timestamp();
-  v_res := tests.import_stock(v_c, v_w, (select jsonb_agg(jsonb_build_object('sku', 'IMP-1', 'qty', 1)) from generate_series(1, 5000)));
+  v_res := tests.import_stock(v_c, v_w, v_big);
+  v_elapsed := clock_timestamp() - v_t;
+  raise notice 'TIMING 5000-row stock import: %', v_elapsed;
   perform tests.assert_eq((v_res ->> 'qty_ea')::integer, 5000, '5000 rows imported');
-  perform tests.assert(clock_timestamp() - v_t < interval '6 seconds', 'a 5000-row import takes under 6 seconds (took ' || (clock_timestamp() - v_t) || ')');
+  perform tests.assert(v_elapsed < interval '8 seconds', 'a 5000-row import stays under the 8 s API limit (took ' || v_elapsed || ')');
   perform tests.assert_throws(
     format($q$select tests.import_stock(%L, %L, %L::jsonb)$q$, v_c, v_w, (select jsonb_agg(jsonb_build_object('sku', 'IMP-1', 'qty', 1)) from generate_series(1, 5001))),
     'VALIDATION_FAILED');

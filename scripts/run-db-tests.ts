@@ -13,16 +13,27 @@ assertDevEnvironment();
 
 const TESTS_DIR = path.resolve("supabase", "tests");
 
-async function runFile(helpers: string, file: string): Promise<string | null> {
+type FileResult = { failure: string | null; timings: string[] };
+
+async function runFile(helpers: string, file: string): Promise<FileResult> {
   const sql = readFileSync(path.join(TESTS_DIR, file), "utf8");
   const client = await connectDb();
+  // A test can report how long something took with `raise notice 'TIMING ...'`; it is printed
+  // under the PASS line so a slow run is visible before it becomes a failure.
+  const timings: string[] = [];
+  client.on("notice", (notice) => {
+    if (notice.message?.startsWith("TIMING ")) timings.push(notice.message);
+  });
   try {
     await client.query("begin");
     await client.query(helpers);
     await client.query(sql);
-    return null;
+    return { failure: null, timings };
   } catch (error) {
-    return error instanceof Error ? error.message : String(error);
+    return {
+      failure: error instanceof Error ? error.message : String(error),
+      timings,
+    };
   } finally {
     try {
       await client.query("rollback");
@@ -45,13 +56,14 @@ async function main() {
 
   let failed = 0;
   for (const file of files) {
-    const failure = await runFile(helpers, file);
+    const { failure, timings } = await runFile(helpers, file);
     if (failure === null) {
       console.log(`PASS  ${file}`);
     } else {
       failed += 1;
       console.log(`FAIL  ${file}\n      ${failure}`);
     }
+    for (const timing of timings) console.log(`      ${timing}`);
   }
 
   console.log(

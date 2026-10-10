@@ -37,7 +37,11 @@ async function main() {
   }
   const built = run("npm run build");
   if (built !== 0) process.exit(built);
-  process.exit(run("npx playwright test --project=realtime --no-deps"));
+  // Extra arguments go to Playwright, e.g. `npm run test:e2e:prod -- --repeat-each=10 --workers=1`.
+  const extra = process.argv.slice(2).join(" ");
+  process.exit(
+    run(`npx playwright test --project=realtime --no-deps ${extra}`.trim()),
+  );
 }
 
 void main();

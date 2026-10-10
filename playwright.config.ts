@@ -21,7 +21,7 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: "http://localhost:3000",
-    trace: "on-first-retry",
+    trace: "retain-on-failure",
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
   },
