@@ -75,6 +75,11 @@ test("admin creates a customer user, who must change the temporary password, the
   await expect(userPage.getByTestId("portal")).toBeVisible();
   await expect(userPage.getByText("90010001")).toHaveCount(0);
   await expect(userPage.getByText("B-001")).toHaveCount(0);
+  // Park the user on a page that does not refresh itself. An open portal page re-reads its data
+  // when the user changes and ends the session on its own (to the same login message), which
+  // would sign the user out before the "next page load" below and make this check a race.
+  await userPage.goto("/account/password");
+  await expect(userPage.getByLabel("รหัสผ่านปัจจุบัน")).toBeVisible();
 
   // The admin deactivates the user (confirm dialog), and that user can no longer log in.
   await page.goto("/admin/users");
