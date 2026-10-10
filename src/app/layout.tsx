@@ -25,7 +25,11 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Pinnacle", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#2C2C2A" };
+export const viewport: Viewport = {
+  themeColor: "#2C2C2A",
+  // Lets the bottom bar extend into the safe area (env(safe-area-inset-bottom)).
+  viewportFit: "cover",
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

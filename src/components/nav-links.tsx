@@ -182,7 +182,7 @@ export function BottomNav({
       ) : null}
       <nav
         aria-label="เมนูมือถือ"
-        className="flex border-t border-nav-border bg-nav text-nav-foreground"
+        className="flex border-t border-nav-border bg-nav pb-[env(safe-area-inset-bottom)] text-nav-foreground"
       >
         {actions.map(({ href, label, icon: Icon }) => (
           <Link

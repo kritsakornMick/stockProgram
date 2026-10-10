@@ -168,6 +168,18 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Height of the fixed phone bottom bar (4rem) plus the device safe area (home indicator).
+     Content padding, sticky actions and scroll-into-view all use it, so nothing is hidden under
+     the bar. The bar is hidden from lg up (1024px). */
+  :root {
+    --bottom-bar-h: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+  @media (max-width: 63.999rem) {
+    html {
+      /* A control focused with Tab or scrolled to is kept clear of the bar. */
+      scroll-padding-bottom: var(--bottom-bar-h);
+    }
+  }
   html {
     @apply font-sans;
   }

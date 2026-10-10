@@ -49,7 +49,9 @@ test("the phone bottom bar has a menu with the six everyday items and เพิ�
     "สต็อกคงเหลือ",
     "รายงาน",
   ]) {
-    await expect(menu.getByRole("link", { name: label })).toBeVisible();
+    await expect(
+      menu.getByRole("link", { name: label, exact: true }),
+    ).toBeVisible();
   }
   await expect(menu.getByRole("button", { name: "เพิ่มเติม" })).toBeVisible();
   await expect(menu.getByRole("button", { name: "ออกจากระบบ" })).toBeVisible();

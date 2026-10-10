@@ -24,7 +24,7 @@ export function DevChannelCount() {
     <div
       data-testid="dev-channel-count"
       data-count={count}
-      className="fixed bottom-1 left-1 z-50 rounded-sm bg-charcoal px-2 py-0.5 text-[13px] text-background tabular-nums"
+      className="fixed bottom-[calc(var(--bottom-bar-h)+0.25rem)] left-1 z-50 rounded-sm bg-charcoal px-2 py-0.5 text-[13px] text-background tabular-nums lg:bottom-1"
     >
       dev: ช่อง realtime {count}
     </div>

@@ -136,7 +136,7 @@ export function StaffShell({
           </header>
           <main
             id="main"
-            className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-28 md:p-6 lg:pb-6"
+            className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-[calc(var(--bottom-bar-h)+1.5rem)] md:p-6 lg:pb-6"
           >
             {children}
           </main>

@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
   // (node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md).
   partialPrefetching: true,
   poweredByHeader: false,
+  // The default bottom-left spot sits on the first item of the phone bottom bar.
+  devIndicators: { position: "top-left" },
   // Without this rule the build fails to resolve the Tailwind v4 CSS imports in globals.css
   // ("Can't resolve tw-animate-css"). Verified by removing it in Phase 1 Task 0.
   turbopack: {
