@@ -306,6 +306,11 @@ test("deactivating a customer blocks its portal users, reactivating restores the
   const userPage = await userContext.newPage();
   await fillLogin(userPage, email, password);
   await expect(userPage).toHaveURL(/\/portal$/, { timeout: 30_000 });
+  // Park the user on a page that does not refresh itself. An open portal page re-reads its data
+  // when the customer changes and ends the session on its own (to the same login message), which
+  // would sign the user out before the "next page load" below and make this check a race.
+  await userPage.goto("/account/password");
+  await expect(userPage.getByLabel("รหัสผ่านปัจจุบัน")).toBeVisible();
 
   // The admin deactivates the customer (confirm dialog).
   await page.goto(`/admin/customers/${customerId}`);
