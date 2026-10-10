@@ -156,6 +156,11 @@ test("quick receive: type and scan three items, one daily receipt per customer, 
   await page.goto("/receiving/quick");
   const warehouse = page.getByTestId("quick-warehouse");
   if (await warehouse.count()) await warehouse.selectOption(fx.warehouse.id);
+  // The list shows every quick receipt of the signed-in user today, and the desktop and phone
+  // projects run this test at the same time as the same user: count only this test's products.
+  const mine = page.getByTestId("quick-entry").filter({
+    hasText: new RegExp(`${fx.p1.sku}|${fx.pb.sku}`),
+  });
 
   // 1. typed material code, 2 EA
   await scan(page, fx.p1.sku);
@@ -163,7 +168,7 @@ test("quick receive: type and scan three items, one daily receipt per customer, 
   await page.locator("#quick-qty").fill("2");
   await page.locator("#quick-qty").press("Enter");
   await expect(page.getByTestId("result-band")).toContainText("+2");
-  await expect(page.getByTestId("quick-entry")).toHaveCount(1);
+  await expect(mine).toHaveCount(1);
 
   // 2. scanned QR of the same customer, 1 case
   await scan(page, fx.p1.qr);
@@ -178,7 +183,7 @@ test("quick receive: type and scan three items, one daily receipt per customer, 
   await page.locator("#quick-qty").fill("5");
   await page.locator("#quick-qty").press("Enter");
   await expect(page.getByTestId("result-band")).toContainText("+5");
-  await expect(page.getByTestId("quick-entry")).toHaveCount(3);
+  await expect(mine).toHaveCount(3);
 
   const db = adminApi();
   const { data: receipts } = await db
@@ -192,12 +197,9 @@ test("quick receive: type and scan three items, one daily receipt per customer, 
   expect(rows.every((r) => r.status === "open")).toBe(true);
 
   // undo the 5 EA of customer B within 10 minutes
-  const entry = page.getByTestId("quick-entry").first();
-  await expect(entry).toContainText(fx.pb.sku);
+  const entry = page.getByTestId("quick-entry").filter({ hasText: fx.pb.sku });
   await entry.getByRole("button", { name: "ยกเลิก" }).click();
-  await expect(page.getByTestId("quick-entry").first()).toContainText(
-    "ยกเลิกแล้ว",
-  );
+  await expect(entry).toContainText("ยกเลิกแล้ว");
   const { data: stock } = await db
     .from("stock_levels")
     .select("on_hand")
