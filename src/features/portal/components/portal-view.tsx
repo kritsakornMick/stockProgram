@@ -80,7 +80,7 @@ function TableCard({
   testId: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+    <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
       <table
         className={cn("w-full text-left text-[14px]", minWidth)}
         data-testid={testId}

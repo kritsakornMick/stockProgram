@@ -31,7 +31,7 @@ export function DataTable<Row>({
   return (
     <div
       className={cn(
-        "overflow-x-auto rounded-xl md:border md:border-border md:bg-card",
+        "relative overflow-x-auto rounded-xl md:border md:border-border md:bg-card",
         className,
       )}
     >

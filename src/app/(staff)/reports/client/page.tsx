@@ -141,7 +141,7 @@ async function MovementReport({ params }: { params: RawParams }) {
         </p>
         <ExportButton href={`/api/reports/client/movements?${query}`} />
       </div>
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
         <table
           className="w-full min-w-[80rem] text-left text-[14px]"
           data-testid="client-movements"
@@ -267,7 +267,7 @@ async function StockReport({ params }: { params: RawParams }) {
         </p>
         <ExportButton href={`/api/reports/client/stock?${query}`} />
       </div>
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
         <table
           className="w-full min-w-[48rem] text-left text-[14px]"
           data-testid="client-stock"

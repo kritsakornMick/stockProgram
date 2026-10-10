@@ -192,7 +192,7 @@ export function ExpectedListEditor({
         </FormMessage>
       ) : null}
 
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[40rem] text-left text-[14px]">
           <caption className="sr-only">รายการที่ต้องได้รับตาม Invoice</caption>
           <thead>

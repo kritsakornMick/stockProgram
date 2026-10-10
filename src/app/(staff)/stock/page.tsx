@@ -294,7 +294,7 @@ async function StockList({ params }: { params: RawParams }) {
         <ExportButton href={`/api/stock/export?${base}`} />
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-[56rem] text-left text-[14px]">
           <caption className="sr-only">สต็อกคงเหลือ</caption>
           <thead>

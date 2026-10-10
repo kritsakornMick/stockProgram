@@ -347,7 +347,7 @@ function LinesTable({
   showProduct: boolean;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+    <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
       <table
         className="w-full min-w-[36rem] text-left text-[14px]"
         data-testid="card-lines"

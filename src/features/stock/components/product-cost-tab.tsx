@@ -83,7 +83,7 @@ export async function ProductCostTab({
         {pools.length === 0 ? (
           <EmptyState icon={CoinsIcon} title="สินค้านี้ยังไม่มีสต็อก" />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
             <table
               className="w-full min-w-[40rem] text-left text-[14px]"
               data-testid="cost-pools"
@@ -188,7 +188,7 @@ export async function ProductCostTab({
         {(receipts.data ?? []).length === 0 ? (
           <p className="text-base text-muted-foreground">ยังไม่มีการรับเข้า</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
             <table className="w-full min-w-[40rem] text-left text-[14px]">
               <caption className="sr-only">ประวัติการรับเข้าและต้นทุน</caption>
               <thead>

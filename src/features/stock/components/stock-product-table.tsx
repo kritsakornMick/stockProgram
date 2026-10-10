@@ -71,7 +71,7 @@ export function StockProductTable({
   const columns = features.lots ? 7 : 6;
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+    <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
       <table
         className="w-full text-left text-[14px] md:min-w-[52rem]"
         data-testid="stock-product-table"

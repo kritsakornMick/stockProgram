@@ -113,7 +113,7 @@ export function PortalStockTable({ rows }: { rows: PortalStockRow[] }) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+    <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
       <table
         className="w-full min-w-[44rem] text-left text-[14px]"
         data-testid="portal-stock-table"

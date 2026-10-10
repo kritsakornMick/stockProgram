@@ -38,7 +38,7 @@ export function ReconciliationPanel({
           ใบรับนี้ไม่มีรายการตาม Invoice จึงไม่มีอะไรให้เทียบ
         </p>
       )}
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-[34rem] text-left text-[14px]">
           <caption className="sr-only">
             เทียบรายการตาม Invoice กับที่รับจริง

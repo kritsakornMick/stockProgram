@@ -107,7 +107,7 @@ async function Report({ params }: { params: RawParams }) {
             </p>
             <ExportButton href={`/api/reports/loss-value?${query}`} />
           </div>
-          <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
             <table
               className="w-full min-w-[40rem] text-left text-[14px]"
               data-testid="loss-table"
