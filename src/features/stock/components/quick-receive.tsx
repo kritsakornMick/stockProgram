@@ -95,6 +95,9 @@ export function QuickReceive({
   const { keyFor, done } = useRequestKey();
   const qtyRef = useRef<HTMLInputElement>(null);
   const undoKeys = useRef(new Map<number, string>());
+  // Set when the user picks a warehouse. The remembered warehouse arrives from the server a
+  // moment after the page opens and must not overwrite a choice made in the meantime.
+  const warehouseChosen = useRef(false);
 
   // On opening: earlier days' quick receipts are closed, and the last warehouse comes back.
   useEffect(() => {
@@ -103,7 +106,13 @@ export function QuickReceive({
       if (cancelled || !result.ok) return;
       setEntries(result.data.entries);
       const last = result.data.lastWarehouseId;
-      if (last && warehouses.some((w) => w.id === last)) setWarehouseId(last);
+      if (
+        last &&
+        !warehouseChosen.current &&
+        warehouses.some((w) => w.id === last)
+      ) {
+        setWarehouseId(last);
+      }
     });
     return () => {
       cancelled = true;
@@ -351,6 +360,7 @@ export function QuickReceive({
             <NativeSelect
               value={warehouseId}
               onChange={(event) => {
+                warehouseChosen.current = true;
                 setWarehouseId(event.target.value);
                 setLocation(null);
               }}
