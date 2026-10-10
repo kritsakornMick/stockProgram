@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { SCAN_DEDUPE_MS } from "@/lib/scan-dedupe";
+
 import { adminApi } from "./helpers";
 import { storageStatePath } from "./auth-state";
 import { openReceipt, signInSeed, type Api } from "./realtime-helpers";
@@ -73,7 +75,10 @@ test("receiving: an unknown EAN is linked to an existing product, then remembere
     "true",
   );
 
-  // the next scan of the case barcode preselects CS too
+  // the next scan of the case barcode preselects CS too. The scan field ignores the same code
+  // read twice within SCAN_DEDUPE_MS (on purpose: one label must not count twice), and the steps
+  // above can finish faster than that, so wait the window out before scanning the EAN again.
+  await page.waitForTimeout(SCAN_DEDUPE_MS + 100);
   await scan(page, ean);
   await expect(page.getByRole("button", { name: /^EA/ })).toHaveAttribute(
     "aria-pressed",
