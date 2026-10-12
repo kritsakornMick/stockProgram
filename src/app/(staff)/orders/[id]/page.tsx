@@ -332,14 +332,24 @@ async function PrintLinks({
 }) {
   const { id } = await params;
   return (
-    <LinkButton
-      href={`/orders/${id}/packing-slip`}
-      variant="secondary"
-      prefetch={false}
-    >
-      <PrinterIcon aria-hidden="true" />
-      พิมพ์ใบแพ็กสินค้า
-    </LinkButton>
+    <>
+      <LinkButton
+        href={`/orders/print/pick-list?ids=${id}&mode=order`}
+        variant="secondary"
+        prefetch={false}
+      >
+        <PrinterIcon aria-hidden="true" />
+        พิมพ์ใบหยิบ
+      </LinkButton>
+      <LinkButton
+        href={`/orders/${id}/packing-slip`}
+        variant="secondary"
+        prefetch={false}
+      >
+        <PrinterIcon aria-hidden="true" />
+        พิมพ์ใบแพ็กสินค้า
+      </LinkButton>
+    </>
   );
 }
 

@@ -1,4 +1,10 @@
-import { PackageIcon, PlusIcon, SearchIcon, UploadIcon } from "lucide-react";
+import {
+  PackageIcon,
+  PlusIcon,
+  PrinterIcon,
+  SearchIcon,
+  UploadIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -310,6 +316,14 @@ export default function OrdersPage(props: PageProps<"/orders">) {
         title="เบิก/ขาย"
         actions={
           <>
+            <LinkButton
+              href="/orders/print/pick-list?pending=1"
+              variant="secondary"
+              prefetch={false}
+            >
+              <PrinterIcon aria-hidden="true" />
+              พิมพ์ใบหยิบ (ออเดอร์ที่รอหยิบ)
+            </LinkButton>
             <LinkButton href="/orders/import" variant="secondary">
               <UploadIcon aria-hidden="true" />
               นำเข้าไฟล์ออเดอร์
