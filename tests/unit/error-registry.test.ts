@@ -63,3 +63,41 @@ describe("stock error details", () => {
     ).toBe("row 3: ABC");
   });
 });
+
+describe("order error details", () => {
+  it("lists the products that are short, at most five", () => {
+    const rows = Array.from({ length: 7 }, (_, index) => ({
+      sku: `SKU-${index + 1}`,
+      requested: 5,
+      available: 2,
+    }));
+    const error = toActionError({
+      message: "INSUFFICIENT_AVAILABLE",
+      details: JSON.stringify(rows),
+    });
+    expect(error.code).toBe("INSUFFICIENT_AVAILABLE");
+    expect(error.detail).toContain("SKU-1: ต้องการ 5 พร้อมขาย 2");
+    expect(error.detail).toContain("SKU-5");
+    expect(error.detail).not.toContain("SKU-6");
+    expect(error.detail).toContain("และอีก 2 รายการ");
+  });
+
+  it("drops a malformed INSUFFICIENT_AVAILABLE detail", () => {
+    expect(
+      toActionError({ message: "INSUFFICIENT_AVAILABLE", details: "nope" })
+        .detail,
+    ).toBeUndefined();
+  });
+
+  it("shows the quantities of an over-return and the SKUs of a missing pick", () => {
+    expect(
+      toActionError({ message: "PICK_INCOMPLETE", details: "SKU-9 3" }).detail,
+    ).toBe("SKU-9 3");
+    expect(
+      toActionError({
+        message: "RETURN_EXCEEDS_SHIPPED",
+        details: "A shipped 6",
+      }).detail,
+    ).toBe("A shipped 6");
+  });
+});

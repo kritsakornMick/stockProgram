@@ -558,7 +558,7 @@ export function PickScreen({
                   <p className="truncate text-base">{line.productName}</p>
                 </div>
                 <p
-                  className="text-xl font-bold tabular-nums"
+                  className="text-xl font-bold whitespace-nowrap tabular-nums"
                   data-testid={`line-progress-${line.sku}`}
                 >
                   {left === 0 ? (
