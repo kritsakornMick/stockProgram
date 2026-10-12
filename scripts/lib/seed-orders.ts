@@ -61,14 +61,14 @@ export function recipientAt(index: number) {
   return RECIPIENTS[index % RECIPIENTS.length] as (typeof RECIPIENTS)[number];
 }
 
-type Ctx = {
+export type Ctx = {
   client: SupabaseClient;
   db: pg.Client;
   warehouseId: string;
   products: Record<string, string>;
 };
 
-async function makeContext(
+export async function makeContext(
   db: pg.Client,
   customerCode: string,
 ): Promise<Ctx & { customerId: string }> {

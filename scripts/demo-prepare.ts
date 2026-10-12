@@ -5,6 +5,11 @@ import { randomUUID } from "node:crypto";
 
 import { connectDb } from "./lib/db";
 import { assertDevEnvironment } from "./lib/guard";
+import {
+  prepareDemoCount,
+  seedAgedStock,
+  seedBillingHistory,
+} from "./lib/seed-billing";
 import { addDays, applyDemoCosts, call, staffClient } from "./lib/seed-demo";
 import { createFreshDemoOrder } from "./lib/seed-orders";
 
@@ -16,6 +21,9 @@ import { createFreshDemoOrder } from "./lib/seed-orders";
 //  * creates a FRESH open receipt with an invoice list (new INV-DEMO-... number), a FRESH open
 //    issue and a FRESH order waiting to be picked (DEMO-... number), so every rehearsal starts
 //    clean;
+//  * (Phase 5) adds last month's activity (orders, an issue, a return, dated last month) so there is an
+//    invoice to make, three old products for the aging report, and a FRESH blind stock count
+//    (earlier demo counts that are still open are cancelled first);
 //  * prints the document numbers and the material codes to scan.
 // Everything goes through the real stock RPCs as the seed staff user.
 
@@ -28,7 +36,7 @@ const LOW_STOCK_REFILL_TO = 72;
 type Row = Record<string, unknown>;
 
 async function main() {
-  console.log("1/4 Checking the seed data (npm run seed:dev)...");
+  console.log("1/7 Checking the seed data (npm run seed:dev)...");
   const seed = spawnSync(
     process.execPath,
     ["node_modules/tsx/dist/cli.mjs", "scripts/seed-dev.ts"],
@@ -58,7 +66,7 @@ async function main() {
     const client = await staffClient();
 
     // ---- the low-stock demo product ---------------------------------------------------------
-    console.log("2/4 Re-arming the low-stock alert...");
+    console.log("2/7 Re-arming the low-stock alert...");
     await db.query(
       "update public.products set reorder_point = $2 where customer_id = $1 and sku = $3",
       [customer.id, LOW_STOCK_REORDER_POINT, LOW_STOCK_SKU],
@@ -122,7 +130,7 @@ async function main() {
     }
 
     // ---- a fresh open receipt with an invoice list ----------------------------------------------
-    console.log("3/4 Creating a fresh receipt and a fresh issue...");
+    console.log("3/7 Creating a fresh receipt and a fresh issue...");
     const day = new Date(Date.now() + 7 * 3_600_000)
       .toISOString()
       .slice(0, 10)
@@ -201,7 +209,20 @@ async function main() {
     const orderSuffix = `${day}-${String(count + 1).padStart(2, "0")}-${Date.now().toString(36).slice(-3).toUpperCase()}`;
     const demoOrder = await createFreshDemoOrder(db, orderSuffix);
 
-    console.log("4/4 Ready.\n");
+    console.log("4/7 Last month's activity for the invoice demo...");
+    const history = await seedBillingHistory(db);
+    console.log(
+      history.created
+        ? `    created: 6 shipped orders, 1 goods issue and 1 return dated ${history.month}`
+        : `    already there for ${history.month}`,
+    );
+    console.log("5/7 Old stock for the aging report...");
+    const aged = await seedAgedStock(db);
+    console.log(aged ? "    created 3 old products" : "    already there");
+    console.log("6/7 A fresh blind stock count...");
+    const demoCount = await prepareDemoCount(db);
+
+    console.log("7/7 Ready.\n");
     console.log("DEMO DOCUMENTS (customer BRAND-DEMO, warehouse WH1)");
     console.log(
       `  Receipt  ${receiptNo}   invoice ${invoice}   /receiving/${String(receipt.id)}`,
@@ -227,6 +248,20 @@ async function main() {
     );
     console.log(
       "    Scan a wrong product (for example 90030001): the screen buzzes and says it is not on the order.",
+    );
+    console.log(
+      `  Count    ${demoCount.countNo}   /counts/${demoCount.id}/scan   (blind, open)`,
+    );
+    console.log(
+      "    Count it live: scan a location, then the product, type what you see. Count ONE LESS on the first line to make a difference.",
+    );
+    for (const line of demoCount.lines) {
+      console.log(
+        `      ${line.sku}  at ${line.location}${line.lot ? ` lot ${line.lot}` : ""}: the system holds ${line.system}`,
+      );
+    }
+    console.log(
+      `  Invoice  /admin/billing   (month ${history.month}: generate the draft for BRAND-DEMO, then finalize)`,
     );
     console.log(
       "\nLogins are in .env.test.local (staff@ and brand@ seed users). Never share that file.",

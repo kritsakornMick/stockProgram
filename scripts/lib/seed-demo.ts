@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import * as OTPAuth from "otpauth";
 import type pg from "pg";
 
 import { readTestEnv } from "./env-file";
@@ -113,6 +114,43 @@ export async function staffClient(): Promise<SupabaseClient> {
   );
   const { error } = await client.auth.signInWithPassword({ email, password });
   if (error) throw new Error("seed staff sign-in failed");
+  return client;
+}
+
+// The seed admin with a verified second step (aal2), for the few demo steps only an admin may do
+// (cancelling an old demo count). A TOTP code is made from the secret of .env.test.local.
+export async function adminClient(): Promise<SupabaseClient> {
+  const env = readTestEnv();
+  const email = env.E2E_ADMIN_EMAIL;
+  const password = env.E2E_ADMIN_PASSWORD;
+  const secret = env.E2E_ADMIN_TOTP_SECRET;
+  if (!email || !password || !secret) {
+    throw new Error("seed admin credentials missing");
+  }
+  const client = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const signedIn = await client.auth.signInWithPassword({ email, password });
+  if (signedIn.error) throw new Error("seed admin sign-in failed");
+  const factors = await client.auth.mfa.listFactors();
+  const factor = factors.data?.totp.find((item) => item.status === "verified");
+  if (!factor) throw new Error("the seed admin has no verified TOTP factor");
+  const challenge = await client.auth.mfa.challenge({ factorId: factor.id });
+  if (challenge.error) throw new Error("seed admin MFA challenge failed");
+  const code = new OTPAuth.TOTP({
+    secret: OTPAuth.Secret.fromBase32(secret),
+    algorithm: "SHA1",
+    digits: 6,
+    period: 30,
+  }).generate();
+  const verified = await client.auth.mfa.verify({
+    factorId: factor.id,
+    challengeId: challenge.data.id,
+    code,
+  });
+  if (verified.error) throw new Error("seed admin MFA verification failed");
   return client;
 }
 
