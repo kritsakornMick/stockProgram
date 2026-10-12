@@ -1,30 +1,5 @@
 -- Phase 4 / A2: receive_return.
 
-create function tests.ship_order(p_customer uuid, p_warehouse uuid, p_items jsonb, p_picks jsonb)
-returns uuid
-language plpgsql
-as $$
--- Creates an order, picks it as described and ships it (as the logged-in staff user).
--- p_picks: [{"product_id": "...", "location_id": "...", "lot_id": null, "qty": 3, "serials": ["..."]}]
-declare
-  v_order uuid := tests.new_order(p_customer, p_warehouse, p_items);
-  v_pick jsonb;
-begin
-  for v_pick in select * from jsonb_array_elements(p_picks) loop
-    perform tests.pick(
-      tests.item_of(v_order, (v_pick ->> 'product_id')::uuid),
-      (v_pick ->> 'location_id')::uuid,
-      (v_pick ->> 'lot_id')::uuid,
-      (v_pick ->> 'qty')::integer,
-      null,
-      case when v_pick ? 'serials' then array(select jsonb_array_elements_text(v_pick -> 'serials')) end);
-  end loop;
-  perform public.mark_packed(v_order, gen_random_uuid());
-  perform public.mark_shipped(v_order, 'FLASH', null, 'TH' || upper(substr(md5(random()::text), 1, 8)), gen_random_uuid());
-  return v_order;
-end;
-$$;
-
 do $$
 declare
   v_a uuid := tests.make_customer();
