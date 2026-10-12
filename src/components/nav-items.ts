@@ -64,7 +64,7 @@ const MAIN: NavItem[] = [
     href: "/stock",
     label: "สต็อกคงเหลือ",
     icon: BoxesIcon,
-    prefixes: ["/stock"],
+    prefixes: ["/stock", "/counts"],
   },
   {
     href: "/reports",

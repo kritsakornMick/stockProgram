@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ExportButton } from "@/components/export-button";
 import { NativeSelect } from "@/components/form-controls";
+import { HubTabs, STOCK_HUB_TABS } from "@/components/hub-tabs";
 import { LinkButton } from "@/components/link-button";
 import { LiveRefresh } from "@/components/live-refresh";
 import { PageHeader } from "@/components/page-header";
@@ -622,6 +623,7 @@ export default function StockPage(props: PageProps<"/stock">) {
   return (
     <>
       <PageHeader title="สต็อกคงเหลือ" />
+      <HubTabs tabs={STOCK_HUB_TABS} active="stock" label="หมวดสต็อก" />
       <LiveRefresh
         liveKey="stock-list"
         subscriptions={[{ table: "stock_levels" }]}

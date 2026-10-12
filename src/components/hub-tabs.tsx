@@ -52,3 +52,8 @@ export const RECEIVING_HUB_TABS: readonly HubTab[] = [
   { id: "receive", label: "รับสินค้า", href: "/receiving/quick" },
   { id: "returns", label: "รับคืน", href: "/returns" },
 ];
+
+export const STOCK_HUB_TABS: readonly HubTab[] = [
+  { id: "stock", label: "สต็อกคงเหลือ", href: "/stock" },
+  { id: "counts", label: "นับสต็อก", href: "/counts" },
+];

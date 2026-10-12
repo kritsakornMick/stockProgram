@@ -215,6 +215,44 @@ function insufficientAvailableDetail(details: string): string | undefined {
   }
 }
 
+// COUNT_CONFLICT carries a JSON list of { sku, location, lot_no, on_hand, delta }: the lines whose
+// difference cannot be applied because the stock is lower now.
+function countConflictDetail(details: string): string | undefined {
+  try {
+    const parsed: unknown = JSON.parse(details);
+    if (!Array.isArray(parsed)) return undefined;
+    const lines: string[] = [];
+    for (const item of parsed) {
+      if (typeof item !== "object" || item === null) continue;
+      const { sku, location, lot_no, on_hand, delta } = item as {
+        sku?: unknown;
+        location?: unknown;
+        lot_no?: unknown;
+        on_hand?: unknown;
+        delta?: unknown;
+      };
+      if (
+        typeof sku === "string" &&
+        typeof location === "string" &&
+        typeof on_hand === "number" &&
+        typeof delta === "number"
+      ) {
+        const lot = typeof lot_no === "string" ? ` ล็อต ${lot_no}` : "";
+        lines.push(
+          `${sku}${lot} @ ${location}: ตอนนี้มี ${on_hand.toLocaleString("th-TH")} ต้องปรับ ${delta.toLocaleString("th-TH")}`,
+        );
+      }
+    }
+    if (lines.length === 0) return undefined;
+    const shown = lines.slice(0, 5).join(" · ");
+    return lines.length > 5
+      ? `${shown} และอีก ${lines.length - 5} รายการ`
+      : shown;
+  } catch {
+    return undefined;
+  }
+}
+
 function isErrorCode(value: string): value is ErrorCode {
   // hasOwn, not `in`: a message like "constructor" must not match an inherited property.
   return Object.hasOwn(ERROR_MESSAGES, value);
@@ -244,6 +282,9 @@ export function toActionError(error: unknown): ActionError {
       if (typeof details === "string") {
         if (message === "INSUFFICIENT_STOCK") {
           const text = insufficientStockDetail(details);
+          if (text) result.detail = text;
+        } else if (message === "COUNT_CONFLICT") {
+          const text = countConflictDetail(details);
           if (text) result.detail = text;
         } else if (message === "INSUFFICIENT_AVAILABLE") {
           const text = insufficientAvailableDetail(details);
