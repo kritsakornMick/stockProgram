@@ -251,7 +251,7 @@ The owner found the "Warehouse Bold" screens too heavy (10 KPI cards, several da
 
 # v2.1: Pinnacle theme (owner decision 2026-10-12)
 
-The app now follows the company website: **deep teal** as the main colour, a **bronze/gold** accent used sparingly, near-black text on white, pill buttons and Kanit headings. v2.1 changes only how things look (tokens, component variants, fonts, CSS): no behaviour, route, data, label or test selector changes. **Where v2.1 and anything above disagree, v2.1 wins.** The product name stays **Pinnacle Express** and the logo is not touched (the logo teal `--brand` `#009999` is unchanged).
+The app takes the company **colours** (not the website's look): **deep teal** as the main colour, a **bronze/gold** accent used sparingly, near-black text on white, a full-height teal sidebar and pill buttons. The goal is the cleanest, most readable app: no decorative fonts and no decorations. v2.1 changes only how things look (tokens, component variants, fonts, CSS): no behaviour, route, data, label or test selector changes. **Where v2.1 and anything above disagree, v2.1 wins.** The product name stays **Pinnacle Express** and the logo is not touched (the logo teal `--brand` `#009999` is unchanged).
 
 ## v2.1.1 Colour tokens (`src/app/globals.css`)
 
@@ -270,12 +270,11 @@ The app now follows the company website: **deep teal** as the main colour, a **b
 | `--border` | `#DADEDF` | decorative hairlines (cards, table rows) |
 | `--input` | `#80868C` | border of a control (input, select, checkbox): at least 3:1 on white and on the page |
 | `--ring` | `#0E7C7B` | focus ring (2px) |
-| `--bronze` | `#B8863B` | secondary accent: key numbers (large text only, 3:1), thin accent lines |
+| `--bronze` | `#B8863B` | secondary accent: key numbers (large text only, 3:1), the current step of a timeline, highlights |
 | `--bronze-strong` | `#8A6224` | bronze when it is small text (4.5:1) |
 | `--bronze-soft` | `#F6EBD6` | bronze tint |
-| `--accent-line` | `#D9650F` | the short orange underline under a page title (decoration, one per page) |
 | `--info` family | `#0E7C7B` / `#FFFFFF` · soft `#E4F3F2` / `#0A5E5D` | neutral information; same teal as primary |
-| `--warning` family | `#F2D100` / `#1A1A1A` · soft `#FFF8CC` / `#5E4500` | **the only amber/yellow in the app: a warning** (FEFO, low stock, near expiry). It is a clear yellow, so it is never confused with bronze or the orange underline |
+| `--warning` family | `#F2D100` / `#1A1A1A` · soft `#FFF8CC` / `#5E4500` | **the only amber/yellow in the app: a warning** (FEFO, low stock, near expiry). It is a clear yellow, so it is never confused with the bronze accent |
 | `--success` family | unchanged `#3B6D11` · soft `#EAF3DE` / `#27500A` | OK |
 | `--danger` family | unchanged `#A32D2D` · soft `#FCEBEB` / `#791F1F` | problem |
 | `--charcoal` | `#3F4547` | neutral dark (neutral series, "packed" badge) |
@@ -285,17 +284,17 @@ The app now follows the company website: **deep teal** as the main colour, a **b
 
 Rules:
 - **Amber no longer means "the primary action".** The primary action is teal. Yellow (`--warning`) means warning only, and always comes with an icon and a Thai word.
-- **Bronze is rare:** big KPI numbers, the highlight chip on dark bars, thin lines. Never a button, never a status.
+- **Bronze is rare:** big KPI numbers, the highlight chip on dark bars, the current step of an order timeline. Never a button, never a status.
 - Every text/background pair is checked by `tests/unit/contrast.test.ts`: 4.5:1 for text, 3:1 for large text and for the border of a control.
 
 ## v2.1.2 Shape and depth
-- **Buttons are pills** (fully rounded). Primary = teal fill, white text. Secondary = white fill, teal text and a soft shadow, like the website's "ติดต่อเรา" button. Ghost and destructive keep their meaning. Heights are unchanged (44px; 56px on scan screens; 44px for small buttons on a phone).
+- **Buttons are pills** (fully rounded). Primary = teal fill, white text. Secondary = white fill, teal text and a soft shadow. Ghost and destructive keep their meaning. Heights are unchanged (44px; 56px on scan screens; 44px for small buttons on a phone).
 - Radius: badges 4px, inputs 8px, cards and dialogs 12px. Pills only for buttons and button-like choice chips.
 - Depth stays flat (1px `--border`). The only shadows: dialogs, popovers and the secondary button.
 
 ## v2.1.3 Type
-- **Headings** (h1 to h4): **Kanit 600/700**, self-hosted with `@fontsource/kanit` (Thai and Latin subsets, bundled by Next.js and served from `'self'`; nothing is loaded from Google at run time). **Body and codes stay IBM Plex Sans Thai / IBM Plex Mono.**
-- A short **orange underline** (`--accent-line`, 48 × 4px, rounded) sits under the page title (`PageHeader`), one per page and nowhere else.
+- **One font family.** Headings (h1 to h4), body text and labels all use **IBM Plex Sans Thai**; headings are semibold or bold (600/700). Codes stay **IBM Plex Mono**. (The first version of v2.1 used Kanit for headings and put a short orange underline under page titles; the owner dropped both on 2026-10-12: only the colours of the company are wanted. `@fontsource/kanit` and the `--accent-line` token are removed.)
+- No decoration under or around titles.
 
 ## v2.1.4 Navigation
 - **Desktop sidebar (changed 2026-10-12, owner request):** filled with the deep teal `--sidebar` (`#0B4443`) from top to bottom, including the "เพิ่มเติม" section and the empty space below.

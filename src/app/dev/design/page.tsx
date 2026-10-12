@@ -52,7 +52,6 @@ const SWATCHES: { name: string; className: string }[] = [
   { name: "bronze (accent)", className: "bg-bronze" },
   { name: "bronze-strong", className: "bg-bronze-strong" },
   { name: "bronze-soft", className: "bg-bronze-soft" },
-  { name: "accent-line (orange)", className: "bg-accent-line" },
 ];
 
 const TYPE_SCALE: { name: string; className: string; sample: string }[] = [

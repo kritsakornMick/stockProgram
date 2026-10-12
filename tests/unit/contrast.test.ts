@@ -128,9 +128,6 @@ const LARGE_PAIRS: [string, string][] = [
   ["bronze", "card"],
   ["danger", "card"],
   ["primary", "card"],
-  // the orange title underline (decoration, kept visible on the page and on a card)
-  ["accent-line", "background"],
-  ["accent-line", "card"],
   // chart series on a white card
   ["chart-1", "card"],
   ["chart-2", "card"],
@@ -198,7 +195,7 @@ describe("Pinnacle colour tokens", () => {
     expect(token("bronze")).toBe("#b8863b");
   });
 
-  it("warning, bronze and the title underline stay distinct from each other", () => {
+  it("warning and bronze stay distinct from each other", () => {
     const difference = (a: string, b: string) => {
       const gap = Math.abs(hue(a) - hue(b));
       return Math.min(gap, 360 - gap);
@@ -208,8 +205,6 @@ describe("Pinnacle colour tokens", () => {
     expect(luminance(token("warning"))).toBeGreaterThan(
       luminance(token("bronze")) * 2,
     );
-    // the orange underline is not the warning yellow
-    expect(difference("warning", "accent-line")).toBeGreaterThanOrEqual(15);
     // warning, success and danger keep three different hues
     expect(difference("warning", "success")).toBeGreaterThanOrEqual(30);
     expect(difference("warning", "danger")).toBeGreaterThanOrEqual(30);

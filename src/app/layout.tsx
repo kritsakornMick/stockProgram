@@ -3,12 +3,6 @@ import { IBM_Plex_Mono, IBM_Plex_Sans_Thai } from "next/font/google";
 import { DevChannelCount } from "@/components/dev-channel-count";
 import { OfflineBanner } from "@/components/offline-banner";
 import { Toaster } from "@/components/ui/sonner";
-// Headings font (docs/DESIGN.md v2.1.3): self-hosted, so the CSP font-src 'self' holds. Only the
-// two weights and the two subsets the app uses.
-import "@fontsource/kanit/latin-600.css";
-import "@fontsource/kanit/latin-700.css";
-import "@fontsource/kanit/thai-600.css";
-import "@fontsource/kanit/thai-700.css";
 import "./globals.css";
 
 const plexSansThai = IBM_Plex_Sans_Thai({

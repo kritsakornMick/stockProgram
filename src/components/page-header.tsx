@@ -32,9 +32,7 @@ export function PageHeader({
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[28px] font-bold after:mt-2 after:block after:h-1 after:w-12 after:rounded-full after:bg-accent-line after:content-['']">
-            {title}
-          </h1>
+          <h1 className="text-[28px] font-bold">{title}</h1>
           {description ? (
             <p className="mt-1 text-base text-muted-foreground">
               {description}
