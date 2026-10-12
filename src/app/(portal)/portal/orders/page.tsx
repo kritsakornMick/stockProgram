@@ -129,7 +129,7 @@ async function Orders({
       cell: (row) => (
         <span
           className="flex flex-wrap justify-end gap-1"
-          data-testid="order-status"
+          data-testid="order-row-status"
         >
           <StatusBadge status={`order.${row.status}` as StatusKey} />
           {isOverdue(row.status, row.slaDueAt, now) ? (

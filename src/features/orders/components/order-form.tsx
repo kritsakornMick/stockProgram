@@ -209,6 +209,7 @@ export function OrderForm({
     name.trim() !== "" &&
     address.trim() !== "" &&
     lines.length > 0 &&
+    shortLines.length === 0 &&
     lines.every((line) => qtyOf(line) >= 1 && qtyOf(line) <= MAX_QTY);
 
   async function submit() {

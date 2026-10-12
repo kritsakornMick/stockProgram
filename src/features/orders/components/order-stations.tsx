@@ -100,7 +100,8 @@ function useBand(scanCompleted: () => void) {
     (next: Band | null) => {
       window.clearTimeout(timer.current);
       setBand(next);
-      if (next?.tone === "success" || next?.tone === "danger") scanCompleted();
+      // Every result ends the scan, so the same order can be scanned again at once.
+      if (next) scanCompleted();
       if (next?.tone === "success") {
         timer.current = window.setTimeout(() => setBand(null), 4000);
       }

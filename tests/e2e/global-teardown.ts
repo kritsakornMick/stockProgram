@@ -32,12 +32,31 @@ export default async function globalTeardown() {
     await db.query(
       `delete from public.notifications where payload ->> 'sku' like 'E2E-%' or customer_id in ${customers}`,
     );
+    // Orders and returns point at the ledger and at serials, so they go first (picks, return lines
+    // and returns), and the orders themselves after the serials.
+    const orders = `(select id from public.orders where customer_id in ${customers} or warehouse_id in ${warehouses})`;
     await db.query(
-      `delete from public.serial_events where serial_id in (select id from public.serials where product_id in ${products})`,
+      `delete from public.order_pick_serials where order_pick_id in (select op.id from public.order_picks op join public.order_items oi on oi.id = op.order_item_id where oi.order_id in ${orders})`,
+    );
+    await db.query(
+      `delete from public.order_picks where order_item_id in (select id from public.order_items where order_id in ${orders})`,
+    );
+    await db.query(
+      `delete from public.return_items where return_id in (select id from public.returns where customer_id in ${customers} or warehouse_id in ${warehouses})`,
+    );
+    await db.query(
+      `delete from public.returns where customer_id in ${customers} or warehouse_id in ${warehouses}`,
+    );
+    await db.query(
+      `delete from public.serial_events where serial_id in (select id from public.serials where product_id in ${products}) or order_id in ${orders}`,
     );
     await db.query(
       `delete from public.serials where product_id in ${products}`,
     );
+    await db.query(
+      `delete from public.order_items where order_id in ${orders}`,
+    );
+    await db.query(`delete from public.orders where id in ${orders}`);
     await db.query(
       `delete from public.stock_movements where product_id in ${products} or location_id in (select id from public.locations where warehouse_id in ${warehouses})`,
     );
