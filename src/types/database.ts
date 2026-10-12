@@ -2184,6 +2184,12 @@ export type Database = {
         Args: { p_count_id: string; p_idempotency_key: string };
         Returns: Json;
       };
+      audit_log_tables: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          table_name: string;
+        }[];
+      };
       available_for_products: {
         Args: { p_product_ids: string[]; p_warehouse_id: string };
         Returns: {
@@ -2761,6 +2767,32 @@ export type Database = {
           sku: string;
         }[];
       };
+      report_aging: {
+        Args: { p_customer_id?: string; p_warehouse_id?: string };
+        Returns: {
+          bucket: string;
+          customer_code: string;
+          days_since_movement: number;
+          last_inbound_date: string;
+          last_outbound_date: string;
+          location_code: string;
+          location_id: string;
+          on_hand: number;
+          product_id: string;
+          product_name: string;
+          sku: string;
+          warehouse_code: string;
+        }[];
+      };
+      report_aging_summary: {
+        Args: { p_customer_id?: string; p_warehouse_id?: string };
+        Returns: {
+          bucket: string;
+          places: number;
+          skus: number;
+          units: number;
+        }[];
+      };
       report_client_movements: {
         Args: {
           p_activity_ref?: string;
@@ -2839,6 +2871,26 @@ export type Database = {
           units_over: number;
           units_short: number;
           zero_variance_lines: number;
+        }[];
+      };
+      report_expiring: {
+        Args: {
+          p_customer_id?: string;
+          p_days?: number;
+          p_warehouse_id?: string;
+        };
+        Returns: {
+          customer_code: string;
+          days_left: number;
+          expired: boolean;
+          expiry_date: string;
+          location_count: number;
+          lot_id: string;
+          lot_no: string;
+          on_hand: number;
+          product_id: string;
+          product_name: string;
+          sku: string;
         }[];
       };
       report_loss_value: {

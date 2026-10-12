@@ -3,6 +3,7 @@ import {
   BarChart3Icon,
   BoxesIcon,
   ClipboardListIcon,
+  HistoryIcon,
   InboxIcon,
   PackageIcon,
   PrinterIcon,
@@ -115,6 +116,12 @@ const ADMIN: NavItem[] = [
     label: "ตั้งค่า",
     icon: SettingsIcon,
     prefixes: ["/admin/settings"],
+  },
+  {
+    href: "/admin/audit",
+    label: "ประวัติการแก้ไข",
+    icon: HistoryIcon,
+    prefixes: ["/admin/audit"],
   },
   {
     href: "/admin/users",

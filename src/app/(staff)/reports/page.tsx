@@ -1,9 +1,12 @@
 import {
   BarChart3Icon,
   BoxesIcon,
+  CalendarClockIcon,
+  ClipboardCheckIcon,
   CoinsIcon,
   FileSpreadsheetIcon,
   HistoryIcon,
+  HourglassIcon,
   PackageIcon,
   TimerIcon,
   Undo2Icon,
@@ -75,6 +78,31 @@ const OTHER: Card[] = [
   },
 ];
 
+// Stock counts and the dead-stock / expiry views (Phase 5). The count accuracy report is for admins.
+const STOCK_HEALTH: Card[] = [
+  {
+    href: "/reports/aging",
+    title: "สินค้าค้างสต็อก (Aging)",
+    icon: HourglassIcon,
+    hint: "สินค้าอะไรไม่เคลื่อนไหวเกิน 30 / 60 / 90 วัน กินพื้นที่คลัง",
+  },
+  {
+    href: "/reports/expiring",
+    title: "สินค้าใกล้หมดอายุ",
+    icon: CalendarClockIcon,
+    hint: "ล็อตไหนจะหมดอายุภายใน X วัน รวมล็อตที่หมดอายุแล้ว",
+  },
+];
+
+const ADMIN_REPORTS: Card[] = [
+  {
+    href: "/reports/count-variance",
+    title: "ผลต่างจากการนับสต็อก",
+    icon: ClipboardCheckIcon,
+    hint: "นับจริงต่างจากในระบบเท่าไร ความแม่นยำของสต็อกกี่ %",
+  },
+];
+
 const CLIENT: Card[] = [
   {
     href: "/reports/client",
@@ -100,7 +128,12 @@ function CardLink({ card, big }: { card: Card; big?: boolean }) {
 }
 
 export default async function ReportsPage() {
-  await requireRole(["admin", "staff"]);
+  const user = await requireRole(["admin", "staff"]);
+  const other = [
+    ...OTHER,
+    ...STOCK_HEALTH,
+    ...(user.role === "admin" ? ADMIN_REPORTS : []),
+  ];
   return (
     <>
       <PageHeader title="รายงาน" />
@@ -116,7 +149,7 @@ export default async function ReportsPage() {
             รายงานอื่นๆ
           </h2>
           <div className="grid gap-4 md:grid-cols-3">
-            {OTHER.map((card) => (
+            {other.map((card) => (
               <CardLink key={card.href} card={card} />
             ))}
           </div>
