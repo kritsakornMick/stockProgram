@@ -377,7 +377,7 @@ export function ReceivingScan({
         <Link
           href={`/labels/serials?numbers=${printSerials.slice(0, 200).join(",")}`}
           prefetch={false}
-          className="inline-flex min-h-12 w-fit items-center rounded-md border border-border bg-card px-4 text-base font-semibold text-info hover:underline"
+          className="inline-flex min-h-12 w-fit items-center rounded-full border border-border bg-secondary px-4 text-base font-semibold text-secondary-foreground shadow-[0_2px_8px_rgb(26_26_26/0.12)] hover:bg-primary-soft"
           data-testid="print-serials"
         >
           พิมพ์ฉลาก Serial {printSerials.length.toLocaleString("th-TH")} ดวง
@@ -518,9 +518,9 @@ export function ReceivingScan({
                       setEntry((value) => ({ ...value, uom: option.uom }))
                     }
                     className={cn(
-                      "min-h-12 rounded-md border px-4 text-base font-semibold",
+                      "min-h-12 rounded-full border px-4 text-base font-semibold",
                       entry.uom === option.uom
-                        ? "border-foreground bg-charcoal text-background"
+                        ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-card",
                     )}
                   >

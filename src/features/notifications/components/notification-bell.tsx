@@ -88,7 +88,7 @@ export function NotificationBell({
         aria-controls="notification-panel"
         data-testid="notification-bell"
         className={cn(
-          "relative inline-flex h-11 items-center gap-2 rounded-md border px-3 text-base font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "relative inline-flex h-11 items-center gap-2 rounded-full border px-3 text-base font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
           tone === "dark"
             ? "border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-sidebar-accent"
             : "border-border bg-card hover:bg-muted",

@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-// Big-number card (DESIGN §6, v2). A "danger" KPI (overdue, low stock above zero) is a white card
+// Big-number card (DESIGN §6, v2.1): the number is bronze (large text), red for a danger KPI. A "danger" KPI (overdue, low stock above zero) is a white card
 // with a red number: no dark cards.
 export function KpiCard({
   label,
@@ -29,7 +29,7 @@ export function KpiCard({
       <span
         className={cn(
           "text-[28px] leading-tight font-bold tabular-nums md:text-[40px]",
-          danger && "text-danger",
+          danger ? "text-danger" : "text-bronze",
         )}
       >
         {value}

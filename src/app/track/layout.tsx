@@ -9,14 +9,15 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-// The public tracking pages (DESIGN §5.4): a white page with a thin charcoal header, one column,
-// no navigation and no sign-in. Nothing here talks to the database from the browser.
+// The public tracking pages (DESIGN §5.4, v2.1): a white page with a white header (the logo and
+// "Pinnacle Express", a teal line on top), one column, no navigation and no sign-in. Nothing here
+// talks to the database from the browser.
 export default function TrackLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-white text-foreground">
-      <header className="bg-sidebar text-sidebar-foreground">
+    <div className="min-h-dvh bg-card text-foreground">
+      <header className="border-t-4 border-b border-t-primary border-b-border bg-card">
         <div className="mx-auto flex h-14 max-w-xl items-center gap-3 px-4">
-          <BrandMark variant="light" className="h-7" />
+          <BrandMark className="h-7" />
           <span className="text-base font-semibold">
             จัดส่งโดย Pinnacle Express
           </span>

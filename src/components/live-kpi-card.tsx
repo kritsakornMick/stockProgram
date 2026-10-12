@@ -32,7 +32,7 @@ export function LiveKpiCard({
       <span
         className={cn(
           "text-[28px] leading-tight font-bold tabular-nums md:text-[40px]",
-          danger && "text-danger",
+          danger ? "text-danger" : "text-bronze",
         )}
         data-testid={testId ? `${testId}-value` : undefined}
       >

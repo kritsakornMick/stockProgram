@@ -29,9 +29,9 @@ export function HubTabs({
           aria-current={tab.id === active ? "page" : undefined}
           data-testid={`hub-tab-${tab.id}`}
           className={cn(
-            "inline-flex min-h-11 items-center rounded-md border px-4 text-base font-semibold",
+            "inline-flex min-h-11 items-center rounded-full border px-4 text-base font-semibold",
             tab.id === active
-              ? "border-info bg-info-soft text-info-soft-foreground"
+              ? "border-primary bg-primary text-primary-foreground"
               : "border-border bg-card hover:bg-muted",
           )}
         >

@@ -33,7 +33,7 @@ export function describeEntry(
 
 export type ExpiryState = "expired" | "soon" | "ok" | "none";
 
-// Lots expiring within 30 days are amber, expired lots are red (docs/phase-2 B7).
+// Lots expiring within 30 days are yellow (warning), expired lots are red (docs/phase-2 B7).
 export const EXPIRY_WARNING_DAYS = 30;
 
 export function expiryState(daysToExpiry: number | null): ExpiryState {

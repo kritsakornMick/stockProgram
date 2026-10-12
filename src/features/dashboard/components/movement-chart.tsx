@@ -30,7 +30,7 @@ function tick(day: string): string {
 
 // EA in against EA out for the last 30 days, and the sales (THB) as a line on the right axis
 // (docs/phase-3b F2): three series, Thai date ticks, labelled axes, an always visible legend, no
-// pie and no 3D. Colours are the DESIGN tokens: in = success, out = danger, sales = brand teal.
+// pie and no 3D. Colours are the DESIGN tokens: in = success, out = danger, sales = bronze accent.
 // The sales line is drawn only when there are sales in the period.
 export function MovementChart({ data }: { data: DailyPoint[] }) {
   const total = data.reduce(
@@ -135,7 +135,7 @@ export function MovementChart({ data }: { data: DailyPoint[] }) {
               type="monotone"
               dataKey="revenueThb"
               name="ยอดขาย (บาท)"
-              stroke="var(--info)"
+              stroke="var(--bronze)"
               strokeWidth={2}
               dot={false}
               isAnimationActive={false}

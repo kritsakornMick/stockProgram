@@ -36,11 +36,11 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex items-center gap-3 rounded-md px-3 text-base font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "relative flex items-center gap-3 rounded-md px-3 text-base font-medium outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
         size === "desktop" ? "min-h-11" : "min-h-12",
         active
-          ? "bg-nav-active text-nav-active-foreground before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-sm before:bg-info"
-          : "text-nav-foreground hover:bg-nav-hover",
+          ? "bg-sidebar-accent font-bold text-sidebar-accent-foreground before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-sm before:bg-sidebar-primary"
+          : "text-sidebar-foreground hover:bg-sidebar-accent",
       )}
     >
       <Icon className="size-5 shrink-0" aria-hidden="true" />
@@ -74,7 +74,7 @@ function MoreMenu({
         aria-expanded={expanded}
         aria-controls="more-menu"
         onClick={() => setOpen((value) => !value)}
-        className="flex min-h-11 items-center justify-between rounded-md px-3 text-base font-medium text-nav-foreground outline-none hover:bg-nav-hover focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-11 items-center justify-between rounded-md px-3 text-base font-medium text-sidebar-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         data-testid="nav-more"
       >
         เพิ่มเติม
@@ -103,8 +103,8 @@ function MoreMenu({
   );
 }
 
-// Sidebar list for desktop (DESIGN v2.4): six items, then "เพิ่มเติม". The active item has a teal
-// text, a light teal background and a 3px teal bar on the left.
+// Sidebar list for desktop (DESIGN v2.1.4): six items, then "เพิ่มเติม", on the deep teal bar. The
+// active item has a lighter teal background, white bold text and a 4px bronze bar on the left.
 export function SidebarNav({ role }: { role: AppRole }) {
   const pathname = usePathname();
   const features = useFeatures();
@@ -119,7 +119,7 @@ export function SidebarNav({ role }: { role: AppRole }) {
           active={item.href === active.main}
         />
       ))}
-      <div className="my-2 border-t border-nav-border" />
+      <div className="my-2 border-t border-sidebar-border" />
       <MoreMenu items={nav.more} activeHref={active.more} />
     </nav>
   );
@@ -157,7 +157,7 @@ export function BottomNav({
       {open ? (
         <div
           id="mobile-menu"
-          className="flex max-h-[70dvh] flex-col gap-1 overflow-y-auto border-t border-nav-border bg-nav p-3 text-nav-foreground"
+          className="flex max-h-[70dvh] flex-col gap-1 overflow-y-auto border-t border-sidebar-border bg-sidebar p-3 text-sidebar-foreground"
         >
           {nav.main.map((item) => (
             <NavLink
@@ -168,14 +168,14 @@ export function BottomNav({
               size="mobile"
             />
           ))}
-          <div className="my-1 border-t border-nav-border" />
+          <div className="my-1 border-t border-sidebar-border" />
           <MoreMenu
             items={nav.more}
             activeHref={active.more}
             onNavigate={close}
             size="mobile"
           />
-          <div className="mt-1 border-t border-nav-border pt-2">
+          <div className="mt-1 border-t border-sidebar-border pt-2">
             {menuFooter}
           </div>
         </div>
@@ -191,9 +191,9 @@ export function BottomNav({
             onClick={close}
             aria-current={isCurrent(pathname, href) ? "page" : undefined}
             className={cn(
-              "flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              "relative flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
               isCurrent(pathname, href)
-                ? "bg-nav-active text-nav-active-foreground"
+                ? "bg-nav-active font-semibold text-nav-active-foreground before:absolute before:inset-x-4 before:top-0 before:h-[3px] before:rounded-b-sm before:bg-primary"
                 : "hover:bg-nav-hover",
             )}
           >

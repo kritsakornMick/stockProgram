@@ -35,7 +35,8 @@ const SWATCHES: { name: string; className: string }[] = [
   { name: "card", className: "bg-card" },
   { name: "muted", className: "bg-muted" },
   { name: "border", className: "bg-border" },
-  { name: "primary (amber)", className: "bg-primary" },
+  { name: "primary (teal)", className: "bg-primary" },
+  { name: "primary-hover", className: "bg-primary-hover" },
   { name: "primary-soft", className: "bg-primary-soft" },
   { name: "sidebar", className: "bg-sidebar" },
   { name: "charcoal", className: "bg-charcoal" },
@@ -43,10 +44,14 @@ const SWATCHES: { name: string; className: string }[] = [
   { name: "success-soft", className: "bg-success-soft" },
   { name: "danger", className: "bg-danger" },
   { name: "danger-soft", className: "bg-danger-soft" },
+  { name: "warning (yellow)", className: "bg-warning" },
   { name: "warning-soft", className: "bg-warning-soft" },
   { name: "info", className: "bg-info" },
   { name: "info-soft", className: "bg-info-soft" },
-  { name: "brand (teal)", className: "bg-brand" },
+  { name: "brand (logo teal)", className: "bg-brand" },
+  { name: "bronze (accent)", className: "bg-bronze" },
+  { name: "bronze-strong", className: "bg-bronze-strong" },
+  { name: "bronze-soft", className: "bg-bronze-soft" },
 ];
 
 const TYPE_SCALE: { name: string; className: string; sample: string }[] = [
@@ -157,7 +162,7 @@ export default function DesignPage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 p-4 md:p-6">
       <PageHeader
-        title="Design system: Warehouse Bold"
+        title="Design system: Pinnacle theme"
         description="หน้านี้แสดงสี ตัวอักษร และส่วนประกอบทั้งหมด ใช้ตรวจว่าหน้าอื่นยังเป็นแบบเดียวกัน"
       />
 

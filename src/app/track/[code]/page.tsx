@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 function NotFound() {
   return (
     <div
-      className="flex flex-col items-center gap-3 rounded-md border border-border p-6 text-center"
+      className="flex flex-col items-center gap-3 rounded-xl border border-border p-6 text-center"
       data-testid="track-not-found"
     >
       <PackageSearchIcon
@@ -77,7 +77,7 @@ async function Result({
         </p>
         <p
           className={cn(
-            "mt-2 text-xl font-semibold",
+            "mt-2 text-xl font-semibold text-primary",
             info.status === "cancelled" && "text-danger-soft-foreground",
           )}
           data-testid="track-headline"
@@ -89,7 +89,7 @@ async function Result({
       <OrderTimeline input={info} />
 
       {info.carrier ? (
-        <section className="flex flex-col gap-1 rounded-md border border-border p-4">
+        <section className="flex flex-col gap-1 rounded-xl border border-l-4 border-border border-l-primary p-4">
           <h2 className="text-lg font-semibold">ขนส่ง</h2>
           <p className="text-base" data-testid="track-carrier">
             {carrierLabel(info.carrier, info.carrierOther)}

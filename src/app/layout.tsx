@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2C2C2A",
+  themeColor: "#0E7C7B",
   // Lets the bottom bar extend into the safe area (env(safe-area-inset-bottom)).
   viewportFit: "cover",
 };
