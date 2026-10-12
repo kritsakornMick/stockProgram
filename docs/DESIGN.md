@@ -275,7 +275,7 @@ The app now follows the company website: **deep teal** as the main colour, a **b
 | `--bronze-soft` | `#F6EBD6` | bronze tint |
 | `--accent-line` | `#D9650F` | the short orange underline under a page title (decoration, one per page) |
 | `--info` family | `#0E7C7B` / `#FFFFFF` · soft `#E4F3F2` / `#0A5E5D` | neutral information; same teal as primary |
-| `--warning` family | `#F5B700` / `#1A1A1A` · soft `#FFF4CC` / `#5E4500` | **the only amber/yellow in the app: a warning** (FEFO, low stock, near expiry). It is a clear yellow, so it is never confused with bronze or the orange underline |
+| `--warning` family | `#F2D100` / `#1A1A1A` · soft `#FFF8CC` / `#5E4500` | **the only amber/yellow in the app: a warning** (FEFO, low stock, near expiry). It is a clear yellow, so it is never confused with bronze or the orange underline |
 | `--success` family | unchanged `#3B6D11` · soft `#EAF3DE` / `#27500A` | OK |
 | `--danger` family | unchanged `#A32D2D` · soft `#FCEBEB` / `#791F1F` | problem |
 | `--charcoal` | `#3F4547` | neutral dark (neutral series, "packed" badge) |
