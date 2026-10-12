@@ -37,6 +37,7 @@ export async function loadDashboardData(
     recent,
     orderKpis,
     orderActions,
+    billingActions,
   ] = await Promise.all([
     supabase.rpc("dashboard_stock_kpis", { p_warehouse_id: warehouse }),
     supabase.rpc("dashboard_movements_daily", {
@@ -66,6 +67,7 @@ export async function loadDashboardData(
       p_limit: 50,
       p_warehouse_id: warehouse,
     }),
+    supabase.rpc("dashboard_billing_actions"),
   ]);
   const kpi = kpis.data?.[0];
   const orderKpi = orderKpis.data?.[0];
@@ -73,6 +75,7 @@ export async function loadDashboardData(
     orderKpis.error ||
     !orderKpi ||
     orderActions.error ||
+    billingActions.error ||
     kpis.error ||
     !kpi ||
     daily.error ||
@@ -122,6 +125,13 @@ export async function loadDashboardData(
       kind:
         row.kind === "overdue" || row.kind === "to_ship" ? row.kind : "to_pick",
       slaDueAt: row.sla_due_at,
+    })),
+    billingActions: billingActions.data.map((row) => ({
+      kind: row.kind === "invoice_draft" ? "invoice_draft" : "count_approval",
+      refId: row.ref_id,
+      label: row.label,
+      scopeCode: row.customer_code,
+      at: row.at,
     })),
     daily: daily.data.map((row) => ({
       day: row.day,

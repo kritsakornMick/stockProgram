@@ -39,6 +39,9 @@ begin
     (select count(*) from public.audit_log where table_name = 'customers' and record_id = v_cust::text),
     v_before, 'no-op update is not audited');
 
+  -- every customer starts with a placeholder rate card (Phase 5), which references the customer
+  delete from public.rate_card_lines where rate_card_id in (select id from public.rate_cards where customer_id = v_cust);
+  delete from public.rate_cards where customer_id = v_cust;
   delete from public.customers where id = v_cust;
   perform tests.assert_eq(
     (select count(*) from public.audit_log where table_name = 'customers' and record_id = v_cust::text and action = 'DELETE'),

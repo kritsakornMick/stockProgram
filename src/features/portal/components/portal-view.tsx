@@ -205,6 +205,7 @@ export function PortalView({
         {[
           { id: "orders", label: "ออเดอร์", href: "/portal/orders" },
           { id: "returns", label: "รับคืน", href: "/portal/returns" },
+          { id: "invoices", label: "ค่าบริการ", href: "/portal/invoices" },
         ].map((tab) => (
           <Link
             key={tab.id}

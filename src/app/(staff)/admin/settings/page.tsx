@@ -3,6 +3,8 @@ import { Suspense } from "react";
 
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BillingSettings } from "@/features/billing/components/billing-settings";
+import { loadBillingSettings } from "@/features/billing/queries";
 import { DbSizeCard } from "@/features/settings/components/db-size-card";
 import { FeaturesForm } from "@/features/settings/components/features-form";
 import { SettingsForm } from "@/features/settings/components/settings-form";
@@ -35,6 +37,8 @@ async function Settings() {
   );
   if (sizeError) logger.error("settings.db_size_failed", sizeError);
 
+  const billing = await loadBillingSettings();
+
   const byKey = new Map((data ?? []).map((row) => [row.key, row.value]));
   const threshold = byKey.get("adjust_admin_threshold");
   const serial = byKey.get("serial_default_new_products");
@@ -53,6 +57,7 @@ async function Settings() {
         serialDefaultNewProducts={serial === true}
       />
       <FeaturesForm features={features} />
+      <BillingSettings vatRate={billing.vatRate} profile={billing.profile} />
       <DbSizeCard usedBytes={typeof size === "number" ? size : null} />
     </div>
   );

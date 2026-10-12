@@ -56,7 +56,14 @@ describe("staff navigation (DESIGN v2.4)", () => {
     const admin = buildStaffNav("admin", ALL_FEATURES_ON).more.map(
       (i) => i.label,
     );
-    for (const label of ["ตั้งค่า", "ผู้ใช้", "เจ้าของสินค้า", "คลังสินค้า"]) {
+    for (const label of [
+      "ตั้งค่า",
+      "ผู้ใช้",
+      "เจ้าของสินค้า",
+      "คลังสินค้า",
+      "ค่าบริการ",
+      "ประวัติการแก้ไข",
+    ]) {
       expect(staff).not.toContain(label);
       expect(admin).toContain(label);
     }
@@ -101,6 +108,12 @@ describe("activeNav", () => {
     expect(activeNav("/scan/move", nav).main).toBe("/scan/move");
   });
 
+  it("counts live under the stock item", () => {
+    expect(activeNav("/counts", nav)).toEqual({ main: "/stock", more: null });
+    expect(activeNav("/counts/abc/scan", nav).main).toBe("/stock");
+    expect(activeNav("/counts/new", nav).main).toBe("/stock");
+  });
+
   it("the longest prefix wins: pages of เพิ่มเติม do not light the main item", () => {
     expect(activeNav("/stock", nav)).toEqual({ main: "/stock", more: null });
     expect(activeNav("/stock/adjust", nav)).toEqual({
@@ -110,6 +123,11 @@ describe("activeNav", () => {
     expect(activeNav("/stock/import", nav).more).toBe("/stock/import");
     expect(activeNav("/products/import", nav).more).toBe("/stock/import");
     expect(activeNav("/admin/settings", nav).more).toBe("/admin/settings");
+    expect(activeNav("/admin/billing", nav).more).toBe("/admin/billing");
+    expect(activeNav("/admin/billing/invoices/abc", nav).more).toBe(
+      "/admin/billing",
+    );
+    expect(activeNav("/admin/audit", nav).more).toBe("/admin/audit");
     expect(activeNav("/serials", nav).more).toBe("/serials");
   });
 

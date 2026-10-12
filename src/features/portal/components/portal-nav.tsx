@@ -8,11 +8,16 @@ const ITEMS = [
   { id: "sales", label: "ยอดขาย", href: "/portal?tab=sales" },
   { id: "orders", label: "ออเดอร์", href: "/portal/orders" },
   { id: "returns", label: "รับคืน", href: "/portal/returns" },
+  { id: "invoices", label: "ค่าบริการ", href: "/portal/invoices" },
 ] as const;
 
 // The tab row of the order pages of the portal. The stock tabs live on /portal itself; this row
-// links back to them and marks the orders or returns tab as the current one.
-export function PortalNav({ active }: { active: "orders" | "returns" }) {
+// links back to them and marks the orders, returns or invoices tab as the current one.
+export function PortalNav({
+  active,
+}: {
+  active: "orders" | "returns" | "invoices";
+}) {
   return (
     <nav aria-label="หมวดข้อมูล" className="mb-4 flex flex-wrap gap-2">
       {ITEMS.map((item) => (

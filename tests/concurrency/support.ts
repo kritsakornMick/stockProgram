@@ -200,6 +200,41 @@ async function removeFixture(
     await db.query("delete from public.orders where customer_id = $1", [
       customerId,
     ]);
+    // Stock counts of the fixture warehouse, and the invoices and rate cards of the customer
+    // (they point at the ledger, the products and the customer).
+    const counts =
+      "(select id from public.stock_counts where warehouse_id = $2 and $1::uuid is not null)";
+    await db.query(
+      `delete from public.stock_count_lines where count_id in ${counts}`,
+      [customerId, warehouseId],
+    );
+    await db.query(
+      `delete from public.stock_count_locations where count_id in ${counts}`,
+      [customerId, warehouseId],
+    );
+    await db.query(
+      "delete from public.stock_counts where warehouse_id = $2 and $1::uuid is not null",
+      [customerId, warehouseId],
+    );
+    const invoices = "(select id from public.invoices where customer_id = $1)";
+    await db.query(
+      `delete from public.invoice_lines where invoice_id in ${invoices}`,
+      [customerId],
+    );
+    await db.query(
+      `delete from public.invoice_adjustments where invoice_id in ${invoices}`,
+      [customerId],
+    );
+    await db.query("delete from public.invoices where customer_id = $1", [
+      customerId,
+    ]);
+    await db.query(
+      "delete from public.rate_card_lines where rate_card_id in (select id from public.rate_cards where customer_id = $1)",
+      [customerId],
+    );
+    await db.query("delete from public.rate_cards where customer_id = $1", [
+      customerId,
+    ]);
     await db.query(
       `delete from public.serial_events where serial_id in (select id from public.serials where product_id in ${products})`,
       [customerId],

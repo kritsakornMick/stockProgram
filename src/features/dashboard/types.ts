@@ -99,6 +99,18 @@ export type OrderAction = {
   slaDueAt: string;
 };
 
+// Things that wait for a person and are not stock or orders (Phase 5): a stock count submitted for
+// approval, and (for an admin) the draft invoices of last month.
+export type BillingAction = {
+  kind: "count_approval" | "invoice_draft";
+  refId: string;
+  // the count number, or the billed month (YYYY-MM)
+  label: string;
+  // the warehouse code, or the customer code
+  scopeCode: string;
+  at: string;
+};
+
 export type DashboardData = {
   warehouseId: string | null;
   // The Bangkok date the numbers are for (YYYY-MM-DD).
@@ -106,6 +118,7 @@ export type DashboardData = {
   kpis: DashboardKpis;
   orders: OrderKpis;
   orderActions: OrderAction[];
+  billingActions: BillingAction[];
   daily: DailyPoint[];
   lowStock: LowStockItem[];
   expiring: ExpiringItem[];

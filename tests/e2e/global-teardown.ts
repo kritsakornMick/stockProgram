@@ -57,6 +57,33 @@ export default async function globalTeardown() {
       `delete from public.order_items where order_id in ${orders}`,
     );
     await db.query(`delete from public.orders where id in ${orders}`);
+    // Stock counts of the E2E warehouses, and the invoices and rate cards of the E2E customers.
+    const counts = `(select id from public.stock_counts where warehouse_id in ${warehouses})`;
+    await db.query(
+      `delete from public.stock_count_lines where count_id in ${counts}`,
+    );
+    await db.query(
+      `delete from public.stock_count_locations where count_id in ${counts}`,
+    );
+    await db.query(
+      `delete from public.stock_counts where warehouse_id in ${warehouses}`,
+    );
+    const invoices = `(select id from public.invoices where customer_id in ${customers})`;
+    await db.query(
+      `delete from public.invoice_lines where invoice_id in ${invoices}`,
+    );
+    await db.query(
+      `delete from public.invoice_adjustments where invoice_id in ${invoices}`,
+    );
+    await db.query(
+      `delete from public.invoices where customer_id in ${customers}`,
+    );
+    await db.query(
+      `delete from public.rate_card_lines where rate_card_id in (select id from public.rate_cards where customer_id in ${customers})`,
+    );
+    await db.query(
+      `delete from public.rate_cards where customer_id in ${customers}`,
+    );
     await db.query(
       `delete from public.stock_movements where product_id in ${products} or location_id in (select id from public.locations where warehouse_id in ${warehouses})`,
     );

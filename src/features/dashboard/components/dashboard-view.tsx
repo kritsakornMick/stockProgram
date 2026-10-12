@@ -4,9 +4,11 @@ import {
   AlertTriangleIcon,
   ArrowRightIcon,
   CheckCircle2Icon,
+  ClipboardCheckIcon,
   ClipboardListIcon,
   HandIcon,
   PackageIcon,
+  ReceiptTextIcon,
   TimerIcon,
   TruckIcon,
   type LucideIcon,
@@ -27,6 +29,7 @@ import {
   type DashboardData,
   type RecentDocument,
 } from "@/features/dashboard/types";
+import { periodLabel } from "@/lib/billing";
 import { formatBbd, formatNumber } from "@/lib/dates";
 import { slaText } from "@/lib/order-sla";
 import { formatThbCompact } from "@/lib/money";
@@ -135,6 +138,8 @@ export function DashboardView({
       { table: "inbound_receipts" },
       { table: "outbound_issues" },
       { table: "orders" },
+      { table: "stock_counts" },
+      { table: "invoices" },
     ],
     pollMs: 60_000,
   });
@@ -151,6 +156,29 @@ export function DashboardView({
   // The things to do, most urgent first: lots about to expire or expired, documents that need
   // attention, low stock.
   const actions: Action[] = [];
+  // Things that wait for an approval or an invoice (Phase 5): a count waiting for an admin, and the
+  // draft invoices of last month.
+  for (const item of data.billingActions) {
+    if (item.kind === "count_approval") {
+      actions.push({
+        key: `count-${item.refId}`,
+        icon: ClipboardCheckIcon,
+        tone: "warning",
+        label: `ใบนับสต็อกรออนุมัติ: ${item.label}`,
+        detail: `คลัง ${item.scopeCode} · ส่งเมื่อ ${when(item.at, data.today)}`,
+        href: `/counts/${item.refId}`,
+      });
+    } else {
+      actions.push({
+        key: `invoice-${item.refId}`,
+        icon: ReceiptTextIcon,
+        tone: "warning",
+        label: `ใบแจ้งค่าบริการฉบับร่าง ${periodLabel(`${item.label}-01`)}: ${item.scopeCode}`,
+        detail: "ตรวจรายการแล้วออกใบแจ้งให้ลูกค้า",
+        href: `/admin/billing/invoices/${item.refId}`,
+      });
+    }
+  }
   // Orders first: overdue ones, then packed orders waiting to ship, then orders waiting to be picked.
   for (const order of data.orderActions) {
     actions.push({
@@ -208,6 +236,7 @@ export function DashboardView({
     });
   }
   const todoCount =
+    data.billingActions.length +
     data.orderActions.length +
     k.lowStockCount +
     k.openIssuesMissingDeliveryInfo +

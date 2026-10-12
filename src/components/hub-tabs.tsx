@@ -57,3 +57,8 @@ export const STOCK_HUB_TABS: readonly HubTab[] = [
   { id: "stock", label: "สต็อกคงเหลือ", href: "/stock" },
   { id: "counts", label: "นับสต็อก", href: "/counts" },
 ];
+
+export const BILLING_HUB_TABS: readonly HubTab[] = [
+  { id: "invoices", label: "ใบแจ้งค่าบริการ", href: "/admin/billing" },
+  { id: "rates", label: "อัตราค่าบริการ", href: "/admin/billing/rates" },
+];

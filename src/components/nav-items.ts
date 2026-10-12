@@ -4,6 +4,7 @@ import {
   BoxesIcon,
   ClipboardListIcon,
   HistoryIcon,
+  ReceiptTextIcon,
   InboxIcon,
   PackageIcon,
   PrinterIcon,
@@ -116,6 +117,12 @@ const ADMIN: NavItem[] = [
     label: "ตั้งค่า",
     icon: SettingsIcon,
     prefixes: ["/admin/settings"],
+  },
+  {
+    href: "/admin/billing",
+    label: "ค่าบริการ",
+    icon: ReceiptTextIcon,
+    prefixes: ["/admin/billing"],
   },
   {
     href: "/admin/audit",
