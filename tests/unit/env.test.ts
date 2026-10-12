@@ -53,9 +53,34 @@ describe("parseEnv", () => {
     expect(() =>
       parseEnv(
         serverEnvSchema,
-        { APP_ENV: "staging", SUPABASE_SECRET_KEY: "x" },
+        {
+          APP_ENV: "staging",
+          SUPABASE_SECRET_KEY: "x",
+          TRACKING_IP_HMAC_SECRET: "a".repeat(64),
+        },
         "server",
       ),
     ).toThrow(/APP_ENV/);
+  });
+
+  it("requires the tracking secret to be 64 hex characters", () => {
+    const base = { APP_ENV: "development", SUPABASE_SECRET_KEY: "x" };
+    expect(() =>
+      parseEnv(
+        serverEnvSchema,
+        { ...base, TRACKING_IP_HMAC_SECRET: "short" },
+        "server",
+      ),
+    ).toThrow(/TRACKING_IP_HMAC_SECRET/);
+    expect(() => parseEnv(serverEnvSchema, base, "server")).toThrow(
+      /TRACKING_IP_HMAC_SECRET/,
+    );
+    expect(
+      parseEnv(
+        serverEnvSchema,
+        { ...base, TRACKING_IP_HMAC_SECRET: "a".repeat(64) },
+        "server",
+      ).TRACKING_IP_HMAC_SECRET,
+    ).toHaveLength(64);
   });
 });

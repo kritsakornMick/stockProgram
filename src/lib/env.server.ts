@@ -10,6 +10,7 @@ export const serverEnv = parseEnv(
   {
     APP_ENV: process.env.APP_ENV,
     SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
+    TRACKING_IP_HMAC_SECRET: process.env.TRACKING_IP_HMAC_SECRET,
   },
   "server",
 );

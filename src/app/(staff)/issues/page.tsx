@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { NativeSelect } from "@/components/form-controls";
 import { LinkButton } from "@/components/link-button";
 import { LiveRefresh } from "@/components/live-refresh";
+import { HubTabs, SALES_HUB_TABS } from "@/components/hub-tabs";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -296,6 +297,7 @@ export default function IssuesPage(props: PageProps<"/issues">) {
           </LinkButton>
         }
       />
+      <HubTabs tabs={SALES_HUB_TABS} active="issues" label="เบิก/ขาย" />
       <LiveRefresh
         liveKey="issues-list"
         subscriptions={[{ table: "outbound_issues" }]}

@@ -46,13 +46,13 @@ const MAIN: NavItem[] = [
     href: "/receiving/quick",
     label: "รับสินค้า",
     icon: InboxIcon,
-    prefixes: ["/receiving"],
+    prefixes: ["/receiving", "/returns"],
   },
   {
-    href: "/issues",
+    href: "/orders",
     label: "เบิก/ขาย",
     icon: TruckIcon,
-    prefixes: ["/issues"],
+    prefixes: ["/orders", "/issues", "/pack", "/ship"],
   },
   {
     href: "/scan/move",

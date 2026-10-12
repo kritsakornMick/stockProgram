@@ -25,6 +25,12 @@ export const serverEnvSchema = z.object({
     }),
   ),
   SUPABASE_SECRET_KEY: requiredString(),
+  // Keys the hash of visitor addresses on the public tracking page (Phase 4).
+  TRACKING_IP_HMAC_SECRET: required(
+    z
+      .string({ error: "is required" })
+      .regex(/^[0-9a-fA-F]{64}$/, "must be 64 hex characters"),
+  ),
 });
 
 // Parses `source` and throws a message that names the bad variables but never their values.
