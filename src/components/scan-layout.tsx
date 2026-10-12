@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 // Frame of a scan screen (docs/DESIGN.md §5.2), designed for one thumb on a phone:
 // a deep teal context bar (with a bronze chip), the scan input, a result band, content, and a fixed teal action.
 // On a phone the action sticks above the bottom bar of the staff shell (--bottom-bar-h).
+// The frame clips with overflow-clip, not overflow-hidden: overflow-hidden makes the frame a scroll
+// container, and a sticky action then sticks inside the frame (over its last rows) instead of the page.
 // No modals inside scan flows: use inline panels.
 export function ScanLayout({
   context,
@@ -26,7 +28,7 @@ export function ScanLayout({
   return (
     <div
       className={cn(
-        "relative flex min-h-[28rem] flex-col overflow-hidden rounded-xl border border-border bg-background",
+        "relative flex min-h-[28rem] flex-col overflow-clip rounded-xl border border-border bg-background",
         className,
       )}
     >
