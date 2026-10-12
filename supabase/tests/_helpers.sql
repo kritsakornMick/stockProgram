@@ -432,3 +432,85 @@ begin
   end if;
 end;
 $$;
+
+-- Order fixtures (Phase 4) ----------------------------------------------------------------------
+create function tests.recipient()
+returns jsonb
+language sql
+as $$
+  select '{"name": "ผู้รับทดสอบ", "phone": "0812345678", "address": "1 ถนนทดสอบ เขตทดสอบ กรุงเทพฯ", "postcode": "10110"}'::jsonb;
+$$;
+
+-- Creates an order as the logged-in staff user. Items: [{"product_id": "...", "qty": 3}, ...].
+create function tests.new_order(p_customer uuid, p_warehouse uuid, p_items jsonb, p_order_no text default null)
+returns uuid
+language sql
+as $$
+  select (public.create_order(p_customer, p_warehouse, p_order_no, tests.recipient(), null, p_items, gen_random_uuid()) ->> 'id')::uuid;
+$$;
+
+-- Picks as the logged-in staff user.
+create function tests.pick(
+  p_item uuid, p_location uuid, p_lot uuid, p_qty integer,
+  p_reason text default null, p_serials text[] default null, p_key uuid default gen_random_uuid()
+)
+returns jsonb
+language sql
+as $$
+  select public.pick_item(p_item, p_location, p_lot, p_qty, p_key, p_reason, p_serials);
+$$;
+
+create function tests.item_of(p_order uuid, p_product uuid)
+returns uuid
+language sql
+as $$
+  select id from public.order_items where order_id = p_order and product_id = p_product;
+$$;
+
+-- Order rules: the picked quantity of a line equals its live picks; nothing is picked on a
+-- cancelled order; a shipped or packed order is fully picked; returns never pass what was shipped;
+-- every serial pick has one serial per unit.
+create function tests.assert_orders_consistent()
+returns void
+language plpgsql
+as $$
+declare
+  v_bad text;
+begin
+  select string_agg(format('item %s picked_qty=%s picks=%s', oi.id, oi.picked_qty, coalesce(p.s, 0)), '; ')
+    into v_bad
+    from public.order_items oi
+    left join (
+      select order_item_id, sum(qty) as s from public.order_picks where not reversed group by 1
+    ) p on p.order_item_id = oi.id
+   where oi.picked_qty <> coalesce(p.s, 0);
+  if v_bad is not null then
+    raise exception 'ORDER PICKS INCONSISTENT: %', v_bad;
+  end if;
+
+  select string_agg(format('order %s status=%s', o.id, o.status), '; ') into v_bad
+    from public.orders o
+   where (o.status in ('packed', 'shipped')
+          and exists (select 1 from public.order_items oi where oi.order_id = o.id and oi.picked_qty <> oi.qty))
+      or (o.status in ('cancelled', 'pending')
+          and exists (select 1 from public.order_items oi where oi.order_id = o.id and oi.picked_qty <> 0));
+  if v_bad is not null then
+    raise exception 'ORDER STATUS INCONSISTENT: %', v_bad;
+  end if;
+
+  select string_agg(format('item %s returned=%s picked=%s', oi.id, oi.returned_qty, oi.picked_qty), '; ') into v_bad
+    from public.order_items oi
+   where oi.returned_qty > oi.picked_qty;
+  if v_bad is not null then
+    raise exception 'ORDER RETURNS INCONSISTENT: %', v_bad;
+  end if;
+
+  select string_agg(format('pick %s qty=%s serials=%s', op.id, op.qty, s.n), '; ') into v_bad
+    from public.order_picks op
+    join (select order_pick_id, count(*) as n from public.order_pick_serials group by 1) s on s.order_pick_id = op.id
+   where op.qty <> s.n;
+  if v_bad is not null then
+    raise exception 'ORDER SERIAL PICKS INCONSISTENT: %', v_bad;
+  end if;
+end;
+$$;

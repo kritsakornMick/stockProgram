@@ -47,6 +47,8 @@ async function main() {
   const helpers = readFileSync(path.join(TESTS_DIR, "_helpers.sql"), "utf8");
   const files = readdirSync(TESTS_DIR)
     .filter((name) => name.endsWith(".test.sql"))
+    // An optional argument runs only the files whose name contains it: npm run test:db -- 400
+    .filter((name) => !process.argv[2] || name.includes(process.argv[2]))
     .sort();
 
   if (files.length === 0) {
