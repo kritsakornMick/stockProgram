@@ -168,6 +168,38 @@ async function removeFixture(
     );
     const products =
       "(select id from public.products where customer_id = $1 and exists (select 1 from public.customers c where c.id = $1 and c.code like 'TEST-CONC-%'))";
+    // Orders and returns of this fixture (they point at the ledger, so they go first).
+    const orders = "(select id from public.orders where customer_id = $1)";
+    await db.query(
+      `delete from public.order_pick_serials where order_pick_id in (select op.id from public.order_picks op join public.order_items oi on oi.id = op.order_item_id where oi.order_id in ${orders})`,
+      [customerId],
+    );
+    await db.query(
+      `delete from public.order_picks where order_item_id in (select id from public.order_items where order_id in ${orders})`,
+      [customerId],
+    );
+    await db.query(
+      "delete from public.return_items where return_id in (select id from public.returns where customer_id = $1)",
+      [customerId],
+    );
+    await db.query("delete from public.returns where customer_id = $1", [
+      customerId,
+    ]);
+    await db.query(
+      `delete from public.serial_events where order_id in ${orders}`,
+      [customerId],
+    );
+    await db.query(
+      `update public.serials set order_id = null where order_id in ${orders}`,
+      [customerId],
+    );
+    await db.query(
+      `delete from public.order_items where order_id in ${orders}`,
+      [customerId],
+    );
+    await db.query("delete from public.orders where customer_id = $1", [
+      customerId,
+    ]);
     await db.query(
       `delete from public.serial_events where serial_id in (select id from public.serials where product_id in ${products})`,
       [customerId],
@@ -314,8 +346,10 @@ export async function seedStock(
   qty: number,
   lot?: { lotNo: string; expiry: string },
   unitCost?: number,
+  serials?: string[],
 ): Promise<void> {
   const { error } = await rpc(client, "receive_stock", {
+    p_serials: serials,
     p_unit_cost: unitCost,
     p_receipt_id: receiptId,
     p_product_id: productId,
