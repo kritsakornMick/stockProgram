@@ -7,17 +7,41 @@ const FACES = {
     top: "fill-brand",
     dark: "fill-logo-dark",
     light: "fill-logo-light",
+    line: "stroke-[#1a1a1a]",
   },
   light: {
     top: "fill-background",
     dark: "fill-background",
     light: "fill-background",
+    line: "stroke-transparent",
   },
-  black: { top: "fill-black", dark: "fill-black", light: "fill-black" },
+  black: {
+    top: "fill-black",
+    dark: "fill-black",
+    light: "fill-black",
+    line: "stroke-transparent",
+  },
 } as const;
 
-// The Pinnacle Express mark, recreated as SVG (docs/DESIGN.md §0). `light` is the single-colour
-// version for the charcoal sidebar, `black` is for print. Never stretch, recolor or add effects.
+// Side faces of the extruded mark, painted back to front ("dark" faces look down-left, "light"
+// faces look down-right). The top face is drawn last.
+const SIDES: ReadonlyArray<{ points: string; face: "dark" | "light" }> = [
+  { points: "233,116 210,95 210,145 233,166", face: "dark" },
+  { points: "301,167 271,143 271,193 301,217", face: "dark" },
+  { points: "271,143 187,209 187,259 271,193", face: "light" },
+  { points: "187,209 148,181 148,231 187,259", face: "dark" },
+  { points: "404,185 372,209 372,259 404,235", face: "light" },
+  { points: "372,209 346,194 346,244 372,259", face: "dark" },
+  { points: "346,194 259,261 259,311 346,244", face: "light" },
+  { points: "259,261 221,236 221,286 259,311", face: "dark" },
+];
+const TOP =
+  "243,70 404,185 372,209 346,194 259,261 221,236 301,167 271,143 187,209 148,181 233,116 210,95";
+
+// The company mark (isometric block, teal top, grey sides), vectorised from the original raster
+// logo (assets/brand/logo-original.png) by tracing the teal top face and extruding it straight
+// down. `light` is the single-colour version for dark backgrounds, `black` is for print. Never
+// stretch, recolor or add effects (docs/DESIGN.md §0).
 export function BrandMark({
   variant = "color",
   className,
@@ -28,33 +52,24 @@ export function BrandMark({
   const faces = FACES[variant];
   return (
     <svg
-      viewBox="2.1 8 250.5 168"
+      viewBox="145 67 262 247"
       aria-hidden="true"
       className={cn("h-8 w-auto shrink-0", className)}
     >
+      {SIDES.map((side) => (
+        <polygon
+          key={side.points}
+          points={side.points}
+          strokeWidth={2}
+          strokeLinejoin="round"
+          className={cn(faces[side.face], faces.line)}
+        />
+      ))}
       <polygon
-        points="248.6,92 168.9,138 168.9,172 248.6,126"
-        className={faces.light}
-      />
-      <polygon
-        points="168.9,138 134.2,118 134.2,152 168.9,172"
-        className={faces.dark}
-      />
-      <polygon
-        points="179.3,92 110,52 110,86 179.3,126"
-        className={faces.dark}
-      />
-      <polygon
-        points="110,52 40.7,92 40.7,126 110,86"
-        className={faces.light}
-      />
-      <polygon
-        points="40.7,92 6.1,72 6.1,106 40.7,126"
-        className={faces.dark}
-      />
-      <polygon
-        points="110,12 248.6,92 168.9,138 134.2,118 179.3,92 110,52 40.7,92 6.1,72"
-        className={faces.top}
+        points={TOP}
+        strokeWidth={2}
+        strokeLinejoin="round"
+        className={cn(faces.top, faces.line)}
       />
     </svg>
   );
