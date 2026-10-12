@@ -4,6 +4,9 @@ import {
   CoinsIcon,
   FileSpreadsheetIcon,
   HistoryIcon,
+  PackageIcon,
+  TimerIcon,
+  Undo2Icon,
   type LucideIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -34,6 +37,24 @@ const MAIN: Card[] = [
 ];
 
 const OTHER: Card[] = [
+  {
+    href: "/reports/orders",
+    title: "รายงานออเดอร์",
+    icon: PackageIcon,
+    hint: "ออเดอร์ต่อวันตามสถานะ และจำนวนชิ้นที่ส่ง",
+  },
+  {
+    href: "/reports/sla",
+    title: "การส่งทันเวลา (SLA)",
+    icon: TimerIcon,
+    hint: "ส่งทันกำหนดกี่ % ใช้เวลาเฉลี่ยกี่ชั่วโมง",
+  },
+  {
+    href: "/reports/returns",
+    title: "การรับคืน",
+    icon: Undo2Icon,
+    hint: "รับคืนเพราะอะไร สภาพดีหรือชำรุด อัตราตีกลับ",
+  },
   {
     href: "/reports/value-by-activity",
     title: "มูลค่าเบิกออกตามกิจกรรม",
