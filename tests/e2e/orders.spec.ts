@@ -495,6 +495,34 @@ test("8. the public tracking page: unknown code, same answer, and a limit of 10 
   await other.dispose();
 });
 
+test("8b. the order, SLA and return reports open and export a file", async ({
+  page,
+}) => {
+  for (const [name, path] of [
+    ["รายงานออเดอร์", "/reports/orders"],
+    ["การส่งทันเวลา (SLA)", "/reports/sla"],
+    ["การรับคืน", "/reports/returns"],
+  ] as const) {
+    await page.goto("/reports");
+    await expect(page.getByRole("link", { name })).toBeVisible();
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  }
+  await page.goto("/reports/orders");
+  await expect(page.getByTestId("orders-report")).toBeVisible();
+  await page.goto("/reports/sla");
+  await expect(page.getByTestId("sla-totals")).toBeVisible();
+  await expect(page.getByTestId("sla-shipped")).toBeVisible();
+  await page.goto("/reports/returns");
+  await expect(page.getByTestId("returns-totals")).toBeVisible();
+  // the export answers with a spreadsheet
+  const response = await page.request.get(
+    `/api/reports/orders?from=${new Date().toISOString().slice(0, 8)}01&to=${new Date().toISOString().slice(0, 10)}`,
+  );
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("spreadsheetml");
+});
+
 test.describe("merchant portal", () => {
   let counter = 0;
   async function portalPage(browser: Browser) {
