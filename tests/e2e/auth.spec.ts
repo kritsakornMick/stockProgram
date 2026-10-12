@@ -93,9 +93,10 @@ test.describe("role boundaries", () => {
       page,
     }) => {
       await page.goto("/portal");
-      // SHOP-A has no stock, so its portal shows the empty state, never another merchant rows.
+      // SHOP-A's portal shows its own products (seed:dev gives it stock for its demo orders), never
+      // another merchant's rows.
       await expect(page.getByTestId("portal")).toBeVisible();
-      await expect(page.getByText("ยังไม่มีสินค้าคงเหลือ")).toBeVisible();
+      await expect(page.getByText("A-001").first()).toBeVisible();
       await expect(page.getByText("B-001")).toHaveCount(0);
       await expect(page.getByText("90010001")).toHaveCount(0);
 
