@@ -74,8 +74,9 @@ export function timelineSteps(input: TimelineInput): Step[] {
   ];
 }
 
-// The vertical timeline of an order (DESIGN §5.4): finished steps are charcoal with a check, the
-// current step is amber, the next ones are grey outlines, a cancelled order ends in red.
+// The vertical timeline of an order (DESIGN §5.4, v2.1): finished steps are teal with a check, the
+// current step is a bronze-ringed dot, the next ones are grey outlines, a cancelled order ends in
+// red.
 export function OrderTimeline({
   input,
   className,
@@ -102,18 +103,20 @@ export function OrderTimeline({
           <span
             aria-hidden="true"
             className={cn(
-              "z-10 flex size-8 shrink-0 items-center justify-center rounded-md border-2",
+              "z-10 flex size-8 shrink-0 items-center justify-center rounded-full border-2",
               step.state === "done" &&
-                "border-charcoal bg-charcoal text-background",
-              step.state === "current" &&
                 "border-primary bg-primary text-primary-foreground",
+              step.state === "current" &&
+                "border-bronze bg-bronze-soft text-bronze-strong",
               step.state === "todo" && "border-border bg-card",
               step.state === "cancelled" &&
                 "border-danger bg-danger text-danger-foreground",
             )}
           >
-            {step.state === "done" || step.state === "current" ? (
+            {step.state === "done" ? (
               <CheckIcon className="size-4" />
+            ) : step.state === "current" ? (
+              <span className="size-2.5 rounded-full bg-bronze-strong" />
             ) : step.state === "cancelled" ? (
               <XIcon className="size-4" />
             ) : null}

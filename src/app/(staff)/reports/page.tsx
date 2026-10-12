@@ -88,7 +88,7 @@ function CardLink({ card, big }: { card: Card; big?: boolean }) {
   return (
     <Link
       href={card.href}
-      className={`flex flex-col gap-2 rounded-xl border border-border bg-card p-5 hover:border-foreground focus-visible:ring-2 focus-visible:ring-ring ${big ? "min-h-36" : ""}`}
+      className={`flex flex-col gap-2 rounded-xl border border-border bg-card p-5 hover:border-primary focus-visible:ring-2 focus-visible:ring-ring ${big ? "min-h-36" : ""}`}
     >
       <card.icon className="size-7 text-info" aria-hidden="true" />
       <span className={big ? "text-xl font-bold" : "text-lg font-semibold"}>

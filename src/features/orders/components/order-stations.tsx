@@ -251,7 +251,7 @@ export function PackStation({ initialCode }: { initialCode?: string }) {
         ) : order?.status === "packed" ? (
           <Link
             href={`/ship?code=${encodeURIComponent(order.qrCode)}`}
-            className="inline-flex h-16 w-full items-center justify-center rounded-md bg-primary text-lg font-semibold text-primary-foreground"
+            className="inline-flex h-16 w-full items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground hover:bg-primary-hover"
           >
             ไปหน้าจัดส่ง
           </Link>
@@ -260,7 +260,7 @@ export function PackStation({ initialCode }: { initialCode?: string }) {
           order.status !== "cancelled" ? (
           <Link
             href={`/orders/${order.id}/pick`}
-            className="inline-flex h-16 w-full items-center justify-center rounded-md bg-primary text-lg font-semibold text-primary-foreground"
+            className="inline-flex h-16 w-full items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground hover:bg-primary-hover"
           >
             ไปหน้าหยิบสินค้า
           </Link>

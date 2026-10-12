@@ -482,7 +482,7 @@ export function PickScreen({
           <Link
             href={`/pack?code=${encodeURIComponent(order.qrCode)}`}
             data-testid="go-pack"
-            className="inline-flex h-16 w-full items-center justify-center gap-2 rounded-md bg-primary text-lg font-semibold text-primary-foreground"
+            className="inline-flex h-16 w-full items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground hover:bg-primary-hover"
           >
             <CheckCircle2Icon aria-hidden="true" />
             หยิบครบแล้ว ไปแพ็ก
@@ -547,7 +547,7 @@ export function PickScreen({
               data-sku={line.sku}
               className={cn(
                 "flex flex-col gap-2 rounded-md border bg-card p-3",
-                active ? "border-foreground" : "border-border",
+                active ? "border-primary" : "border-border",
               )}
             >
               <div className="flex items-start justify-between gap-3">
@@ -671,7 +671,7 @@ export function PickScreen({
                         className={cn(
                           "flex min-h-12 items-center gap-3 rounded-md border bg-card px-3 py-2 text-base",
                           key === lotKey
-                            ? "border-foreground"
+                            ? "border-primary bg-primary-soft"
                             : "border-border",
                           expired && "bg-danger-soft",
                         )}
