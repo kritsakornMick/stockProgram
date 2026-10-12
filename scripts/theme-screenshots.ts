@@ -22,6 +22,10 @@ config({ path: ".env.test.local", quiet: true });
 // build: `npm run build && npm start`). Credentials come from the E2E_* variables and are never
 // printed.
 //   npx tsx scripts/theme-screenshots.ts
+// After the fixed pages it also captures the phase-4 screens that belong to one order (the orders
+// hub, an order page, the pick screen, the public tracking page, the portal orders): it finds an
+// existing order in the staff orders list, so it needs orders in the dev data and creates none. It
+// only opens pages; it scans and saves nothing.
 
 const BASE = process.env.THEME_SHOTS_BASE ?? "http://localhost:3000";
 const OUT = path.resolve("docs", "screenshots", "theme-pinnacle");
@@ -38,6 +42,8 @@ const SHOTS: { name: string; path: string; role: Role | null }[] = [
   { name: "issue-hub", path: "/issues", role: "STAFF" },
   { name: "reports", path: "/reports", role: "STAFF" },
   { name: "portal", path: "/portal", role: "CUSTOMER_BRAND" },
+  { name: "orders-hub", path: "/orders", role: "STAFF" },
+  { name: "portal-orders", path: "/portal/orders", role: "CUSTOMER_BRAND" },
 ];
 
 function credentials(role: Role): { email: string; password: string } {
@@ -87,6 +93,61 @@ async function capture(page: Page, name: string, mode: Mode, url: string) {
   });
 }
 
+const ORDER_HREF = /^\/orders\/[0-9a-f-]{36}$/;
+
+// The order pages. Orders come from the staff list; nothing is created or changed.
+async function captureOrders(
+  browser: Browser,
+  mode: Mode,
+  staff: BrowserContext,
+) {
+  const page = await staff.newPage();
+  await page.goto(`${BASE}/orders`, { timeout: 90_000 });
+  await page.waitForLoadState("networkidle");
+  const hrefs = (
+    await page.$$eval("a[href^='/orders/']", (links) =>
+      links.map((link) => link.getAttribute("href") ?? ""),
+    )
+  ).filter(
+    (href, index, all) => ORDER_HREF.test(href) && all.indexOf(href) === index,
+  );
+  if (hrefs.length === 0) {
+    console.log("No orders in the list: the order pages were skipped");
+    await page.close();
+    return;
+  }
+  // The first order for the order page, the first one that can still be picked for the pick screen.
+  let pickHref: string | null = null;
+  for (const href of hrefs.slice(0, 10)) {
+    await page.goto(`${BASE}${href}`, { timeout: 90_000 });
+    await page.waitForLoadState("networkidle");
+    if ((await page.getByTestId("order-pick").count()) > 0) {
+      pickHref = href;
+      break;
+    }
+  }
+  const first = hrefs[0] as string;
+  await capture(page, "order-page", mode, first);
+  const code = await page
+    .getByText("รหัสติดตามพัสดุ (ให้ผู้ซื้อ)")
+    .locator("xpath=following::span[contains(@class,'font-mono')][1]")
+    .innerText();
+  if (pickHref) await capture(page, "pick-screen", mode, `${pickHref}/pick`);
+  else console.log("No order can be picked: the pick screen was skipped");
+  await page.close();
+
+  // The public tracking page: no sign-in.
+  const visitor = await browser.newContext(contextOptions(mode));
+  const trackPage = await visitor.newPage();
+  await capture(
+    trackPage,
+    "tracking",
+    mode,
+    `/track/${encodeURIComponent(code.trim())}`,
+  );
+  await visitor.close();
+}
+
 async function main() {
   mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
@@ -110,6 +171,8 @@ async function main() {
         await capture(page, shot.name, mode, shot.path);
         await page.close();
       }
+      const staff = sessions.get("STAFF");
+      if (staff) await captureOrders(browser, mode, staff);
       for (const context of sessions.values()) await context.close();
     }
   } finally {
