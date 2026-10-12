@@ -39,9 +39,9 @@ export function PresetLinks({
             prefetch={false}
             aria-current={active ? "true" : undefined}
             className={cn(
-              "inline-flex min-h-11 items-center rounded-md border px-3 text-base font-medium",
+              "inline-flex min-h-11 items-center rounded-full border px-3 text-base font-medium",
               active
-                ? "border-info bg-info-soft text-info-soft-foreground"
+                ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card hover:bg-muted",
             )}
           >

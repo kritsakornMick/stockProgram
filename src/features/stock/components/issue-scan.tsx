@@ -56,7 +56,7 @@ function ExpiryTag({ days }: { days: number | null }) {
 }
 
 // The goods issue screen (docs/phase-2 B3). Scan or search a product, enter the quantity, and the
-// system shows the FEFO suggestion: lot, BBD and location per row, near-expiry lots in amber.
+// system shows the FEFO suggestion: lot, BBD and location per row, near-expiry lots in yellow.
 // "ยืนยันตามที่แนะนำ" issues by FEFO (the server allocates again inside the transaction).
 // "เลือกล็อตเอง" lets staff pick lots and locations; a choice that is not FEFO needs a reason.
 export function IssueScan({
@@ -550,9 +550,9 @@ export function IssueScan({
                       setManual(false);
                     }}
                     className={cn(
-                      "min-h-12 rounded-md border px-4 text-base font-semibold",
+                      "min-h-12 rounded-full border px-4 text-base font-semibold",
                       uom === option.uom
-                        ? "border-foreground bg-charcoal text-background"
+                        ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-card",
                     )}
                   >

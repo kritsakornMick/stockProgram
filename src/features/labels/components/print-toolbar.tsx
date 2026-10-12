@@ -38,9 +38,9 @@ export function PrintToolbar({
             href={presetHref[preset.key]}
             aria-current={preset.key === current ? "page" : undefined}
             className={cn(
-              "inline-flex h-11 items-center rounded-md border px-3 text-base font-medium",
+              "inline-flex h-11 items-center rounded-full border px-3 text-base font-medium",
               preset.key === current
-                ? "border-info bg-info-soft text-info-soft-foreground"
+                ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card hover:bg-muted",
             )}
           >
