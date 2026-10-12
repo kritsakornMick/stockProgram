@@ -1521,6 +1521,246 @@ export type Database = {
           },
         ];
       };
+      stock_count_lines: {
+        Row: {
+          applied_delta: number | null;
+          count_id: string;
+          counted_at: string;
+          counted_by: string;
+          counted_qty: number;
+          id: string;
+          location_id: string;
+          lot_id: string | null;
+          movement_id: number | null;
+          product_id: string;
+          recount_of: string | null;
+          superseded: boolean;
+          superseded_at: string | null;
+          system_qty_at_count: number;
+          zero_confirmed: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          applied_delta?: number | null;
+          count_id: string;
+          counted_at?: string;
+          counted_by: string;
+          counted_qty: number;
+          id?: string;
+          location_id: string;
+          lot_id?: string | null;
+          movement_id?: number | null;
+          product_id: string;
+          recount_of?: string | null;
+          superseded?: boolean;
+          superseded_at?: string | null;
+          system_qty_at_count: number;
+          zero_confirmed?: boolean;
+        };
+        Update: {
+          applied_delta?: number | null;
+          count_id?: string;
+          counted_at?: string;
+          counted_by?: string;
+          counted_qty?: number;
+          id?: string;
+          location_id?: string;
+          lot_id?: string | null;
+          movement_id?: number | null;
+          product_id?: string;
+          recount_of?: string | null;
+          superseded?: boolean;
+          superseded_at?: string | null;
+          system_qty_at_count?: number;
+          zero_confirmed?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stock_count_lines_count_id_fkey";
+            columns: ["count_id"];
+            isOneToOne: false;
+            referencedRelation: "stock_counts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["location_id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_lot_id_fkey";
+            columns: ["lot_id"];
+            isOneToOne: false;
+            referencedRelation: "lots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_movement_id_fkey";
+            columns: ["movement_id"];
+            isOneToOne: false;
+            referencedRelation: "stock_movements";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_product_stock_summary";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_recount_of_fkey";
+            columns: ["recount_of"];
+            isOneToOne: false;
+            referencedRelation: "stock_count_lines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_recount_of_fkey";
+            columns: ["recount_of"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_count_lines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stock_count_locations: {
+        Row: {
+          count_id: string;
+          location_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          count_id: string;
+          location_id: string;
+        };
+        Update: {
+          count_id?: string;
+          location_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stock_count_locations_count_id_fkey";
+            columns: ["count_id"];
+            isOneToOne: false;
+            referencedRelation: "stock_counts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_locations_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_locations_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["location_id"];
+          },
+        ];
+      };
+      stock_counts: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          blind: boolean;
+          cancel_reason: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          count_no: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          note: string | null;
+          product_ids: string[] | null;
+          scope: NonNullable<Json>;
+          status: string;
+          submitted_at: string | null;
+          submitted_by: string | null;
+          warehouse_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          blind?: boolean;
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          count_no: string;
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          note?: string | null;
+          product_ids?: string[] | null;
+          scope: NonNullable<Json>;
+          status?: string;
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          warehouse_id: string;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          blind?: boolean;
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          count_no?: string;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          note?: string | null;
+          product_ids?: string[] | null;
+          scope?: NonNullable<Json>;
+          status?: string;
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          warehouse_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stock_counts_warehouse_id_fkey";
+            columns: ["warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["warehouse_id"];
+          },
+          {
+            foreignKeyName: "stock_counts_warehouse_id_fkey";
+            columns: ["warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "warehouses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       stock_levels: {
         Row: {
           id: string;
@@ -1802,6 +2042,93 @@ export type Database = {
           },
         ];
       };
+      v_stock_count_lines: {
+        Row: {
+          count_id: string | null;
+          counted_at: string | null;
+          counted_by: string | null;
+          counted_qty: number | null;
+          expiry_date: string | null;
+          id: string | null;
+          location_code: string | null;
+          location_id: string | null;
+          lot_id: string | null;
+          lot_no: string | null;
+          product_id: string | null;
+          product_name: string | null;
+          recount_of: string | null;
+          sku: string | null;
+          superseded: boolean | null;
+          unit: string | null;
+          zero_confirmed: boolean | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "stock_count_lines_count_id_fkey";
+            columns: ["count_id"];
+            isOneToOne: false;
+            referencedRelation: "stock_counts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["location_id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_lot_id_fkey";
+            columns: ["lot_id"];
+            isOneToOne: false;
+            referencedRelation: "lots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_product_stock_summary";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_recount_of_fkey";
+            columns: ["recount_of"];
+            isOneToOne: false;
+            referencedRelation: "stock_count_lines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_count_lines_recount_of_fkey";
+            columns: ["recount_of"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_count_lines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       v_stock_on_hand: {
         Row: {
           customer_code: string | null;
@@ -1853,6 +2180,10 @@ export type Database = {
       admin_db_size: { Args: Record<PropertyKey, never>; Returns: number };
       app_features: { Args: Record<PropertyKey, never>; Returns: Json };
       app_health: { Args: Record<PropertyKey, never>; Returns: Json };
+      approve_stock_count: {
+        Args: { p_count_id: string; p_idempotency_key: string };
+        Returns: Json;
+      };
       available_for_products: {
         Args: { p_product_ids: string[]; p_warehouse_id: string };
         Returns: {
@@ -1866,6 +2197,14 @@ export type Database = {
         Args: {
           p_idempotency_key: string;
           p_order_id: string;
+          p_reason: string;
+        };
+        Returns: Json;
+      };
+      cancel_stock_count: {
+        Args: {
+          p_count_id: string;
+          p_idempotency_key: string;
           p_reason: string;
         };
         Returns: Json;
@@ -1890,6 +2229,52 @@ export type Database = {
       close_stale_quick_receipts: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      count_lines_review: {
+        Args: { p_count_id: string };
+        Returns: {
+          after_approval: number;
+          applied_delta: number;
+          counted_at: string;
+          counted_qty: number;
+          current_on_hand: number;
+          customer_code: string;
+          delta: number;
+          expiry_date: string;
+          line_id: string;
+          location_code: string;
+          location_id: string;
+          lot_id: string;
+          lot_no: string;
+          product_id: string;
+          product_name: string;
+          sku: string;
+          system_qty_at_count: number;
+          unit: string;
+          versions: number;
+          zero_confirmed: boolean;
+        }[];
+      };
+      count_progress: {
+        Args: { p_count_id: string };
+        Returns: {
+          lines_counted: number;
+          lines_uncounted: number;
+          locations_done: number;
+          locations_total: number;
+        }[];
+      };
+      count_uncounted: {
+        Args: { p_count_id: string };
+        Returns: {
+          location_code: string;
+          location_id: string;
+          lot_id: string;
+          lot_no: string;
+          product_id: string;
+          product_name: string;
+          sku: string;
+        }[];
       };
       create_inbound_receipt: {
         Args: {
@@ -1924,6 +2309,16 @@ export type Database = {
           p_idempotency_key: string;
           p_note: string;
           p_ship_to: string;
+          p_warehouse_id: string;
+        };
+        Returns: Json;
+      };
+      create_stock_count: {
+        Args: {
+          p_blind: boolean;
+          p_idempotency_key: string;
+          p_note: string;
+          p_scope: Json;
           p_warehouse_id: string;
         };
         Returns: Json;
@@ -2409,6 +2804,43 @@ export type Database = {
           value_thb: number;
         }[];
       };
+      report_count_accuracy: {
+        Args: { p_from: string; p_to: string; p_warehouse_id?: string };
+        Returns: {
+          accuracy_pct: number;
+          approved_at: string;
+          count_id: string;
+          count_no: string;
+          lines: number;
+          row_kind: string;
+          units_over: number;
+          units_short: number;
+          warehouse_code: string;
+          zero_variance_lines: number;
+        }[];
+      };
+      report_count_variance: {
+        Args: { p_count_id: string };
+        Returns: {
+          abs_delta: number;
+          accuracy_pct: number;
+          applied_delta: number;
+          counted_qty: number;
+          delta: number;
+          line_id: string;
+          lines: number;
+          location_code: string;
+          lot_no: string;
+          movement_id: number;
+          product_name: string;
+          row_kind: string;
+          sku: string;
+          system_qty_at_count: number;
+          units_over: number;
+          units_short: number;
+          zero_variance_lines: number;
+        }[];
+      };
       report_loss_value: {
         Args: { p_customer_id: string; p_from: string; p_to: string };
         Returns: {
@@ -2710,6 +3142,25 @@ export type Database = {
           total_on_hand: number;
           total_value_thb: number;
         }[];
+      };
+      submit_count_line: {
+        Args: {
+          p_count_id: string;
+          p_counted_qty: number;
+          p_idempotency_key: string;
+          p_location_id: string;
+          p_lot_id: string;
+          p_product_id: string;
+        };
+        Returns: Json;
+      };
+      submit_stock_count: {
+        Args: {
+          p_confirm_uncounted_zero?: boolean;
+          p_count_id: string;
+          p_idempotency_key: string;
+        };
+        Returns: Json;
       };
       suggest_fefo: {
         Args: { p_issue_id: string; p_product_id: string; p_qty_ea: number };

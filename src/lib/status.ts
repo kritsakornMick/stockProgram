@@ -95,6 +95,39 @@ export const STATUS_MAP = {
     tone: "neutral",
     icon: ClipboardCheckIcon,
   },
+  // stock counts (Phase 5)
+  "count.open": { label: "กำลังนับ", tone: "active", icon: ClipboardListIcon },
+  "count.submitted": {
+    label: "รออนุมัติ",
+    tone: "warning-soft",
+    icon: ClockIcon,
+  },
+  "count.approved": {
+    label: "อนุมัติแล้ว",
+    tone: "success",
+    icon: CheckCircle2Icon,
+  },
+  "count.cancelled": {
+    label: "ยกเลิก",
+    tone: "danger-soft",
+    icon: XCircleIcon,
+  },
+  // invoices (Phase 5)
+  "invoice.draft": {
+    label: "ฉบับร่าง",
+    tone: "warning-soft",
+    icon: ClipboardListIcon,
+  },
+  "invoice.finalized": {
+    label: "ออกใบแจ้งแล้ว",
+    tone: "success",
+    icon: CheckCircle2Icon,
+  },
+  "invoice.void": {
+    label: "ยกเลิกใบแจ้ง",
+    tone: "danger-soft",
+    icon: XCircleIcon,
+  },
   // best-before state of a lot
   "expiry.expired": {
     label: "หมดอายุแล้ว",

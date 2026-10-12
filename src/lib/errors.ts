@@ -106,6 +106,20 @@ export const ERROR_MESSAGES = {
     "จำนวนรับคืนเกินจำนวนที่ส่งไป (หักจำนวนที่รับคืนไปแล้ว)",
   SERIAL_NOT_SHIPPED: "Serial เหล่านี้ยังไม่เคยถูกส่งออก จึงรับคืนไม่ได้",
   SERIAL_NOT_IN_ORDER: "Serial เหล่านี้ไม่ได้อยู่ในออเดอร์ที่เลือก",
+  // stock counts (Phase 5)
+  COUNT_ALREADY_OPEN:
+    "มีใบนับสต็อกที่ยังไม่อนุมัติหรือยกเลิกครอบคลุมตำแหน่ง/สินค้าเดียวกันอยู่แล้ว",
+  COUNT_NOT_OPEN: "ใบนับสต็อกนี้ปิดการนับแล้ว (ส่งแล้ว อนุมัติแล้ว หรือยกเลิก)",
+  COUNT_NOT_SUBMITTED: "ใบนับสต็อกนี้ยังไม่ได้ส่งให้อนุมัติ หรืออนุมัติไปแล้ว",
+  COUNT_FINISHED: "ใบนับสต็อกนี้อนุมัติหรือยกเลิกไปแล้ว",
+  COUNT_OUT_OF_SCOPE: "ตำแหน่งหรือสินค้านี้ไม่อยู่ในขอบเขตของใบนับสต็อกนี้",
+  COUNT_SERIAL_UNSUPPORTED:
+    "สินค้าที่ติดตาม Serial ยังนับจากหน้านี้ไม่ได้ ให้ตรวจ Serial แยกและใช้ปรับยอด",
+  UNCOUNTED_LINES:
+    "ยังมีสต็อกในขอบเขตที่ไม่ได้นับ กรุณานับให้ครบ หรือยืนยันว่าไม่มีของ (นับเป็น 0)",
+  COUNT_EMPTY: "ใบนับสต็อกนี้ยังไม่มีรายการที่นับ จึงส่งไม่ได้",
+  COUNT_CONFLICT:
+    "อนุมัติไม่ได้ เพราะสต็อกเปลี่ยนไปหลังนับ ทำให้ยอดปรับติดลบ กรุณายกเลิกแล้วนับรายการนี้ใหม่",
   UNKNOWN: "เกิดข้อผิดพลาด กรุณาลองใหม่",
 } as const;
 
@@ -138,6 +152,8 @@ const DETAIL_CODES: readonly ErrorCode[] = [
   "SERIAL_NOT_SHIPPED",
   "SERIAL_NOT_IN_ORDER",
   "PRODUCT_INACTIVE",
+  "COUNT_ALREADY_OPEN",
+  "UNCOUNTED_LINES",
 ];
 
 // A detail that starts with "row N" names the row of an import or expected list that failed.
