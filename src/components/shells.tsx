@@ -19,12 +19,24 @@ const ROLE_LABELS = {
 
 function SignOutButton({
   variant = "secondary",
+  tone = "light",
 }: {
   variant?: "secondary" | "ghost";
+  // "dark" is for the teal phone menu sheet (DESIGN v2.1.4).
+  tone?: "light" | "dark";
 }) {
   return (
     <form action={signOutAction}>
-      <SubmitButton variant={variant} size="sm" pendingLabel="กำลังออก…">
+      <SubmitButton
+        variant={variant}
+        size="sm"
+        pendingLabel="กำลังออก…"
+        className={
+          tone === "dark"
+            ? "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-sidebar-ring focus-visible:ring-offset-sidebar"
+            : undefined
+        }
+      >
         <LogOutIcon aria-hidden="true" />
         ออกจากระบบ
       </SubmitButton>
@@ -35,18 +47,24 @@ function SignOutButton({
 function UserChip({
   user,
   align = "end",
+  tone = "light",
 }: {
   user: CurrentUser;
   align?: "start" | "end";
+  tone?: "light" | "dark";
 }) {
   return (
     <div
       className={`flex min-w-0 flex-col leading-tight ${align === "end" ? "items-end" : "items-start"}`}
     >
-      <span className="max-w-[12rem] truncate text-base font-semibold">
+      <span
+        className={`max-w-[12rem] truncate text-base font-semibold ${tone === "dark" ? "text-sidebar-foreground" : ""}`}
+      >
         {user.fullName || user.email}
       </span>
-      <span className="text-[13px] text-muted-foreground">
+      <span
+        className={`text-[13px] ${tone === "dark" ? "text-sidebar-muted" : "text-muted-foreground"}`}
+      >
         {ROLE_LABELS[user.role]}
       </span>
     </div>
@@ -104,16 +122,22 @@ export function StaffShell({
         ข้ามไปที่เนื้อหา
       </a>
       <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
-        <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-nav-border bg-nav py-5 text-nav-foreground lg:flex">
-          <Link
-            href="/dashboard"
-            aria-label="หน้าแรก (แดชบอร์ด)"
-            className="mx-3 rounded-md px-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <BrandLockup />
-          </Link>
-          <SidebarNav role={user.role} />
-        </aside>
+        {/* The grid cell is as tall as the page, so the teal fills the sidebar from top to bottom;
+            the aside inside sticks to the viewport (DESIGN v2.1.4). */}
+        <div className="hidden bg-sidebar lg:block">
+          <aside className="sticky top-0 flex h-dvh flex-col gap-6 overflow-y-auto py-5 text-sidebar-foreground">
+            {/* The logo keeps its own colours on a white rounded tile: its teal and grey faces
+                would disappear on the dark teal. */}
+            <Link
+              href="/dashboard"
+              aria-label="หน้าแรก (แดชบอร์ด)"
+              className="mx-3 rounded-xl bg-card px-3 py-2.5 text-card-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
+            >
+              <BrandLockup />
+            </Link>
+            <SidebarNav role={user.role} />
+          </aside>
+        </div>
         <div className="flex min-w-0 flex-col">
           <header className="flex h-16 items-center justify-between gap-3 border-b border-border bg-card px-4 md:px-6">
             <Link
@@ -145,8 +169,8 @@ export function StaffShell({
           role={user.role}
           menuFooter={
             <div className="flex flex-col gap-2">
-              <UserChip user={user} align="start" />
-              <SignOutButton variant="ghost" />
+              <UserChip user={user} align="start" tone="dark" />
+              <SignOutButton variant="ghost" tone="dark" />
             </div>
           }
         />

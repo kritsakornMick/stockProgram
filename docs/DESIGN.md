@@ -279,8 +279,8 @@ The app now follows the company website: **deep teal** as the main colour, a **b
 | `--success` family | unchanged `#3B6D11` · soft `#EAF3DE` / `#27500A` | OK |
 | `--danger` family | unchanged `#A32D2D` · soft `#FCEBEB` / `#791F1F` | problem |
 | `--charcoal` | `#3F4547` | neutral dark (neutral series, "packed" badge) |
-| `--sidebar` family | `#0B4443` bar, `#E4F3F2` text, `#D9AE63` highlight | the dark bars: the portal top bar and the context bar of scan screens |
-| `--nav` family | white, active `#E4F3F2` / `#0A6463`, border `#DADEDF` | staff navigation |
+| `--sidebar` family | `#0B4443` bar, `#E4F3F2` text, `#B0D5D3` muted, hover/active `#0F5A59`, active text `#FFFFFF`, `#D9AE63` indicator, `#1F6665` divider, `#FFFFFF` ring | the deep teal chrome: the desktop sidebar, the phone menu sheet, the portal top bar and the context bar of scan screens |
+| `--nav` family | white, active `#E4F3F2` / `#0A6463`, border `#DADEDF` | the white phone bottom bar |
 | `--chart-1…5` | `#3B6D11` in · `#A32D2D` out · `#3F4547` neutral · `#B8863B` highlight · `#0E7C7B` brand series | charts |
 
 Rules:
@@ -298,8 +298,12 @@ Rules:
 - A short **orange underline** (`--accent-line`, 48 × 4px, rounded) sits under the page title (`PageHeader`), one per page and nowhere else.
 
 ## v2.1.4 Navigation
-- Sidebar: the active item has teal text, a `--primary-soft` background and a **3px teal bar on the left**.
-- Phone bottom bar: the active item has a teal icon and label, a `--primary-soft` background and a 3px teal bar on top.
+- **Desktop sidebar (changed 2026-10-12, owner request):** filled with the deep teal `--sidebar` (`#0B4443`) from top to bottom, including the "เพิ่มเติม" section and the empty space below.
+  - Item text and icons: `--sidebar-foreground` (`#E4F3F2`). Hover: `--sidebar-accent` (`#0F5A59`).
+  - Active item: `--sidebar-accent` background, white bold text (`--sidebar-accent-foreground`) and a **4px bronze bar on the left** (`--sidebar-primary` `#D9AE63`).
+  - Dividers: `--sidebar-border`. Focus ring: white (`--sidebar-ring`).
+  - The logo (mark + "Pinnacle Express") sits on a **white rounded tile** at the top, so the logo keeps its own colours (its teal and grey faces would vanish on dark teal; never recolour the logo).
+- **Phone:** the bottom bar stays white: the active item has a teal icon and label, a `--primary-soft` background and a 3px teal bar on top. The "เมนู" sheet uses the same teal style as the desktop sidebar.
 - Header quick actions (สแกน, รับสินค้า, เบิกสินค้า) are secondary pills.
 
 ## v2.1.5 Components
