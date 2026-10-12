@@ -412,6 +412,188 @@ export type Database = {
           },
         ];
       };
+      invoice_adjustments: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          description_th: string;
+          id: string;
+          invoice_id: string;
+          quantity: number;
+          reason: string;
+          unit_price: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          description_th: string;
+          id?: string;
+          invoice_id: string;
+          quantity: number;
+          reason: string;
+          unit_price: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          description_th?: string;
+          id?: string;
+          invoice_id?: string;
+          quantity?: number;
+          reason?: string;
+          unit_price?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invoice_adjustments_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      invoice_lines: {
+        Row: {
+          adjustment_id: string | null;
+          amount: number;
+          description_th: string;
+          detail: NonNullable<Json>;
+          id: string;
+          invoice_id: string;
+          line_type: string;
+          quantity: number;
+          sort_order: number;
+          unit_price: number;
+          unit_th: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          adjustment_id?: string | null;
+          amount: number;
+          description_th: string;
+          detail?: NonNullable<Json>;
+          id?: string;
+          invoice_id: string;
+          line_type: string;
+          quantity: number;
+          sort_order: number;
+          unit_price: number;
+          unit_th?: string;
+        };
+        Update: {
+          adjustment_id?: string | null;
+          amount?: number;
+          description_th?: string;
+          detail?: NonNullable<Json>;
+          id?: string;
+          invoice_id?: string;
+          line_type?: string;
+          quantity?: number;
+          sort_order?: number;
+          unit_price?: number;
+          unit_th?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invoice_lines_adjustment_id_fkey";
+            columns: ["adjustment_id"];
+            isOneToOne: false;
+            referencedRelation: "invoice_adjustments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoice_lines_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      invoices: {
+        Row: {
+          buyer_profile: NonNullable<Json>;
+          customer_id: string;
+          finalized_at: string | null;
+          finalized_by: string | null;
+          generated_at: string;
+          generated_by: string;
+          id: string;
+          invoice_no: string | null;
+          is_preview: boolean;
+          period_month: string;
+          seller_profile: NonNullable<Json>;
+          status: string;
+          subtotal: number;
+          total: number;
+          vat_amount: number;
+          vat_rate: number;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          buyer_profile?: NonNullable<Json>;
+          customer_id: string;
+          finalized_at?: string | null;
+          finalized_by?: string | null;
+          generated_at?: string;
+          generated_by: string;
+          id?: string;
+          invoice_no?: string | null;
+          is_preview?: boolean;
+          period_month: string;
+          seller_profile?: NonNullable<Json>;
+          status?: string;
+          subtotal?: number;
+          total?: number;
+          vat_amount?: number;
+          vat_rate: number;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Update: {
+          buyer_profile?: NonNullable<Json>;
+          customer_id?: string;
+          finalized_at?: string | null;
+          finalized_by?: string | null;
+          generated_at?: string;
+          generated_by?: string;
+          id?: string;
+          invoice_no?: string | null;
+          is_preview?: boolean;
+          period_month?: string;
+          seller_profile?: NonNullable<Json>;
+          status?: string;
+          subtotal?: number;
+          total?: number;
+          vat_amount?: number;
+          vat_rate?: number;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invoices_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoices_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+        ];
+      };
       locations: {
         Row: {
           code: string;
@@ -1155,6 +1337,85 @@ export type Database = {
           },
           {
             foreignKeyName: "profiles_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+        ];
+      };
+      rate_card_lines: {
+        Row: {
+          activity: string;
+          rate_card_id: string;
+          unit_price: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          activity: string;
+          rate_card_id: string;
+          unit_price: number;
+        };
+        Update: {
+          activity?: string;
+          rate_card_id?: string;
+          unit_price?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rate_card_lines_rate_card_id_fkey";
+            columns: ["rate_card_id"];
+            isOneToOne: false;
+            referencedRelation: "rate_cards";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rate_cards: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          customer_id: string;
+          effective_from: string;
+          id: string;
+          is_sample: boolean;
+          note: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          customer_id: string;
+          effective_from: string;
+          id?: string;
+          is_sample?: boolean;
+          note?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string;
+          effective_from?: string;
+          id?: string;
+          is_sample?: boolean;
+          note?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rate_cards_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rate_cards_customer_id_fkey";
             columns: ["customer_id"];
             isOneToOne: false;
             referencedRelation: "v_stock_on_hand";
@@ -2164,6 +2425,17 @@ export type Database = {
       };
     };
     Functions: {
+      add_invoice_adjustment: {
+        Args: {
+          p_description_th: string;
+          p_idempotency_key: string;
+          p_invoice_id: string;
+          p_quantity: number;
+          p_reason: string;
+          p_unit_price: number;
+        };
+        Returns: Json;
+      };
       adjust_stock: {
         Args: {
           p_idempotency_key: string;
@@ -2329,6 +2601,16 @@ export type Database = {
         };
         Returns: Json;
       };
+      dashboard_billing_actions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          at: string;
+          customer_code: string;
+          kind: string;
+          label: string;
+          ref_id: string;
+        }[];
+      };
       dashboard_movements_daily: {
         Args: { p_days?: number; p_warehouse_id?: string };
         Returns: {
@@ -2425,6 +2707,18 @@ export type Database = {
           product_name: string;
           sku: string;
         }[];
+      };
+      finalize_invoice: {
+        Args: { p_idempotency_key: string; p_invoice_id: string };
+        Returns: Json;
+      };
+      generate_invoice_draft: {
+        Args: {
+          p_customer_id: string;
+          p_idempotency_key: string;
+          p_month: string;
+        };
+        Returns: Json;
       };
       get_receipt_reconciliation: {
         Args: { p_receipt_id: string };
@@ -2767,6 +3061,10 @@ export type Database = {
           sku: string;
         }[];
       };
+      remove_invoice_adjustment: {
+        Args: { p_adjustment_id: string; p_idempotency_key: string };
+        Returns: Json;
+      };
       report_aging: {
         Args: { p_customer_id?: string; p_warehouse_id?: string };
         Returns: {
@@ -3108,6 +3406,16 @@ export type Database = {
         };
         Returns: Json;
       };
+      save_rate_card: {
+        Args: {
+          p_customer_id: string;
+          p_effective_from: string;
+          p_idempotency_key: string;
+          p_lines: Json;
+          p_note: string;
+        };
+        Returns: Json;
+      };
       serial_lookup: {
         Args: { p_serial_no: string };
         Returns: {
@@ -3246,6 +3554,14 @@ export type Database = {
       };
       unpick_item: {
         Args: { p_idempotency_key: string; p_pick_id: string };
+        Returns: Json;
+      };
+      void_invoice: {
+        Args: {
+          p_idempotency_key: string;
+          p_invoice_id: string;
+          p_reason: string;
+        };
         Returns: Json;
       };
     };
