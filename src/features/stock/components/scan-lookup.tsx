@@ -266,19 +266,19 @@ function ProductCardView({ card }: { card: ProductCard }) {
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
             href={flows.receive}
-            className="inline-flex min-h-12 items-center rounded-md bg-primary px-5 text-base font-semibold text-primary-foreground"
+            className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-base font-semibold text-primary-foreground"
           >
             รับเข้า
           </Link>
           <Link
             href={flows.issue}
-            className="inline-flex min-h-12 items-center rounded-md border border-border bg-card px-5 text-base font-semibold hover:bg-muted"
+            className="inline-flex min-h-12 items-center rounded-full border border-border bg-secondary px-5 text-base font-semibold text-secondary-foreground shadow-[0_2px_8px_rgb(26_26_26/0.12)] hover:bg-primary-soft"
           >
             เบิกออก
           </Link>
           <Link
             href={flows.move}
-            className="inline-flex min-h-12 items-center rounded-md border border-border bg-card px-5 text-base font-semibold hover:bg-muted"
+            className="inline-flex min-h-12 items-center rounded-full border border-border bg-secondary px-5 text-base font-semibold text-secondary-foreground shadow-[0_2px_8px_rgb(26_26_26/0.12)] hover:bg-primary-soft"
           >
             ย้าย
           </Link>

@@ -80,12 +80,13 @@ export function ScanInput({
       <label htmlFor={id} className="text-base font-semibold">
         {label}
       </label>
-      <div className="flex gap-2">
+      {/* On a phone the input is full width and the camera button has its own row. */}
+      <div className="flex flex-col gap-2 md:flex-row">
         <Input
           id={id}
           ref={inputRef}
           data-testid="scan-input"
-          className="h-14 flex-1 font-mono text-lg"
+          className="h-14 w-full font-mono text-lg md:flex-1"
           placeholder={placeholder}
           autoComplete="off"
           autoCapitalize="characters"
@@ -105,7 +106,7 @@ export function ScanInput({
         <Button
           type="button"
           variant="secondary"
-          className="h-14 px-4"
+          className="h-14 w-full px-4 md:w-auto"
           disabled={disabled}
           onClick={() => {
             setCameraError(null);

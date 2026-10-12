@@ -382,7 +382,7 @@ export function QuickReceive({
         {features.invoiceReceiving ? (
           <Link
             href="/receiving"
-            className="inline-flex min-h-12 items-center rounded-md border border-border bg-card px-4 text-base font-semibold hover:bg-muted"
+            className="inline-flex min-h-12 items-center rounded-full border border-border bg-secondary px-4 text-base font-semibold text-secondary-foreground shadow-[0_2px_8px_rgb(26_26_26/0.12)] hover:bg-primary-soft"
           >
             รับตาม Invoice
           </Link>
@@ -504,9 +504,9 @@ export function QuickReceive({
                         setEntry((v) => ({ ...v, uom: option.uom }))
                       }
                       className={cn(
-                        "min-h-12 rounded-md border px-4 text-base font-semibold",
+                        "min-h-12 rounded-full border px-4 text-base font-semibold",
                         entry.uom === option.uom
-                          ? "border-foreground bg-charcoal text-background"
+                          ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-card",
                       )}
                     >

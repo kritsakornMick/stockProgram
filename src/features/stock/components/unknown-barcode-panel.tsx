@@ -121,9 +121,9 @@ export function UnknownBarcodePanel({
               setError(null);
             }}
             className={cn(
-              "inline-flex min-h-12 items-center gap-2 rounded-md border px-4 text-base font-semibold",
+              "inline-flex min-h-12 items-center gap-2 rounded-full border px-4 text-base font-semibold",
               tab === id
-                ? "border-foreground bg-charcoal text-background"
+                ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card",
             )}
           >
@@ -295,9 +295,9 @@ function LinkTab({
                 aria-pressed={uom === option.uom}
                 onClick={() => setUom(option.uom)}
                 className={cn(
-                  "min-h-12 rounded-md border px-4 text-base font-semibold",
+                  "min-h-12 rounded-full border px-4 text-base font-semibold",
                   uom === option.uom
-                    ? "border-foreground bg-charcoal text-background"
+                    ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card",
                 )}
               >
@@ -473,9 +473,9 @@ function CreateTab({
                   aria-pressed={barcodeFor === id}
                   onClick={() => setBarcodeFor(id)}
                   className={cn(
-                    "min-h-12 rounded-md border px-4 text-base font-semibold",
+                    "min-h-12 rounded-full border px-4 text-base font-semibold",
                     barcodeFor === id
-                      ? "border-foreground bg-charcoal text-background"
+                      ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-card",
                   )}
                 >

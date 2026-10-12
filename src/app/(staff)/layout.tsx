@@ -21,7 +21,7 @@ async function StaffGate({ children }: { children: ReactNode }) {
 function ShellSkeleton() {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="hidden border-r border-nav-border bg-nav lg:block" />
+      <aside className="hidden bg-sidebar lg:block" />
       <div className="flex flex-col">
         <div className="h-16 border-b border-border bg-card" />
         <div className="flex flex-col gap-4 p-4 md:p-6">

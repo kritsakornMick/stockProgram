@@ -78,9 +78,9 @@ export function PriceField({
                 aria-pressed={selected?.uom === option.uom}
                 onClick={() => onUomChange(option.uom)}
                 className={cn(
-                  "min-h-12 rounded-md border px-4 text-base font-semibold",
+                  "min-h-12 rounded-full border px-4 text-base font-semibold",
                   selected?.uom === option.uom
-                    ? "border-foreground bg-charcoal text-background"
+                    ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card",
                 )}
               >

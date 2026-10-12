@@ -3,30 +3,36 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-// Text contrast of the colour tokens (docs/phase-3b F9, WCAG AA: 4.5:1 for text, 3:1 for the focus
-// ring). The tokens are read from globals.css, so changing a colour there is checked here.
+// Contrast of the Pinnacle theme tokens (docs/DESIGN.md v2.1; WCAG AA). The tokens are read from
+// globals.css, so changing a colour there is checked here:
+//   text           4.5:1
+//   large text     3:1  (24px, or 18.66px bold, and up: headings and the big KPI numbers)
+//   UI parts       3:1  (the border of a control, the focus ring, graphics such as chart lines)
 
 const css = readFileSync(
   path.join(process.cwd(), "src", "app", "globals.css"),
   "utf8",
 );
-const root = css.slice(
-  css.indexOf(":root {"),
-  css.indexOf("}", css.indexOf(":root {")),
-);
+const rootStart = css.indexOf(":root {");
+const root = css.slice(rootStart, css.indexOf("\n}", rootStart));
 
 function token(name: string): string {
-  const match = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(root);
+  const match = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})\\s*;`).exec(root);
   if (!match?.[1]) throw new Error(`token --${name} is not a plain hex colour`);
-  return match[1];
+  return match[1].toLowerCase();
+}
+
+function channels(hex: string): [number, number, number] {
+  return [1, 3, 5].map((index) =>
+    parseInt(hex.slice(index, index + 2), 16),
+  ) as [number, number, number];
 }
 
 function luminance(hex: string): number {
-  const channels = [1, 3, 5].map((index) => {
-    const value = parseInt(hex.slice(index, index + 2), 16) / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  const [r, g, b] = channels as [number, number, number];
+  const [r, g, b] = channels(hex).map((value) => {
+    const unit = value / 255;
+    return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
@@ -36,13 +42,52 @@ function ratio(foreground: string, background: string): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
+function hue(name: string): number {
+  const [r, g, b] = channels(token(name)).map((value) => value / 255) as [
+    number,
+    number,
+    number,
+  ];
+  const max = Math.max(r, g, b);
+  const delta = max - Math.min(r, g, b);
+  if (delta === 0) return 0;
+  const sector =
+    max === r
+      ? ((g - b) / delta) % 6
+      : max === g
+        ? (b - r) / delta + 2
+        : (r - g) / delta + 4;
+  return (sector * 60 + 360) % 360;
+}
+
+// [text token, background token]
 const TEXT_PAIRS: [string, string][] = [
+  // body text
   ["foreground", "background"],
+  ["foreground", "card"],
+  ["foreground", "muted"],
   ["card-foreground", "card"],
+  ["popover-foreground", "popover"],
+  ["accent-foreground", "accent"],
   ["muted-foreground", "background"],
   ["muted-foreground", "card"],
   ["muted-foreground", "muted"],
+  // the teal primary: button text, links, active navigation
   ["primary-foreground", "primary"],
+  ["primary-foreground", "primary-hover"],
+  ["primary", "card"],
+  ["primary", "background"],
+  ["secondary-foreground", "secondary"],
+  ["secondary-foreground", "background"],
+  ["secondary-foreground", "primary-soft"],
+  ["secondary-foreground", "muted"],
+  ["info", "card"],
+  ["info", "background"],
+  ["nav-foreground", "nav"],
+  ["nav-foreground", "nav-hover"],
+  ["nav-active-foreground", "nav-active"],
+  ["nav-active-foreground", "nav"],
+  // status colours: solid and soft badges, messages
   ["success-foreground", "success"],
   ["danger-foreground", "danger"],
   ["warning-foreground", "warning"],
@@ -51,29 +96,120 @@ const TEXT_PAIRS: [string, string][] = [
   ["danger-soft-foreground", "danger-soft"],
   ["warning-soft-foreground", "warning-soft"],
   ["info-soft-foreground", "info-soft"],
-  ["nav-foreground", "nav"],
-  ["nav-foreground", "nav-hover"],
-  ["nav-active-foreground", "nav-active"],
-  // links and messages on a white card or on the page
-  ["info", "card"],
-  ["info", "background"],
+  ["success", "card"],
   ["danger", "card"],
   ["danger", "background"],
-  ["success", "card"],
-  // the dark bar of the scan screens
+  ["charcoal", "muted"],
+  // the bronze accent as small text must use the strong shade
+  ["bronze-strong", "card"],
+  ["bronze-strong", "bronze-soft"],
+  ["foreground", "bronze-soft"],
+  // the dark bars (portal top bar, scan context bar)
   ["sidebar-foreground", "sidebar"],
+  ["sidebar-foreground", "sidebar-accent"],
+  ["sidebar-accent-foreground", "sidebar-accent"],
+  ["sidebar-primary-foreground", "sidebar-primary"],
+  // the desktop sidebar and the phone menu sheet: item text, hover, active item, role label
+  ["sidebar-accent-foreground", "sidebar"],
+  ["sidebar-muted", "sidebar"],
+  ["sidebar-muted", "sidebar-accent"],
+  // the logo tile: dark text on white
+  ["card-foreground", "card"],
 ];
 
-describe("colour tokens", () => {
+// Large text and graphics: 3:1
+const LARGE_PAIRS: [string, string][] = [
+  // headings
+  ["foreground", "background"],
+  ["primary", "background"],
+  // the big KPI numbers sit on a white card
+  ["bronze", "card"],
+  ["danger", "card"],
+  ["primary", "card"],
+  // the orange title underline (decoration, kept visible on the page and on a card)
+  ["accent-line", "background"],
+  ["accent-line", "card"],
+  // chart series on a white card
+  ["chart-1", "card"],
+  ["chart-2", "card"],
+  ["chart-3", "card"],
+  ["chart-4", "card"],
+  ["chart-5", "card"],
+  // the highlight chip on the dark bar
+  ["sidebar-primary", "sidebar"],
+];
+
+// UI parts: 3:1
+const UI_PAIRS: [string, string][] = [
+  // the border of an input, a select, a checkbox
+  ["input", "card"],
+  ["input", "background"],
+  ["input", "muted"],
+  // the focus ring
+  ["ring", "background"],
+  ["ring", "card"],
+  ["ring", "nav-active"],
+  ["ring", "primary-soft"],
+  // the teal indicator of the active phone bottom bar item
+  ["primary", "nav-active"],
+  ["primary", "nav"],
+  // the desktop sidebar: icons (same colour as the text), the bronze active bar, the white focus
+  // ring, and the white logo tile against the teal
+  ["sidebar-foreground", "sidebar"],
+  ["sidebar-foreground", "sidebar-accent"],
+  ["sidebar-accent-foreground", "sidebar-accent"],
+  ["sidebar-muted", "sidebar"],
+  ["sidebar-primary", "sidebar"],
+  ["sidebar-primary", "sidebar-accent"],
+  ["sidebar-ring", "sidebar"],
+  ["sidebar-ring", "sidebar-accent"],
+  ["card", "sidebar"],
+];
+
+describe("Pinnacle colour tokens", () => {
   it.each(TEXT_PAIRS)(
-    "%s on %s has a contrast of at least 4.5:1",
+    "text %s on %s has a contrast of at least 4.5:1",
     (foreground, background) => {
       expect(ratio(foreground, background)).toBeGreaterThanOrEqual(4.5);
     },
   );
 
-  it("the focus ring is visible on the page and on a card (3:1)", () => {
-    expect(ratio("ring", "background")).toBeGreaterThanOrEqual(3);
-    expect(ratio("ring", "card")).toBeGreaterThanOrEqual(3);
+  it.each(LARGE_PAIRS)(
+    "large text or graphic %s on %s has a contrast of at least 3:1",
+    (foreground, background) => {
+      expect(ratio(foreground, background)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it.each(UI_PAIRS)(
+    "UI part %s on %s has a contrast of at least 3:1",
+    (foreground, background) => {
+      expect(ratio(foreground, background)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it("the primary is the deep teal and the old amber is gone from the primary role", () => {
+    expect(token("primary")).toBe("#0e7c7b");
+    expect(token("primary-hover")).toBe("#0a6463");
+    expect(token("primary-foreground")).toBe("#ffffff");
+    expect(token("foreground")).toBe("#1a1a1a");
+    expect(token("bronze")).toBe("#b8863b");
+  });
+
+  it("warning, bronze and the title underline stay distinct from each other", () => {
+    const difference = (a: string, b: string) => {
+      const gap = Math.abs(hue(a) - hue(b));
+      return Math.min(gap, 360 - gap);
+    };
+    // the yellow warning is clearly lighter and a different hue than the bronze accent
+    expect(difference("warning", "bronze")).toBeGreaterThanOrEqual(10);
+    expect(luminance(token("warning"))).toBeGreaterThan(
+      luminance(token("bronze")) * 2,
+    );
+    // the orange underline is not the warning yellow
+    expect(difference("warning", "accent-line")).toBeGreaterThanOrEqual(15);
+    // warning, success and danger keep three different hues
+    expect(difference("warning", "success")).toBeGreaterThanOrEqual(30);
+    expect(difference("warning", "danger")).toBeGreaterThanOrEqual(30);
   });
 });

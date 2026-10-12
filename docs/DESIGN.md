@@ -246,3 +246,70 @@ The owner found the "Warehouse Bold" screens too heavy (10 KPI cards, several da
 
 ## v2.8 Accessibility
 - Text contrast at least 4.5:1, visible focus rings (charcoal, 2px), touch targets at least 44px on scan screens.
+
+---
+
+# v2.1: Pinnacle theme (owner decision 2026-10-12)
+
+The app now follows the company website: **deep teal** as the main colour, a **bronze/gold** accent used sparingly, near-black text on white, pill buttons and Kanit headings. v2.1 changes only how things look (tokens, component variants, fonts, CSS): no behaviour, route, data, label or test selector changes. **Where v2.1 and anything above disagree, v2.1 wins.** The product name stays **Pinnacle Express** and the logo is not touched (the logo teal `--brand` `#009999` is unchanged).
+
+## v2.1.1 Colour tokens (`src/app/globals.css`)
+
+| Token | Value | Use |
+|---|---|---|
+| `--primary` | `#0E7C7B` | the main action (primary button), links, active navigation, focus ring |
+| `--primary-hover` | `#0A6463` | hover and pressed state of primary; also the text of a secondary button |
+| `--primary-foreground` | `#FFFFFF` | text on teal |
+| `--primary-soft` | `#E4F3F2` | teal tint: selected row, live-change flash, active nav background |
+| `--secondary` / `--secondary-foreground` | `#FFFFFF` / `#0A6463` | secondary button: white fill, teal text, soft shadow |
+| `--foreground` | `#1A1A1A` | text (near-black); headings are bold |
+| `--background` | `#F5F6F6` | page surface (very light grey) |
+| `--card` / `--popover` | `#FFFFFF` | cards, tables, dialogs, inputs |
+| `--muted` / `--accent` | `#F1F3F3` | subtle fills, table header, hover |
+| `--muted-foreground` | `#57595C` | secondary text |
+| `--border` | `#DADEDF` | decorative hairlines (cards, table rows) |
+| `--input` | `#80868C` | border of a control (input, select, checkbox): at least 3:1 on white and on the page |
+| `--ring` | `#0E7C7B` | focus ring (2px) |
+| `--bronze` | `#B8863B` | secondary accent: key numbers (large text only, 3:1), thin accent lines |
+| `--bronze-strong` | `#8A6224` | bronze when it is small text (4.5:1) |
+| `--bronze-soft` | `#F6EBD6` | bronze tint |
+| `--accent-line` | `#D9650F` | the short orange underline under a page title (decoration, one per page) |
+| `--info` family | `#0E7C7B` / `#FFFFFF` · soft `#E4F3F2` / `#0A5E5D` | neutral information; same teal as primary |
+| `--warning` family | `#F2D100` / `#1A1A1A` · soft `#FFF8CC` / `#5E4500` | **the only amber/yellow in the app: a warning** (FEFO, low stock, near expiry). It is a clear yellow, so it is never confused with bronze or the orange underline |
+| `--success` family | unchanged `#3B6D11` · soft `#EAF3DE` / `#27500A` | OK |
+| `--danger` family | unchanged `#A32D2D` · soft `#FCEBEB` / `#791F1F` | problem |
+| `--charcoal` | `#3F4547` | neutral dark (neutral series, "packed" badge) |
+| `--sidebar` family | `#0B4443` bar, `#E4F3F2` text, `#B0D5D3` muted, hover/active `#0F5A59`, active text `#FFFFFF`, `#D9AE63` indicator, `#1F6665` divider, `#FFFFFF` ring | the deep teal chrome: the desktop sidebar, the phone menu sheet, the portal top bar and the context bar of scan screens |
+| `--nav` family | white, active `#E4F3F2` / `#0A6463`, border `#DADEDF` | the white phone bottom bar |
+| `--chart-1…5` | `#3B6D11` in · `#A32D2D` out · `#3F4547` neutral · `#B8863B` highlight · `#0E7C7B` brand series | charts |
+
+Rules:
+- **Amber no longer means "the primary action".** The primary action is teal. Yellow (`--warning`) means warning only, and always comes with an icon and a Thai word.
+- **Bronze is rare:** big KPI numbers, the highlight chip on dark bars, thin lines. Never a button, never a status.
+- Every text/background pair is checked by `tests/unit/contrast.test.ts`: 4.5:1 for text, 3:1 for large text and for the border of a control.
+
+## v2.1.2 Shape and depth
+- **Buttons are pills** (fully rounded). Primary = teal fill, white text. Secondary = white fill, teal text and a soft shadow, like the website's "ติดต่อเรา" button. Ghost and destructive keep their meaning. Heights are unchanged (44px; 56px on scan screens; 44px for small buttons on a phone).
+- Radius: badges 4px, inputs 8px, cards and dialogs 12px. Pills only for buttons and button-like choice chips.
+- Depth stays flat (1px `--border`). The only shadows: dialogs, popovers and the secondary button.
+
+## v2.1.3 Type
+- **Headings** (h1 to h4): **Kanit 600/700**, self-hosted with `@fontsource/kanit` (Thai and Latin subsets, bundled by Next.js and served from `'self'`; nothing is loaded from Google at run time). **Body and codes stay IBM Plex Sans Thai / IBM Plex Mono.**
+- A short **orange underline** (`--accent-line`, 48 × 4px, rounded) sits under the page title (`PageHeader`), one per page and nowhere else.
+
+## v2.1.4 Navigation
+- **Desktop sidebar (changed 2026-10-12, owner request):** filled with the deep teal `--sidebar` (`#0B4443`) from top to bottom, including the "เพิ่มเติม" section and the empty space below.
+  - Item text and icons: `--sidebar-foreground` (`#E4F3F2`). Hover: `--sidebar-accent` (`#0F5A59`).
+  - Active item: `--sidebar-accent` background, white bold text (`--sidebar-accent-foreground`) and a **4px bronze bar on the left** (`--sidebar-primary` `#D9AE63`).
+  - Dividers: `--sidebar-border`. Focus ring: white (`--sidebar-ring`).
+  - The logo (mark + "Pinnacle Express") sits on a **white rounded tile** at the top, so the logo keeps its own colours (its teal and grey faces would vanish on dark teal; never recolour the logo).
+- **Phone:** the bottom bar stays white: the active item has a teal icon and label, a `--primary-soft` background and a 3px teal bar on top. The "เมนู" sheet uses the same teal style as the desktop sidebar.
+- Header quick actions (สแกน, รับสินค้า, เบิกสินค้า) are secondary pills.
+
+## v2.1.5 Components
+- **KPI card:** white card, big number in bronze (danger KPI: red), label and hint in `--muted-foreground`.
+- **Badges:** the status map is unchanged (icon + Thai label + colour); the "in progress" tone is now teal, "warning" is the new yellow.
+- **Inputs:** 8px radius, `--input` border (3:1), teal focus ring.
+- **Tables:** unchanged structure; header `--muted`, hover `--muted`, selected `--primary-soft`.
+- **Choice chips** (unit, tab and mode toggles): pills; the selected one is teal fill with white text.
+- **Charts:** series colours are the `--chart-*` tokens (see the table).

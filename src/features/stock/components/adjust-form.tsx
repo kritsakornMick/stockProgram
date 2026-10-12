@@ -324,7 +324,7 @@ export function AdjustForm({
                         className={cn(
                           "flex min-h-12 w-full items-center justify-between gap-2 rounded-md border px-3 text-left text-base",
                           selected
-                            ? "border-foreground bg-primary-soft font-semibold"
+                            ? "border-primary bg-primary-soft font-semibold"
                             : "border-border bg-card",
                         )}
                       >
