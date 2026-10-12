@@ -294,6 +294,8 @@ begin
   perform public.generate_invoice_draft(v_a, v_month, gen_random_uuid());
   perform tests.assert((select seller_profile ->> 'name' = 'บริษัท ทดสอบ จำกัด' from public.invoices where id = v_inv), 'the draft carries the new company profile');
   perform tests.logout();
+  -- the demo data of this dev database may have used numbers of this month already: count from 1 (the test rolls back)
+  delete from private.document_counters where prefix = 'INV' and day = v_month;
 
   -- ---- finalize ----------------------------------------------------------------------------------------------------------------------
   perform tests.login_as(v_staff);
