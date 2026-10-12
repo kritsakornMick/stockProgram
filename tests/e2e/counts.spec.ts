@@ -87,12 +87,13 @@ test("1. a blind count with a recount, a movement before the approval and the ad
   await expect(page.getByTestId("count-entry")).not.toContainText("ในระบบ");
   await page.getByTestId("count-qty").fill("18");
   await page.getByTestId("count-save").click();
-  await expect(page.getByTestId("result-band")).toContainText("บันทึก");
+  // blind: the whole band is the saved figure, with no system quantity (checked at once: the band fades)
+  await expect(page.getByTestId("result-band")).toHaveText(
+    /^บันทึก [^ ]+: 18 EA$/,
+  );
   await expect(page.getByTestId("counted-line")).toHaveCount(1);
   await expect(page.getByTestId("counted-qty")).toHaveText("18");
   await expect(page.getByTestId("counted-lines")).not.toContainText("ในระบบ");
-  // the result band fades after a few seconds, so the whole screen is checked instead of the band
-  await expect(page.getByRole("main")).not.toContainText("ในระบบ");
 
   // a recount of the same line replaces the figure and keeps the history
   await page.getByTestId("recount").click();
