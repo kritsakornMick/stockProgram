@@ -29,6 +29,9 @@ export async function checkTrackingGate(
   return data === true ? "allowed" : "limited";
 }
 
+// This page is served by the proxy, outside the app's CSS, so it carries its own copy of the Pinnacle
+// tokens it uses (docs/DESIGN.md v2.1). tests/unit/contrast.test.ts checks that the copy still
+// equals globals.css.
 export const LIMITED_HTML = `<!doctype html>
 <html lang="th">
 <head>
@@ -37,11 +40,12 @@ export const LIMITED_HTML = `<!doctype html>
 <meta name="robots" content="noindex, nofollow">
 <title>ค้นหาบ่อยเกินไป · Pinnacle Express</title>
 <style>
-body{margin:0;font-family:"IBM Plex Sans Thai",system-ui,sans-serif;background:#fff;color:#2c2c2a;line-height:1.6}
-header{background:#2c2c2a;color:#f1efe8;padding:14px 16px;font-weight:600}
+:root{--card:#ffffff;--foreground:#1a1a1a;--border:#dadedf;--primary:#0e7c7b;--warning-soft:#fff8cc;--warning-soft-foreground:#5e4500}
+body{margin:0;font-family:"IBM Plex Sans Thai",system-ui,sans-serif;background:var(--card);color:var(--foreground);line-height:1.6}
+header{background:var(--card);border-top:4px solid var(--primary);border-bottom:1px solid var(--border);padding:14px 16px;font-weight:600}
 main{max-width:32rem;margin:0 auto;padding:32px 16px}
 p{font-size:18px}
-.note{border:2px solid #2c2c2a;border-radius:6px;padding:16px;background:#faeeda;color:#633806;font-weight:600}
+.note{border:2px solid var(--warning-soft-foreground);border-radius:12px;padding:16px;background:var(--warning-soft);color:var(--warning-soft-foreground);font-weight:600}
 </style>
 </head>
 <body>
