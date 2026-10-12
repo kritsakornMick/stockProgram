@@ -89,6 +89,23 @@ export const ERROR_MESSAGES = {
     "ฟีเจอร์นี้ปิดใช้งานอยู่ (แอดมินเปิดได้ที่ ตั้งค่า > ฟีเจอร์ที่ใช้)",
   FEATURE_IN_USE:
     "ปิดฟีเจอร์นี้ไม่ได้ เพราะยังมีสินค้าที่ใช้ฟีเจอร์นี้และมีสต็อกอยู่",
+  // orders, picking, packing, shipping and returns (Phase 4)
+  INVALID_STATUS_TRANSITION:
+    "สถานะของออเดอร์ไม่อนุญาตให้ทำรายการนี้ (อาจมีคนอื่นเปลี่ยนสถานะไปแล้ว) กรุณารีเฟรชหน้า",
+  INSUFFICIENT_AVAILABLE:
+    "สินค้าพร้อมขายไม่พอ (สต็อกที่ยังไม่ถูกจองโดยออเดอร์อื่นและไม่หมดอายุ)",
+  DUPLICATE_ORDER_NO: "ร้านนี้มีเลขที่ออเดอร์นี้อยู่แล้ว",
+  OVER_PICK: "หยิบเกินจำนวนที่ออเดอร์ต้องการ",
+  PICK_INCOMPLETE: "ยังหยิบสินค้าไม่ครบทุกรายการ จึงแพ็กไม่ได้",
+  PICK_ALREADY_REVERSED: "รายการหยิบนี้ถูกคืนไปแล้ว",
+  CARRIER_REQUIRED:
+    "กรุณาเลือกขนส่งและกรอกเลขพัสดุ (ตัวอักษร ตัวเลข และขีดกลาง 3 ถึง 40 ตัว)",
+  ORDER_NOT_SHIPPED: "รับคืนได้เฉพาะออเดอร์ที่ส่งแล้ว",
+  RETURN_PRODUCT_NOT_IN_ORDER: "สินค้านี้ไม่อยู่ในออเดอร์ที่เลือก",
+  RETURN_EXCEEDS_SHIPPED:
+    "จำนวนรับคืนเกินจำนวนที่ส่งไป (หักจำนวนที่รับคืนไปแล้ว)",
+  SERIAL_NOT_SHIPPED: "Serial เหล่านี้ยังไม่เคยถูกส่งออก จึงรับคืนไม่ได้",
+  SERIAL_NOT_IN_ORDER: "Serial เหล่านี้ไม่ได้อยู่ในออเดอร์ที่เลือก",
   UNKNOWN: "เกิดข้อผิดพลาด กรุณาลองใหม่",
 } as const;
 
@@ -113,6 +130,14 @@ const DETAIL_CODES: readonly ErrorCode[] = [
   "SERIAL_DUPLICATE_IN_REQUEST",
   "BARCODE_TAKEN",
   "FEATURE_IN_USE",
+  "DUPLICATE_ORDER_NO",
+  "OVER_PICK",
+  "PICK_INCOMPLETE",
+  "RETURN_EXCEEDS_SHIPPED",
+  "RETURN_PRODUCT_NOT_IN_ORDER",
+  "SERIAL_NOT_SHIPPED",
+  "SERIAL_NOT_IN_ORDER",
+  "PRODUCT_INACTIVE",
 ];
 
 // A detail that starts with "row N" names the row of an import or expected list that failed.
@@ -138,6 +163,40 @@ function insufficientStockDetail(details: string): string | undefined {
     // not JSON: no detail
   }
   return undefined;
+}
+
+// INSUFFICIENT_AVAILABLE carries a JSON list of { sku, requested, available }; the UI shows each
+// short product (at most five, then "and N more").
+function insufficientAvailableDetail(details: string): string | undefined {
+  try {
+    const parsed: unknown = JSON.parse(details);
+    if (!Array.isArray(parsed)) return undefined;
+    const lines: string[] = [];
+    for (const item of parsed) {
+      if (typeof item !== "object" || item === null) continue;
+      const { sku, requested, available } = item as {
+        sku?: unknown;
+        requested?: unknown;
+        available?: unknown;
+      };
+      if (
+        typeof sku === "string" &&
+        typeof requested === "number" &&
+        typeof available === "number"
+      ) {
+        lines.push(
+          `${sku}: ต้องการ ${requested.toLocaleString("th-TH")} พร้อมขาย ${available.toLocaleString("th-TH")}`,
+        );
+      }
+    }
+    if (lines.length === 0) return undefined;
+    const shown = lines.slice(0, 5).join(" · ");
+    return lines.length > 5
+      ? `${shown} และอีก ${lines.length - 5} รายการ`
+      : shown;
+  } catch {
+    return undefined;
+  }
 }
 
 function isErrorCode(value: string): value is ErrorCode {
@@ -169,6 +228,9 @@ export function toActionError(error: unknown): ActionError {
       if (typeof details === "string") {
         if (message === "INSUFFICIENT_STOCK") {
           const text = insufficientStockDetail(details);
+          if (text) result.detail = text;
+        } else if (message === "INSUFFICIENT_AVAILABLE") {
+          const text = insufficientAvailableDetail(details);
           if (text) result.detail = text;
         } else if (DETAIL_CODES.includes(message) || isRowDetail(details)) {
           result.detail = details;

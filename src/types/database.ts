@@ -591,6 +591,312 @@ export type Database = {
           },
         ];
       };
+      order_items: {
+        Row: {
+          id: string;
+          order_id: string;
+          picked_qty: number;
+          product_id: string;
+          qty: number;
+          returned_qty: number;
+          unit_price: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          order_id: string;
+          picked_qty?: number;
+          product_id: string;
+          qty: number;
+          returned_qty?: number;
+          unit_price?: number | null;
+        };
+        Update: {
+          id?: string;
+          order_id?: string;
+          picked_qty?: number;
+          product_id?: string;
+          qty?: number;
+          returned_qty?: number;
+          unit_price?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_product_stock_summary";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["product_id"];
+          },
+        ];
+      };
+      order_pick_serials: {
+        Row: {
+          order_pick_id: string;
+          serial_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          order_pick_id: string;
+          serial_id: string;
+        };
+        Update: {
+          order_pick_id?: string;
+          serial_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_pick_serials_order_pick_id_fkey";
+            columns: ["order_pick_id"];
+            isOneToOne: false;
+            referencedRelation: "order_picks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_pick_serials_serial_id_fkey";
+            columns: ["serial_id"];
+            isOneToOne: false;
+            referencedRelation: "serials";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      order_picks: {
+        Row: {
+          id: string;
+          location_id: string;
+          lot_id: string | null;
+          movement_id: number;
+          order_item_id: string;
+          override_reason: string | null;
+          picked_at: string;
+          picked_by: string;
+          qty: number;
+          reversed: boolean;
+          reversed_at: string | null;
+          reversed_by: string | null;
+          unpick_movement_id: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          location_id: string;
+          lot_id?: string | null;
+          movement_id: number;
+          order_item_id: string;
+          override_reason?: string | null;
+          picked_at?: string;
+          picked_by: string;
+          qty: number;
+          reversed?: boolean;
+          reversed_at?: string | null;
+          reversed_by?: string | null;
+          unpick_movement_id?: number | null;
+        };
+        Update: {
+          id?: string;
+          location_id?: string;
+          lot_id?: string | null;
+          movement_id?: number;
+          order_item_id?: string;
+          override_reason?: string | null;
+          picked_at?: string;
+          picked_by?: string;
+          qty?: number;
+          reversed?: boolean;
+          reversed_at?: string | null;
+          reversed_by?: string | null;
+          unpick_movement_id?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_picks_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_picks_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["location_id"];
+          },
+          {
+            foreignKeyName: "order_picks_lot_id_fkey";
+            columns: ["lot_id"];
+            isOneToOne: false;
+            referencedRelation: "lots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_picks_movement_id_fkey";
+            columns: ["movement_id"];
+            isOneToOne: false;
+            referencedRelation: "stock_movements";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_picks_order_item_id_fkey";
+            columns: ["order_item_id"];
+            isOneToOne: false;
+            referencedRelation: "order_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_picks_unpick_movement_id_fkey";
+            columns: ["unpick_movement_id"];
+            isOneToOne: false;
+            referencedRelation: "stock_movements";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      orders: {
+        Row: {
+          cancel_reason: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          carrier: string | null;
+          carrier_other: string | null;
+          carrier_tracking_no: string | null;
+          created_at: string;
+          created_by: string;
+          customer_id: string;
+          id: string;
+          note: string | null;
+          order_no: string;
+          packed_at: string | null;
+          packed_by: string | null;
+          picking_started_at: string | null;
+          qr_code: string;
+          recipient_address: string;
+          recipient_name: string;
+          recipient_phone: string | null;
+          recipient_postcode: string | null;
+          returned_qty: number;
+          shipped_at: string | null;
+          shipped_by: string | null;
+          sla_due_at: string;
+          status: Database["public"]["Enums"]["order_status"];
+          tracking_code: string;
+          updated_at: string;
+          warehouse_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          carrier?: string | null;
+          carrier_other?: string | null;
+          carrier_tracking_no?: string | null;
+          created_at?: string;
+          created_by: string;
+          customer_id: string;
+          id?: string;
+          note?: string | null;
+          order_no: string;
+          packed_at?: string | null;
+          packed_by?: string | null;
+          picking_started_at?: string | null;
+          qr_code?: string;
+          recipient_address: string;
+          recipient_name: string;
+          recipient_phone?: string | null;
+          recipient_postcode?: string | null;
+          returned_qty?: number;
+          shipped_at?: string | null;
+          shipped_by?: string | null;
+          sla_due_at: string;
+          status?: Database["public"]["Enums"]["order_status"];
+          tracking_code?: string;
+          updated_at?: string;
+          warehouse_id: string;
+        };
+        Update: {
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          carrier?: string | null;
+          carrier_other?: string | null;
+          carrier_tracking_no?: string | null;
+          created_at?: string;
+          created_by?: string;
+          customer_id?: string;
+          id?: string;
+          note?: string | null;
+          order_no?: string;
+          packed_at?: string | null;
+          packed_by?: string | null;
+          picking_started_at?: string | null;
+          qr_code?: string;
+          recipient_address?: string;
+          recipient_name?: string;
+          recipient_phone?: string | null;
+          recipient_postcode?: string | null;
+          returned_qty?: number;
+          shipped_at?: string | null;
+          shipped_by?: string | null;
+          sla_due_at?: string;
+          status?: Database["public"]["Enums"]["order_status"];
+          tracking_code?: string;
+          updated_at?: string;
+          warehouse_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "orders_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orders_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+          {
+            foreignKeyName: "orders_warehouse_id_fkey";
+            columns: ["warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["warehouse_id"];
+          },
+          {
+            foreignKeyName: "orders_warehouse_id_fkey";
+            columns: ["warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "warehouses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       outbound_issues: {
         Row: {
           activity_ref: string | null;
@@ -856,6 +1162,195 @@ export type Database = {
           },
         ];
       };
+      rate_limits: {
+        Row: {
+          bucket: string;
+          count: number;
+          window_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bucket: string;
+          count?: number;
+          window_start: string;
+        };
+        Update: {
+          bucket?: string;
+          count?: number;
+          window_start?: string;
+        };
+        Relationships: [];
+      };
+      return_items: {
+        Row: {
+          condition: string;
+          id: string;
+          location_id: string;
+          lot_id: string | null;
+          movement_id: number;
+          product_id: string;
+          qty: number;
+          return_id: string;
+          unit_price: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          condition: string;
+          id?: string;
+          location_id: string;
+          lot_id?: string | null;
+          movement_id: number;
+          product_id: string;
+          qty: number;
+          return_id: string;
+          unit_price?: number | null;
+        };
+        Update: {
+          condition?: string;
+          id?: string;
+          location_id?: string;
+          lot_id?: string | null;
+          movement_id?: number;
+          product_id?: string;
+          qty?: number;
+          return_id?: string;
+          unit_price?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "return_items_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "return_items_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["location_id"];
+          },
+          {
+            foreignKeyName: "return_items_lot_id_fkey";
+            columns: ["lot_id"];
+            isOneToOne: false;
+            referencedRelation: "lots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "return_items_movement_id_fkey";
+            columns: ["movement_id"];
+            isOneToOne: false;
+            referencedRelation: "stock_movements";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "return_items_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "return_items_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_product_stock_summary";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "return_items_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["product_id"];
+          },
+          {
+            foreignKeyName: "return_items_return_id_fkey";
+            columns: ["return_id"];
+            isOneToOne: false;
+            referencedRelation: "returns";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      returns: {
+        Row: {
+          carrier_tracking_no: string | null;
+          customer_id: string;
+          id: string;
+          note: string | null;
+          order_id: string | null;
+          reason: string;
+          received_at: string;
+          received_by: string;
+          return_no: string;
+          warehouse_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          carrier_tracking_no?: string | null;
+          customer_id: string;
+          id?: string;
+          note?: string | null;
+          order_id?: string | null;
+          reason: string;
+          received_at?: string;
+          received_by: string;
+          return_no: string;
+          warehouse_id: string;
+        };
+        Update: {
+          carrier_tracking_no?: string | null;
+          customer_id?: string;
+          id?: string;
+          note?: string | null;
+          order_id?: string | null;
+          reason?: string;
+          received_at?: string;
+          received_by?: string;
+          return_no?: string;
+          warehouse_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "returns_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "returns_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+          {
+            foreignKeyName: "returns_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "returns_warehouse_id_fkey";
+            columns: ["warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["warehouse_id"];
+          },
+          {
+            foreignKeyName: "returns_warehouse_id_fkey";
+            columns: ["warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "warehouses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       serial_events: {
         Row: {
           actor_id: string;
@@ -905,6 +1400,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "v_stock_on_hand";
             referencedColumns: ["location_id"];
+          },
+          {
+            foreignKeyName: "serial_events_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "serial_events_serial_id_fkey";
@@ -987,6 +1489,13 @@ export type Database = {
             columns: ["lot_id"];
             isOneToOne: false;
             referencedRelation: "lots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "serials_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
             referencedColumns: ["id"];
           },
           {
@@ -1344,6 +1853,23 @@ export type Database = {
       admin_db_size: { Args: Record<PropertyKey, never>; Returns: number };
       app_features: { Args: Record<PropertyKey, never>; Returns: Json };
       app_health: { Args: Record<PropertyKey, never>; Returns: Json };
+      available_for_products: {
+        Args: { p_product_ids: string[]; p_warehouse_id: string };
+        Returns: {
+          available: number;
+          on_hand: number;
+          product_id: string;
+          reserved: number;
+        }[];
+      };
+      cancel_order: {
+        Args: {
+          p_idempotency_key: string;
+          p_order_id: string;
+          p_reason: string;
+        };
+        Returns: Json;
+      };
       close_inbound_receipt: {
         Args: {
           p_discrepancy_note: string;
@@ -1377,6 +1903,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      create_order: {
+        Args: {
+          p_customer_id: string;
+          p_idempotency_key: string;
+          p_items: Json;
+          p_note: string;
+          p_order_no: string;
+          p_recipient: Json;
+          p_warehouse_id: string;
+        };
+        Returns: Json;
+      };
       create_outbound_issue: {
         Args: {
           p_activity_ref: string;
@@ -1396,6 +1934,29 @@ export type Database = {
           day: string;
           qty_in: number;
           qty_out: number;
+        }[];
+      };
+      dashboard_order_actions: {
+        Args: { p_limit?: number; p_warehouse_id?: string };
+        Returns: {
+          created_at: string;
+          customer_code: string;
+          kind: string;
+          order_id: string;
+          order_no: string;
+          sla_due_at: string;
+          status: Database["public"]["Enums"]["order_status"];
+        }[];
+      };
+      dashboard_order_kpis: {
+        Args: { p_warehouse_id?: string };
+        Returns: {
+          created_today: number;
+          overdue: number;
+          packed: number;
+          pending: number;
+          picking: number;
+          shipped_today: number;
         }[];
       };
       dashboard_pending_documents: {
@@ -1479,6 +2040,15 @@ export type Database = {
           status: string;
         }[];
       };
+      import_orders: {
+        Args: {
+          p_customer_id: string;
+          p_idempotency_key: string;
+          p_rows: Json;
+          p_warehouse_id: string;
+        };
+        Returns: Json;
+      };
       import_products: {
         Args: {
           p_customer_id: string;
@@ -1551,6 +2121,20 @@ export type Database = {
         }[];
       };
       mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number };
+      mark_packed: {
+        Args: { p_idempotency_key: string; p_order_id: string };
+        Returns: Json;
+      };
+      mark_shipped: {
+        Args: {
+          p_carrier: string;
+          p_carrier_other: string;
+          p_carrier_tracking_no: string;
+          p_idempotency_key: string;
+          p_order_id: string;
+        };
+        Returns: Json;
+      };
       my_notifications: {
         Args: { p_limit?: number };
         Returns: {
@@ -1566,6 +2150,32 @@ export type Database = {
       my_unread_notification_count: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      order_pick_suggestions: {
+        Args: { p_order_id: string };
+        Returns: {
+          expiry_date: string;
+          location_code: string;
+          location_id: string;
+          lot_id: string;
+          lot_no: string;
+          on_hand: number;
+          order_item_id: string;
+          product_id: string;
+          rank: number;
+        }[];
+      };
+      pick_item: {
+        Args: {
+          p_idempotency_key: string;
+          p_location_id: string;
+          p_lot_id: string;
+          p_order_item_id: string;
+          p_override_reason?: string;
+          p_qty: number;
+          p_serials?: string[];
+        };
+        Returns: Json;
       };
       portal_client_movements: {
         Args: { p_activity_ref?: string; p_from: string; p_to: string };
@@ -1707,6 +2317,23 @@ export type Database = {
         };
         Returns: Json;
       };
+      rate_limit_hit: {
+        Args: { p_bucket: string; p_limit: number; p_window_seconds: number };
+        Returns: boolean;
+      };
+      receive_return: {
+        Args: {
+          p_carrier_tracking_no: string;
+          p_customer_id: string;
+          p_idempotency_key: string;
+          p_items: Json;
+          p_note: string;
+          p_order_id: string;
+          p_reason: string;
+          p_warehouse_id: string;
+        };
+        Returns: Json;
+      };
       receive_stock: {
         Args: {
           p_cost_uom?: string;
@@ -1830,6 +2457,34 @@ export type Database = {
           warehouse_code: string;
         }[];
       };
+      report_orders_summary: {
+        Args: {
+          p_customer_id?: string;
+          p_from: string;
+          p_to: string;
+          p_warehouse_id?: string;
+        };
+        Returns: {
+          day: string;
+          orders: number;
+          status: Database["public"]["Enums"]["order_status"];
+          units_ordered: number;
+          units_shipped: number;
+        }[];
+      };
+      report_returns: {
+        Args: { p_customer_id?: string; p_from: string; p_to: string };
+        Returns: {
+          reason: string;
+          return_rate_pct: number;
+          returned_orders: number;
+          returns_count: number;
+          row_kind: string;
+          shipped_orders: number;
+          units_damaged: number;
+          units_good: number;
+        }[];
+      };
       report_sales_by_product: {
         Args: {
           p_activity_ref?: string;
@@ -1859,6 +2514,25 @@ export type Database = {
           day: string;
           gross_profit_thb: number;
           revenue_thb: number;
+        }[];
+      };
+      report_sla: {
+        Args: { p_customer_id?: string; p_from: string; p_to: string };
+        Returns: {
+          avg_hours: number;
+          on_time: number;
+          on_time_pct: number;
+          orders_shipped: number;
+          overdue_now: number;
+          p90_hours: number;
+        }[];
+      };
+      report_sla_daily: {
+        Args: { p_customer_id?: string; p_from: string; p_to: string };
+        Returns: {
+          day: string;
+          on_time: number;
+          shipped: number;
         }[];
       };
       report_stock_card: {
@@ -2049,6 +2723,8 @@ export type Database = {
           shortfall: number;
         }[];
       };
+      track_gate: { Args: { p_ip_hash: string }; Returns: boolean };
+      track_lookup: { Args: { p_code: string }; Returns: Json };
       transfer_stock: {
         Args: {
           p_from_location_id: string;
@@ -2063,6 +2739,10 @@ export type Database = {
       };
       undo_quick_receive: {
         Args: { p_idempotency_key: string; p_movement_id: number };
+        Returns: Json;
+      };
+      unpick_item: {
+        Args: { p_idempotency_key: string; p_pick_id: string };
         Returns: Json;
       };
     };
@@ -2080,6 +2760,7 @@ export type Database = {
         | "return"
         | "count"
         | "import";
+      order_status: "pending" | "picking" | "packed" | "shipped" | "cancelled";
       serial_status: "in_stock" | "picked" | "shipped" | "damaged" | "lost";
     };
     CompositeTypes: {
@@ -2222,6 +2903,7 @@ export const Constants = {
         "count",
         "import",
       ],
+      order_status: ["pending", "picking", "packed", "shipped", "cancelled"],
       serial_status: ["in_stock", "picked", "shipped", "damaged", "lost"],
     },
   },
