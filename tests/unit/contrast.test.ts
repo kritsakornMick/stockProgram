@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { LIMITED_HTML } from "@/features/tracking/gate";
+
 // Contrast of the Pinnacle theme tokens (docs/DESIGN.md v2.1; WCAG AA). The tokens are read from
 // globals.css, so changing a colour there is checked here:
 //   text           4.5:1
@@ -211,5 +213,32 @@ describe("Pinnacle colour tokens", () => {
     // warning, success and danger keep three different hues
     expect(difference("warning", "success")).toBeGreaterThanOrEqual(30);
     expect(difference("warning", "danger")).toBeGreaterThanOrEqual(30);
+  });
+});
+
+// The static page the proxy serves when the tracking lookup is rate limited carries a copy of the
+// tokens it uses. It must not drift from globals.css, and its text must stay readable.
+describe("tracking rate-limit page", () => {
+  const copy = new Map(
+    [...LIMITED_HTML.matchAll(/--([a-z-]+):(#[0-9a-fA-F]{6})/g)].map(
+      (match) => [match[1] as string, (match[2] as string).toLowerCase()],
+    ),
+  );
+
+  it.each([...copy.keys()])("--%s equals the token in globals.css", (name) => {
+    expect(copy.get(name)).toBe(token(name));
+  });
+
+  it("has no hard-coded colour outside its variable block", () => {
+    const styles = /<style>([\s\S]*?)<\/style>/.exec(LIMITED_HTML)?.[1] ?? "";
+    const withoutVariables = styles.replace(/:root\{[^}]*\}/, "");
+    expect(withoutVariables).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+
+  it("its note and its page text are readable", () => {
+    expect(
+      ratio("warning-soft-foreground", "warning-soft"),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(ratio("foreground", "card")).toBeGreaterThanOrEqual(4.5);
   });
 });
