@@ -175,5 +175,11 @@ begin
 
   -- the stock summary view reads the orders of the caller only
   perform tests.assert_eq((select reserved from public.v_product_stock_summary where product_id = v_pa), 2, 'the view shows the 2 reserved units');
+  perform tests.login_as(v_ua);
+  perform tests.assert_eq(tests.visible(format('select 1 from public.v_product_stock_summary where product_id = %L', v_pa)), 1::bigint, 'customer A sees its own product in the summary view');
+  perform tests.logout();
+  perform tests.login_as(v_ub);
+  perform tests.assert_eq(tests.visible(format('select 1 from public.v_product_stock_summary where product_id = %L', v_pa)), 0::bigint, 'customer B cannot see the product (and its reserved units) of A');
+  perform tests.logout();
 end;
 $$;
