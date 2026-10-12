@@ -1,0 +1,37 @@
+import Link from "next/link";
+
+import { cn } from "@/lib/utils";
+
+const ITEMS = [
+  { id: "stock", label: "สต็อกของฉัน", href: "/portal?tab=stock" },
+  { id: "documents", label: "เอกสารรับ/ส่ง", href: "/portal?tab=documents" },
+  { id: "sales", label: "ยอดขาย", href: "/portal?tab=sales" },
+  { id: "orders", label: "ออเดอร์", href: "/portal/orders" },
+  { id: "returns", label: "รับคืน", href: "/portal/returns" },
+] as const;
+
+// The tab row of the order pages of the portal. The stock tabs live on /portal itself; this row
+// links back to them and marks the orders or returns tab as the current one.
+export function PortalNav({ active }: { active: "orders" | "returns" }) {
+  return (
+    <nav aria-label="หมวดข้อมูล" className="mb-4 flex flex-wrap gap-2">
+      {ITEMS.map((item) => (
+        <Link
+          key={item.id}
+          href={item.href}
+          prefetch={false}
+          aria-current={item.id === active ? "page" : undefined}
+          data-testid={`portal-tab-${item.id}`}
+          className={cn(
+            "inline-flex min-h-11 items-center rounded-md border px-4 text-base font-semibold",
+            item.id === active
+              ? "border-info bg-info-soft text-info-soft-foreground"
+              : "border-border bg-card hover:bg-muted",
+          )}
+        >
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

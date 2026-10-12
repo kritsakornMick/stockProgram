@@ -67,9 +67,10 @@ export type PendingDocument = {
   createdAt: string;
 };
 
-// Recent activity grouped per document (a receipt, an issue, a transfer, an adjustment).
+// Recent activity grouped per document (a receipt, an issue, an order, a return, a transfer, an
+// adjustment).
 export type RecentDocument = {
-  kind: "receipt" | "issue" | "transfer" | "adjustment";
+  kind: "receipt" | "issue" | "order" | "return" | "transfer" | "adjustment";
   id: string;
   docNo: string | null;
   customerCode: string;
@@ -79,11 +80,32 @@ export type RecentDocument = {
   createdAt: string;
 };
 
+// The order numbers of the day (Phase 4): the status strip and the orders that need someone.
+export type OrderKpis = {
+  createdToday: number;
+  pending: number;
+  picking: number;
+  packed: number;
+  shippedToday: number;
+  overdue: number;
+};
+
+export type OrderAction = {
+  orderId: string;
+  orderNo: string;
+  customerCode: string;
+  status: "pending" | "picking" | "packed" | "shipped" | "cancelled";
+  kind: "overdue" | "to_ship" | "to_pick";
+  slaDueAt: string;
+};
+
 export type DashboardData = {
   warehouseId: string | null;
   // The Bangkok date the numbers are for (YYYY-MM-DD).
   today: string;
   kpis: DashboardKpis;
+  orders: OrderKpis;
+  orderActions: OrderAction[];
   daily: DailyPoint[];
   lowStock: LowStockItem[];
   expiring: ExpiringItem[];

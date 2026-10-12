@@ -27,34 +27,52 @@ export async function loadDashboardData(
   warehouseId: string | null,
 ): Promise<DashboardData | null> {
   const warehouse = warehouseId ?? undefined;
-  const [kpis, daily, sales, low, expiring, pending, recent] =
-    await Promise.all([
-      supabase.rpc("dashboard_stock_kpis", { p_warehouse_id: warehouse }),
-      supabase.rpc("dashboard_movements_daily", {
-        p_days: 30,
-        p_warehouse_id: warehouse,
-      }),
-      supabase.rpc("dashboard_sales_daily", {
-        p_days: 30,
-        p_warehouse_id: warehouse,
-      }),
-      supabase.rpc("low_stock_products", { p_limit: 50 }),
-      supabase.rpc("expiring_lots", {
-        p_days: 30,
-        p_limit: 50,
-        p_warehouse_id: warehouse,
-      }),
-      supabase.rpc("dashboard_pending_documents", {
-        p_limit: 20,
-        p_warehouse_id: warehouse,
-      }),
-      supabase.rpc("dashboard_recent_documents", {
-        p_limit: 8,
-        p_warehouse_id: warehouse,
-      }),
-    ]);
+  const [
+    kpis,
+    daily,
+    sales,
+    low,
+    expiring,
+    pending,
+    recent,
+    orderKpis,
+    orderActions,
+  ] = await Promise.all([
+    supabase.rpc("dashboard_stock_kpis", { p_warehouse_id: warehouse }),
+    supabase.rpc("dashboard_movements_daily", {
+      p_days: 30,
+      p_warehouse_id: warehouse,
+    }),
+    supabase.rpc("dashboard_sales_daily", {
+      p_days: 30,
+      p_warehouse_id: warehouse,
+    }),
+    supabase.rpc("low_stock_products", { p_limit: 50 }),
+    supabase.rpc("expiring_lots", {
+      p_days: 30,
+      p_limit: 50,
+      p_warehouse_id: warehouse,
+    }),
+    supabase.rpc("dashboard_pending_documents", {
+      p_limit: 20,
+      p_warehouse_id: warehouse,
+    }),
+    supabase.rpc("dashboard_recent_documents", {
+      p_limit: 8,
+      p_warehouse_id: warehouse,
+    }),
+    supabase.rpc("dashboard_order_kpis", { p_warehouse_id: warehouse }),
+    supabase.rpc("dashboard_order_actions", {
+      p_limit: 50,
+      p_warehouse_id: warehouse,
+    }),
+  ]);
   const kpi = kpis.data?.[0];
+  const orderKpi = orderKpis.data?.[0];
   if (
+    orderKpis.error ||
+    !orderKpi ||
+    orderActions.error ||
     kpis.error ||
     !kpi ||
     daily.error ||
@@ -88,6 +106,23 @@ export async function loadDashboardData(
       salesMonthThb: Number(kpi.sales_month_thb),
       grossProfitMonthThb: Number(kpi.gross_profit_month_thb),
     },
+    orders: {
+      createdToday: Number(orderKpi.created_today),
+      pending: Number(orderKpi.pending),
+      picking: Number(orderKpi.picking),
+      packed: Number(orderKpi.packed),
+      shippedToday: Number(orderKpi.shipped_today),
+      overdue: Number(orderKpi.overdue),
+    },
+    orderActions: orderActions.data.map((row) => ({
+      orderId: row.order_id,
+      orderNo: row.order_no,
+      customerCode: row.customer_code,
+      status: row.status,
+      kind:
+        row.kind === "overdue" || row.kind === "to_ship" ? row.kind : "to_pick",
+      slaDueAt: row.sla_due_at,
+    })),
     daily: daily.data.map((row) => ({
       day: row.day,
       qtyIn: Number(row.qty_in),
@@ -129,6 +164,8 @@ export async function loadDashboardData(
       kind:
         row.doc_kind === "receipt" ||
         row.doc_kind === "issue" ||
+        row.doc_kind === "order" ||
+        row.doc_kind === "return" ||
         row.doc_kind === "transfer"
           ? row.doc_kind
           : "adjustment",

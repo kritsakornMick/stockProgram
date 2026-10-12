@@ -202,6 +202,20 @@ export function PortalView({
             {tab.label}
           </Link>
         ))}
+        {[
+          { id: "orders", label: "ออเดอร์", href: "/portal/orders" },
+          { id: "returns", label: "รับคืน", href: "/portal/returns" },
+        ].map((tab) => (
+          <Link
+            key={tab.id}
+            href={tab.href}
+            prefetch={false}
+            data-testid={`portal-tab-${tab.id}`}
+            className="inline-flex min-h-11 items-center rounded-md border border-border bg-card px-4 text-base font-semibold hover:bg-muted"
+          >
+            {tab.label}
+          </Link>
+        ))}
       </nav>
 
       {params.tab === "stock" ? (

@@ -5,6 +5,7 @@ import {
   ArrowRightIcon,
   CheckCircle2Icon,
   ClipboardListIcon,
+  HandIcon,
   PackageIcon,
   TimerIcon,
   TruckIcon,
@@ -27,6 +28,7 @@ import {
   type RecentDocument,
 } from "@/features/dashboard/types";
 import { formatBbd, formatNumber } from "@/lib/dates";
+import { slaText } from "@/lib/order-sla";
 import { formatThbCompact } from "@/lib/money";
 import { useLiveQuery } from "@/lib/realtime/use-live-query";
 import { cn } from "@/lib/utils";
@@ -96,6 +98,8 @@ const RECENT_SHOWN = 8;
 const KIND_LABELS: Record<RecentDocument["kind"], string> = {
   receipt: "รับเข้า",
   issue: "เบิกออก",
+  order: "ออเดอร์",
+  return: "รับคืน",
   transfer: "ย้ายตำแหน่ง",
   adjustment: "ปรับยอด",
 };
@@ -103,6 +107,7 @@ const KIND_LABELS: Record<RecentDocument["kind"], string> = {
 function documentHref(doc: RecentDocument): string | null {
   if (doc.kind === "receipt") return `/receiving/${doc.id}`;
   if (doc.kind === "issue") return `/issues/${doc.id}`;
+  if (doc.kind === "order") return `/orders/${doc.id}`;
   return null;
 }
 
@@ -129,6 +134,7 @@ export function DashboardView({
       { table: "stock_levels" },
       { table: "inbound_receipts" },
       { table: "outbound_issues" },
+      { table: "orders" },
     ],
     pollMs: 60_000,
   });
@@ -145,6 +151,26 @@ export function DashboardView({
   // The things to do, most urgent first: lots about to expire or expired, documents that need
   // attention, low stock.
   const actions: Action[] = [];
+  // Orders first: overdue ones, then packed orders waiting to ship, then orders waiting to be picked.
+  for (const order of data.orderActions) {
+    actions.push({
+      key: `order-${order.orderId}`,
+      icon: order.kind === "to_ship" ? TruckIcon : HandIcon,
+      tone: order.kind === "overdue" ? "danger" : "warning",
+      label: `${order.kind === "overdue" ? "ออเดอร์เกินกำหนด" : order.kind === "to_ship" ? "แพ็กแล้ว รอส่ง" : "รอหยิบ"}: ${order.orderNo} · ${order.customerCode}`,
+      detail:
+        slaText(order.status, order.slaDueAt) ??
+        (order.kind === "to_ship"
+          ? "แพ็กแล้วยังไม่ได้ส่ง"
+          : "ยังไม่ได้เริ่มหยิบ"),
+      href:
+        order.kind === "to_ship"
+          ? `/orders/${order.orderId}`
+          : order.status === "packed"
+            ? `/orders/${order.orderId}`
+            : `/orders/${order.orderId}/pick`,
+    });
+  }
   if (features.lots) {
     for (const lot of data.expiring) {
       actions.push({
@@ -182,6 +208,7 @@ export function DashboardView({
     });
   }
   const todoCount =
+    data.orderActions.length +
     k.lowStockCount +
     k.openIssuesMissingDeliveryInfo +
     (features.lots ? k.nearExpiryLots + k.expiredLotsOnHand : 0) +
@@ -257,6 +284,54 @@ export function DashboardView({
           danger={todoCount > 0}
         />
       </div>
+
+      <section
+        aria-label="สถานะออเดอร์วันนี้"
+        data-testid="order-strip"
+        className="grid grid-cols-2 gap-3 md:grid-cols-4"
+      >
+        {[
+          {
+            id: "pending",
+            label: "รอหยิบ",
+            value: data.orders.pending,
+            href: "/orders?status=pending",
+          },
+          {
+            id: "picking",
+            label: "กำลังหยิบ",
+            value: data.orders.picking,
+            href: "/orders?status=picking",
+          },
+          {
+            id: "packed",
+            label: "แพ็กแล้ว รอส่ง",
+            value: data.orders.packed,
+            href: "/orders?status=packed",
+          },
+          {
+            id: "shipped",
+            label: "ส่งแล้ววันนี้",
+            value: data.orders.shippedToday,
+            href: "/orders?status=shipped",
+          },
+        ].map((item) => (
+          <Link
+            key={item.id}
+            href={item.href}
+            data-testid={`order-strip-${item.id}`}
+            data-count={item.value}
+            className="flex min-h-16 flex-col justify-center rounded-xl border border-border bg-card px-4 py-2 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="text-[13px] font-medium text-muted-foreground">
+              ออเดอร์ · {item.label}
+            </span>
+            <span className="text-2xl font-bold tabular-nums">
+              {formatNumber(item.value)}
+            </span>
+          </Link>
+        ))}
+      </section>
 
       <Section title="ต้องดำเนินการ" testId="section-todo">
         {actions.length === 0 ? (
