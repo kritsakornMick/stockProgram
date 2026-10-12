@@ -39,7 +39,7 @@ function NavLink({
         "relative flex items-center gap-3 rounded-md px-3 text-base font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
         size === "desktop" ? "min-h-11" : "min-h-12",
         active
-          ? "bg-nav-active text-nav-active-foreground before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-sm before:bg-info"
+          ? "bg-nav-active text-nav-active-foreground before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-sm before:bg-primary"
           : "text-nav-foreground hover:bg-nav-hover",
       )}
     >
@@ -191,9 +191,9 @@ export function BottomNav({
             onClick={close}
             aria-current={isCurrent(pathname, href) ? "page" : undefined}
             className={cn(
-              "flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              "relative flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
               isCurrent(pathname, href)
-                ? "bg-nav-active text-nav-active-foreground"
+                ? "bg-nav-active font-semibold text-nav-active-foreground before:absolute before:inset-x-4 before:top-0 before:h-[3px] before:rounded-b-sm before:bg-primary"
                 : "hover:bg-nav-hover",
             )}
           >

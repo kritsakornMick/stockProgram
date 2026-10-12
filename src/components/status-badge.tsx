@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const TONE_CLASSES: Record<StatusTone, string> = {
   neutral: "bg-muted text-charcoal border-border",
-  amber: "bg-primary text-primary-foreground border-transparent",
+  active: "bg-primary text-primary-foreground border-transparent",
   charcoal: "bg-charcoal text-background border-transparent",
   success: "bg-success text-success-foreground border-transparent",
   "success-soft":

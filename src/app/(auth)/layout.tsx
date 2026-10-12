@@ -7,7 +7,7 @@ import { BrandLockup } from "@/components/brand-mark";
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-xl border border-t-4 border-border border-t-brand bg-card p-6 md:p-8">
+      <div className="w-full max-w-md rounded-xl border border-t-4 border-border border-t-primary bg-card p-6 md:p-8">
         <div className="mb-6 flex flex-col gap-1">
           <BrandLockup />
           <p className="text-base text-muted-foreground">ระบบคลังสินค้า</p>

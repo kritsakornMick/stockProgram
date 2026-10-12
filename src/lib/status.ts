@@ -22,7 +22,7 @@ import {
 // never color alone. Components use these tokens through StatusBadge.
 export type StatusTone =
   | "neutral"
-  | "amber"
+  | "active"
   | "charcoal"
   | "success"
   | "success-soft"
@@ -40,7 +40,7 @@ export type StatusDefinition = {
 export const STATUS_MAP = {
   // orders
   "order.pending": { label: "รอดำเนินการ", tone: "neutral", icon: ClockIcon },
-  "order.picking": { label: "กำลังหยิบ", tone: "amber", icon: HandIcon },
+  "order.picking": { label: "กำลังหยิบ", tone: "active", icon: HandIcon },
   "order.packed": { label: "แพ็กแล้ว", tone: "charcoal", icon: PackageIcon },
   "order.shipped": { label: "ส่งแล้ว", tone: "success", icon: TruckIcon },
   "order.cancelled": {

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 // Frame of a scan screen (docs/DESIGN.md §5.2), designed for one thumb on a phone:
-// a charcoal context bar, the scan input, a result band, content, and a fixed amber action.
+// a deep teal context bar (with a bronze chip), the scan input, a result band, content, and a fixed teal action.
 // On a phone the action sticks above the bottom bar of the staff shell (--bottom-bar-h).
 // No modals inside scan flows: use inline panels.
 export function ScanLayout({
@@ -33,7 +33,7 @@ export function ScanLayout({
       <div className="flex items-center justify-between gap-3 bg-sidebar px-4 py-3 text-sidebar-foreground">
         <span className="truncate text-base font-semibold">{context}</span>
         {chip ? (
-          <span className="shrink-0 rounded-sm bg-info px-2 py-1 font-mono text-[13px] font-medium text-info-foreground">
+          <span className="shrink-0 rounded-sm bg-sidebar-primary px-2 py-1 font-mono text-[13px] font-semibold text-sidebar-primary-foreground">
             {chip}
           </span>
         ) : null}
@@ -58,7 +58,7 @@ const BAND_TONES = {
   warning: "bg-warning text-warning-foreground",
 } as const;
 
-// Full-width result of a scan: green success, red error, amber warning, 20px+ text.
+// Full-width result of a scan: green success, red error, yellow warning, 20px+ text.
 export function ResultBand({
   tone,
   children,

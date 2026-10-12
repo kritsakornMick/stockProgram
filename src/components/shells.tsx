@@ -56,26 +56,26 @@ function UserChip({
 // The three actions every staff page has in its header (docs/phase-3b D6, F5).
 function QuickActions() {
   const base =
-    "min-h-11 items-center gap-1.5 rounded-md border px-3 text-base font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring";
+    "min-h-11 items-center gap-1.5 rounded-full border px-3 text-base font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <div className="flex items-center gap-2" data-testid="quick-actions">
       <Link
         href="/scan"
-        className={`${base} inline-flex border-border bg-card hover:bg-muted`}
+        className={`${base} inline-flex border-border bg-secondary text-secondary-foreground shadow-[0_2px_8px_rgb(26_26_26/0.12)] hover:bg-primary-soft`}
       >
         <ScanLineIcon className="size-5" aria-hidden="true" />
         สแกน
       </Link>
       <Link
         href="/receiving/quick"
-        className={`${base} hidden border-border bg-card hover:bg-muted md:inline-flex`}
+        className={`${base} hidden border-border bg-secondary text-secondary-foreground shadow-[0_2px_8px_rgb(26_26_26/0.12)] hover:bg-primary-soft md:inline-flex`}
       >
         <PlusIcon className="size-5" aria-hidden="true" />
         รับสินค้า
       </Link>
       <Link
         href="/issues"
-        className={`${base} hidden border-border bg-card hover:bg-muted md:inline-flex`}
+        className={`${base} hidden border-border bg-secondary text-secondary-foreground shadow-[0_2px_8px_rgb(26_26_26/0.12)] hover:bg-primary-soft md:inline-flex`}
       >
         <MinusIcon className="size-5" aria-hidden="true" />
         เบิกสินค้า
@@ -84,8 +84,8 @@ function QuickActions() {
   );
 }
 
-// Staff and admin shell (DESIGN §5.1): charcoal sidebar on desktop, white top bar, and a
-// charcoal bottom bar on phones. The user comes from requireRole() in the layout.
+// Staff and admin shell (DESIGN §5.1, v2.1): light sidebar on desktop, white top bar, and a
+// light bottom bar on phones. The user comes from requireRole() in the layout.
 export function StaffShell({
   user,
   features,
@@ -155,7 +155,7 @@ export function StaffShell({
   );
 }
 
-// Merchant portal shell (DESIGN §5.3): calmer, a charcoal top bar with the merchant name and
+// Merchant portal shell (DESIGN §5.3): calmer, a deep teal top bar with the merchant name and
 // no sidebar.
 export function PortalShell({
   user,
