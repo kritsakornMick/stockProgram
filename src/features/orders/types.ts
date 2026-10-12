@@ -125,3 +125,26 @@ export type ProductHit = {
   sellingPrice: number | null;
   uoms: { uom: string; label: string; qtyPerUnit: number }[];
 };
+
+// A shipped order as the return form sees it.
+export type ReturnableOrder = {
+  id: string;
+  orderNo: string;
+  customerId: string;
+  customerCode: string;
+  warehouseId: string;
+  status: OrderStatusValue;
+  lines: {
+    productId: string;
+    sku: string;
+    name: string;
+    unit: string;
+    trackSerial: boolean;
+    trackLots: boolean;
+    shipped: number;
+    returned: number;
+    lots: { id: string; lotNo: string }[];
+  }[];
+};
+
+export type LocationOption = { id: string; code: string; kind: string };

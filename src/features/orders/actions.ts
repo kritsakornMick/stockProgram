@@ -15,8 +15,10 @@ import {
 } from "@/features/orders/schemas";
 import type {
   AvailableRow,
+  LocationOption,
   OrderBrief,
   ProductHit,
+  ReturnableOrder,
 } from "@/features/orders/types";
 import { searchFilter } from "@/features/products/search";
 import { authorizeAction } from "@/lib/auth";
@@ -505,4 +507,80 @@ export async function searchProductsAction(
         })),
     })),
   };
+}
+
+// ---- the return form ---------------------------------------------------------------------------
+
+// A shipped order with what can still be returned per line and the lots it was picked from.
+export async function loadReturnableAction(
+  input: unknown,
+): Promise<ActionResult<ReturnableOrder | null>> {
+  const found = await lookupOrderAction(input);
+  if (!found.ok) return fail(found.error);
+  if (!found.data) return { ok: true, data: null };
+  const supabase = await createUserDb();
+  const { data, error } = await supabase
+    .from("orders")
+    .select(
+      "id, order_no, status, customer_id, warehouse_id, customers(code), order_items(id, product_id, picked_qty, returned_qty, products(sku, name, unit, track_serial, track_lots), order_picks(reversed, lots(id, lot_no)))",
+    )
+    .eq("id", found.data.id)
+    .maybeSingle();
+  if (error || !data) {
+    if (error) logger.error("orders.returnable_failed", error);
+    return fail(actionError("UNKNOWN"));
+  }
+  return {
+    ok: true,
+    data: {
+      id: data.id,
+      orderNo: data.order_no,
+      customerId: data.customer_id,
+      customerCode: data.customers?.code ?? "",
+      warehouseId: data.warehouse_id,
+      status: data.status,
+      lines: data.order_items.map((item) => {
+        const lots = new Map<string, string>();
+        for (const pick of item.order_picks) {
+          if (!pick.reversed && pick.lots)
+            lots.set(pick.lots.id, pick.lots.lot_no);
+        }
+        return {
+          productId: item.product_id,
+          sku: item.products?.sku ?? "",
+          name: item.products?.name ?? "",
+          unit: item.products?.unit ?? "EA",
+          trackSerial: item.products?.track_serial ?? false,
+          trackLots: item.products?.track_lots ?? false,
+          shipped: item.picked_qty,
+          returned: item.returned_qty,
+          lots: [...lots].map(([id, lotNo]) => ({ id, lotNo })),
+        };
+      }),
+    },
+  };
+}
+
+// The locations good returns can go to (storage and receiving).
+export async function returnLocationsAction(
+  input: unknown,
+): Promise<ActionResult<LocationOption[]>> {
+  const auth = await authorizeAction(STAFF);
+  if (!auth.ok) return fail(auth.error);
+  const parsed = z.object({ warehouseId: uuid }).safeParse(input);
+  if (!parsed.success) return invalid();
+  const supabase = await createUserDb();
+  const { data, error } = await supabase
+    .from("locations")
+    .select("id, code, kind")
+    .eq("warehouse_id", parsed.data.warehouseId)
+    .eq("is_active", true)
+    .in("kind", ["storage", "receiving"])
+    .order("code")
+    .limit(500);
+  if (error) {
+    logger.error("orders.return_locations_failed", error);
+    return fail(actionError("UNKNOWN"));
+  }
+  return { ok: true, data };
 }
