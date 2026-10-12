@@ -10,6 +10,7 @@ import { connectDb } from "./lib/db";
 import { readTestEnv, writeTestEnv } from "./lib/env-file";
 import { assertDevEnvironment } from "./lib/guard";
 import { seedDemoDocuments } from "./lib/seed-demo";
+import { seedDemoOrders } from "./lib/seed-orders";
 
 // Seeds the dev database (docs/prompts/phase-1): customers, a warehouse with locations, demo
 // products and four test users. Safe to run again: nothing is duplicated. User passwords and the
@@ -208,21 +209,29 @@ async function seedCatalog(db: pg.Client) {
       // for lots/expiry and follow the app setting for serial.
       const lots = explicitFlags ? (product.trackLots ?? false) : null;
       const expiry = explicitFlags ? (product.trackExpiry ?? false) : null;
-      const { rows } = await db.query<{ id: string }>(
-        `insert into public.products (customer_id, sku, name, barcode, reorder_point, track_lots, track_expiry)
-         values ($1, $2, $3, $4, $5, $6, $7)
-         on conflict (customer_id, sku) do update set name = excluded.name
-         returning id`,
-        [
-          customerId,
-          product.sku,
-          product.name,
-          product.barcode ?? null,
-          product.reorderPoint ?? 0,
-          lots,
-          expiry,
-        ],
+      // An existing product is only renamed: inserting it again would trip the barcode check
+      // (the product would find its own barcode already taken).
+      const existing = await db.query<{ id: string }>(
+        `update public.products set name = $3 where customer_id = $1 and sku = $2 returning id`,
+        [customerId, product.sku, product.name],
       );
+      const { rows } =
+        existing.rows.length > 0
+          ? existing
+          : await db.query<{ id: string }>(
+              `insert into public.products (customer_id, sku, name, barcode, reorder_point, track_lots, track_expiry)
+             values ($1, $2, $3, $4, $5, $6, $7)
+             returning id`,
+              [
+                customerId,
+                product.sku,
+                product.name,
+                product.barcode ?? null,
+                product.reorderPoint ?? 0,
+                lots,
+                expiry,
+              ],
+            );
       const productId = (rows[0] as { id: string }).id;
 
       const lotList = product.lots ?? (explicitFlags ? [] : [BRAND_LOT]);
@@ -450,6 +459,12 @@ async function main() {
       created
         ? "Demo receipts, issues and stock for BRAND-DEMO were created."
         : "Demo documents for BRAND-DEMO already exist (skipped).",
+    );
+    const orders = await seedDemoOrders(db);
+    console.log(
+      orders
+        ? "Demo orders for BRAND-DEMO and SHOP-A were created (every status, one overdue, one returned)."
+        : "Demo orders already exist (skipped).",
     );
     console.log(
       "Seed finished. Test credentials were written to .env.test.local.",

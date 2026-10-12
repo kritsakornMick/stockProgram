@@ -6,14 +6,16 @@ import { randomUUID } from "node:crypto";
 import { connectDb } from "./lib/db";
 import { assertDevEnvironment } from "./lib/guard";
 import { addDays, applyDemoCosts, call, staffClient } from "./lib/seed-demo";
+import { createFreshDemoOrder } from "./lib/seed-orders";
 
 // Gets the dev database ready for a rehearsal or the real demo (docs/phase-3 B7, docs/DEMO.md).
 // Safe to run again and again:
 //  * runs `npm run seed:dev` first (itself idempotent) so the demo customer, products and users exist;
 //  * makes sure the low-stock demo product has a reorder point and enough stock, so the alert can
 //    be shown again (a top-up RECEIPT through the real RPC; the ledger is never edited or deleted);
-//  * creates a FRESH open receipt with an invoice list (new INV-DEMO-... number) and a FRESH open
-//    issue, so every rehearsal starts clean;
+//  * creates a FRESH open receipt with an invoice list (new INV-DEMO-... number), a FRESH open
+//    issue and a FRESH order waiting to be picked (DEMO-... number), so every rehearsal starts
+//    clean;
 //  * prints the document numbers and the material codes to scan.
 // Everything goes through the real stock RPCs as the seed staff user.
 
@@ -195,6 +197,10 @@ async function main() {
       )
     ).rows[0]?.issue_no;
 
+    // ---- a fresh order to pick live (Phase 4) -------------------------------------------------
+    const orderSuffix = `${day}-${String(count + 1).padStart(2, "0")}-${Date.now().toString(36).slice(-3).toUpperCase()}`;
+    const demoOrder = await createFreshDemoOrder(db, orderSuffix);
+
     console.log("4/4 Ready.\n");
     console.log("DEMO DOCUMENTS (customer BRAND-DEMO, warehouse WH1)");
     console.log(
@@ -212,6 +218,15 @@ async function main() {
     );
     console.log(
       `    Scan ${LOW_STOCK_SKU} and issue 2 CS (24 EA): stock falls from ${LOW_STOCK_REFILL_TO} to ${LOW_STOCK_REFILL_TO - 24}, below its reorder point of ${LOW_STOCK_REORDER_POINT}, so the bell shows a low-stock alert.`,
+    );
+    console.log(
+      `  Order    ${demoOrder.orderNo}   /orders/${demoOrder.id}   QR ${demoOrder.qrCode}`,
+    );
+    console.log(
+      "    Pick it live: open the order, press เริ่มหยิบ, scan a location, then scan 90010001 (3 EA) and 90020002 (6 EA).",
+    );
+    console.log(
+      "    Scan a wrong product (for example 90030001): the screen buzzes and says it is not on the order.",
     );
     console.log(
       "\nLogins are in .env.test.local (staff@ and brand@ seed users). Never share that file.",
