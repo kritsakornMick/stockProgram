@@ -22,6 +22,12 @@ const securityHeaders = [
     : []),
 ];
 
+const trackingHeaders = [
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "Cache-Control", value: "no-store" },
+];
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   // Cache Components needs this set explicitly: leaving it unset logs a warning
@@ -41,7 +47,12 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The public tracking pages (Phase 4): not indexed, no referrer, never cached.
+      { source: "/track", headers: trackingHeaders },
+      { source: "/track/:path*", headers: trackingHeaders },
+    ];
   },
 };
 
