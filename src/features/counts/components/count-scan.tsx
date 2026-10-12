@@ -115,7 +115,7 @@ export function CountScan({
     setSelection(choice);
     setQty("");
     setLots([]);
-    if (choice.trackLots && choice.lotId === null) {
+    if (choice.trackLots) {
       const result = await listLotsAction({ productId: choice.productId });
       if (result.ok) setLots(result.data);
     }
@@ -392,18 +392,7 @@ export function CountScan({
               <legend className="text-base font-semibold">
                 เลือกล็อตที่นับ
               </legend>
-              {selection.lotId !== null ? (
-                <p className="text-base">
-                  ล็อต{" "}
-                  <span className="font-mono font-semibold">
-                    {lines.find(
-                      (line) =>
-                        line.productId === selection.productId &&
-                        line.lotId === selection.lotId,
-                    )?.lotNo ?? ""}
-                  </span>
-                </p>
-              ) : lots.length === 0 ? (
+              {lots.length === 0 ? (
                 <p className="text-base text-muted-foreground">
                   ไม่พบล็อตของสินค้านี้ในระบบ
                 </p>
@@ -417,6 +406,7 @@ export function CountScan({
                       type="radio"
                       name="count-lot"
                       className="size-5 accent-foreground"
+                      checked={selection.lotId === lot.id}
                       onChange={() =>
                         setSelection((current) =>
                           current ? { ...current, lotId: lot.id } : current,

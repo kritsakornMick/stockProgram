@@ -69,7 +69,7 @@ function reviewColumns(options: {
       cell: (line) => (
         <span className="flex flex-col items-end md:items-start">
           <span className="font-mono font-semibold">{line.sku}</span>
-          <span className="text-[13px] text-muted-foreground">
+          <span className="text-[13px] text-muted-foreground md:text-left">
             {line.productName}
           </span>
         </span>

@@ -49,12 +49,18 @@ export function InvoiceLines({ lines }: { lines: InvoiceLine[] }) {
                   {line.quantity.toLocaleString("th-TH")} {line.unit}
                 </span>
                 <span className="text-base tabular-nums md:text-right">
+                  <span className="text-[13px] text-muted-foreground md:hidden">
+                    ราคาต่อหน่วย{" "}
+                  </span>
                   {formatUnitCost(line.unitPrice)}
                 </span>
                 <span
                   className="text-base font-semibold tabular-nums md:text-right"
                   data-testid="line-amount"
                 >
+                  <span className="text-[13px] font-normal text-muted-foreground md:hidden">
+                    เป็นเงิน{" "}
+                  </span>
                   {formatAmount(line.amount)}
                 </span>
               </summary>
