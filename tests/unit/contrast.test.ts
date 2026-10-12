@@ -109,6 +109,12 @@ const TEXT_PAIRS: [string, string][] = [
   ["sidebar-foreground", "sidebar-accent"],
   ["sidebar-accent-foreground", "sidebar-accent"],
   ["sidebar-primary-foreground", "sidebar-primary"],
+  // the desktop sidebar and the phone menu sheet: item text, hover, active item, role label
+  ["sidebar-accent-foreground", "sidebar"],
+  ["sidebar-muted", "sidebar"],
+  ["sidebar-muted", "sidebar-accent"],
+  // the logo tile: dark text on white
+  ["card-foreground", "card"],
 ];
 
 // Large text and graphics: 3:1
@@ -144,9 +150,20 @@ const UI_PAIRS: [string, string][] = [
   ["ring", "card"],
   ["ring", "nav-active"],
   ["ring", "primary-soft"],
-  // the teal indicator of the active navigation item
+  // the teal indicator of the active phone bottom bar item
   ["primary", "nav-active"],
   ["primary", "nav"],
+  // the desktop sidebar: icons (same colour as the text), the bronze active bar, the white focus
+  // ring, and the white logo tile against the teal
+  ["sidebar-foreground", "sidebar"],
+  ["sidebar-foreground", "sidebar-accent"],
+  ["sidebar-accent-foreground", "sidebar-accent"],
+  ["sidebar-muted", "sidebar"],
+  ["sidebar-primary", "sidebar"],
+  ["sidebar-primary", "sidebar-accent"],
+  ["sidebar-ring", "sidebar"],
+  ["sidebar-ring", "sidebar-accent"],
+  ["card", "sidebar"],
 ];
 
 describe("Pinnacle colour tokens", () => {
