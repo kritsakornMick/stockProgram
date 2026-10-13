@@ -1,8 +1,18 @@
 import { expect, test } from "@playwright/test";
 
-import { adminApi, fillLogin, totpCode } from "./helpers";
+import { adminApi, fillLogin, setAdminMfaRequired, totpCode } from "./helpers";
 
 test.use({ storageState: { cookies: [], origins: [] } });
+
+// Admin MFA is optional behind a switch that is OFF by default (owner decision 2026-10-13). This
+// flow is the switch-ON behaviour, so the test turns it on and puts the old value back.
+let previousSwitch = false;
+test.beforeAll(async () => {
+  previousSwitch = await setAdminMfaRequired(true);
+});
+test.afterAll(async () => {
+  await setAdminMfaRequired(previousSwitch);
+});
 
 // A brand-new admin: temporary password -> forced password change -> forced MFA enrolment
 // (QR + secret, then a 6-digit code) -> dashboard. The user is removed by global teardown.

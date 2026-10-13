@@ -68,6 +68,25 @@ export async function submitTotp(page: Page, secret: string, windowOffset = 0) {
   await page.getByRole("button", { name: "ยืนยัน" }).click();
 }
 
+// Sets the switch app_settings.admin_mfa_required (owner decision 2026-10-13) and returns the value
+// it had, so a test can restore it. The secret-key client has no user id, which is how the
+// database lets a script flip the switch without a factor. Dev project only (guarded by globalSetup).
+export async function setAdminMfaRequired(on: boolean): Promise<boolean> {
+  const api = adminApi();
+  const { data, error: readError } = await api
+    .from("app_settings")
+    .select("value")
+    .eq("key", "admin_mfa_required")
+    .maybeSingle();
+  if (readError) throw new Error("Cannot read admin_mfa_required");
+  const { error } = await api
+    .from("app_settings")
+    .update({ value: on })
+    .eq("key", "admin_mfa_required");
+  if (error) throw new Error("Cannot set admin_mfa_required");
+  return data?.value !== false;
+}
+
 // Admin API client for fixtures that tests create and remove themselves (dev project only,
 // guarded by globalSetup). Never used for assertions about what a user may see.
 export function adminApi() {

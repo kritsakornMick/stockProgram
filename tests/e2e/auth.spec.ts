@@ -1,7 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 import { storageStatePath } from "./auth-state";
-import { adminTotpSecret, credentials, fillLogin, submitTotp } from "./helpers";
+import {
+  adminTotpSecret,
+  credentials,
+  fillLogin,
+  setAdminMfaRequired,
+  submitTotp,
+} from "./helpers";
 
 test.describe("signing in", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -45,26 +51,39 @@ test.describe("signing in", () => {
     await expect(page).toHaveURL(/\/portal$/);
   });
 
-  test("an admin must pass the TOTP step before reaching the app", async ({
-    page,
-  }, testInfo) => {
-    const admin = credentials("ADMIN");
-    await fillLogin(page, admin.email, admin.password);
-    await expect(page).toHaveURL(/\/mfa\/verify$/);
+  // Admin MFA is optional behind a switch that is OFF by default (owner decision 2026-10-13).
+  // The seed admin owns a verified factor, so it is asked for the code either way; the switch is
+  // turned on here so the test keeps describing the strict (switch ON) behaviour.
+  test.describe("with the admin MFA switch on", () => {
+    let previousSwitch = false;
+    test.beforeAll(async () => {
+      previousSwitch = await setAdminMfaRequired(true);
+    });
+    test.afterAll(async () => {
+      await setAdminMfaRequired(previousSwitch);
+    });
 
-    // At aal1 the staff pages bounce back to the verification step.
-    await page.goto("/dashboard");
-    await expect(page).toHaveURL(/\/mfa\/verify$/);
+    test("an admin must pass the TOTP step before reaching the app", async ({
+      page,
+    }, testInfo) => {
+      const admin = credentials("ADMIN");
+      await fillLogin(page, admin.email, admin.password);
+      await expect(page).toHaveURL(/\/mfa\/verify$/);
 
-    // A wrong code is refused.
-    await page.getByLabel("รหัส 6 หลัก").fill("000000");
-    await page.getByRole("button", { name: "ยืนยัน" }).click();
-    await expect(page.getByText("รหัสไม่ถูกต้องหรือหมดอายุ")).toBeVisible();
+      // At aal1 the staff pages bounce back to the verification step.
+      await page.goto("/dashboard");
+      await expect(page).toHaveURL(/\/mfa\/verify$/);
 
-    // Previous / next 30-second window, so this never reuses the code global setup submitted.
-    const offset = testInfo.project.name === "mobile" ? 1 : -1;
-    await submitTotp(page, adminTotpSecret(), offset);
-    await expect(page).toHaveURL(/\/dashboard$/);
+      // A wrong code is refused.
+      await page.getByLabel("รหัส 6 หลัก").fill("000000");
+      await page.getByRole("button", { name: "ยืนยัน" }).click();
+      await expect(page.getByText("รหัสไม่ถูกต้องหรือหมดอายุ")).toBeVisible();
+
+      // Previous / next 30-second window, so this never reuses the code global setup submitted.
+      const offset = testInfo.project.name === "mobile" ? 1 : -1;
+      await submitTotp(page, adminTotpSecret(), offset);
+      await expect(page).toHaveURL(/\/dashboard$/);
+    });
   });
 });
 
