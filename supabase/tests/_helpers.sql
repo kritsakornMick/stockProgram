@@ -544,3 +544,9 @@ $$;
 -- false. Every test file runs under 'true', the strict rule the aal1/aal2 assertions were written
 -- for; 105_admin_mfa_switch.test.sql sets it explicitly to cover both values.
 update public.app_settings set value = 'true'::jsonb where key = 'admin_mfa_required';
+
+-- Feature switches (owner-editable under /admin/settings). The tests are written for the
+-- defaults (everything on) and must not depend on what the owner switched off while trying the
+-- app; 350_features.test.sql sets them explicitly to cover both values.
+update public.app_settings set value = 'true'::jsonb
+ where key in ('feature_lots', 'feature_serials', 'feature_invoice_receiving', 'feature_portal');

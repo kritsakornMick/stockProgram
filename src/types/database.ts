@@ -2993,6 +2993,9 @@ export type Database = {
           p_selling_price: number;
           p_sku: string;
           p_standard_cost: number;
+          p_track_expiry?: boolean;
+          p_track_lots?: boolean;
+          p_track_serial?: boolean;
           p_unit: string;
         };
         Returns: Json;
@@ -3001,11 +3004,13 @@ export type Database = {
         Args: {
           p_cost_uom?: string;
           p_expiry_date: string;
+          p_generate_serials?: boolean;
           p_idempotency_key: string;
           p_location_id: string;
           p_lot_no: string;
           p_product_id: string;
           p_qty: number;
+          p_serials?: string[];
           p_unit_cost: number;
           p_uom: string;
           p_warehouse_id: string;
