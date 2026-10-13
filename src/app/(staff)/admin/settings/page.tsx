@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BillingSettings } from "@/features/billing/components/billing-settings";
 import { loadBillingSettings } from "@/features/billing/queries";
+import { AdminMfaForm } from "@/features/settings/components/admin-mfa-form";
 import { DbSizeCard } from "@/features/settings/components/db-size-card";
 import { FeaturesForm } from "@/features/settings/components/features-form";
 import { SettingsForm } from "@/features/settings/components/settings-form";
@@ -27,6 +28,7 @@ async function Settings() {
       "feature_serials",
       "feature_invoice_receiving",
       "feature_portal",
+      "admin_mfa_required",
     ]);
   if (error) logger.error("settings.read_failed", error);
 
@@ -57,6 +59,7 @@ async function Settings() {
         serialDefaultNewProducts={serial === true}
       />
       <FeaturesForm features={features} />
+      <AdminMfaForm required={byKey.get("admin_mfa_required") !== false} />
       <BillingSettings vatRate={billing.vatRate} profile={billing.profile} />
       <DbSizeCard usedBytes={typeof size === "number" ? size : null} />
     </div>

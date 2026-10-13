@@ -4,10 +4,13 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import {
+  STRICT_ACCESS_SETTINGS,
   decideAccess,
-  pathForDenial,
+  hasAdminRights,
   needsMfa,
+  pathForDenial,
   type AccessFacts,
+  type AccessSettings,
   type AppRole,
   type AssuranceLevel,
   type CurrentUser,
@@ -20,6 +23,24 @@ import type { Database } from "@/types/database";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type { AppRole, CurrentUser, GuardOptions } from "@/lib/access";
+
+// The switch admin_mfa_required (owner decision 2026-10-13), read once per request with the
+// caller's own client (every staff-level user may read app_settings). Only the value false turns
+// the requirement off; a failed read, a missing row or any other value counts as "required", the
+// same fail-closed rule as private.admin_mfa_required() in the database.
+export const readAccessSettings = cache(async (): Promise<AccessSettings> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("app_settings")
+    .select("value")
+    .eq("key", "admin_mfa_required")
+    .maybeSingle();
+  if (error) {
+    logger.error("auth.admin_mfa_setting_failed", error);
+    return STRICT_ACCESS_SETTINGS;
+  }
+  return { adminMfaRequired: data?.value !== false };
+});
 
 // Reads the verified identity (getClaims validates the JWT; getSession is never trusted on the
 // server) and the user's own profile through the user-scoped client, so RLS applies. A missing
@@ -44,6 +65,11 @@ const readAccessFacts = cache(async (): Promise<AccessFacts> => {
   if (!profile) return { status: "no-profile" };
 
   const aal: AssuranceLevel = claims.aal === "aal2" ? "aal2" : "aal1";
+  // Only an admin's rules depend on the switch, so other roles skip the extra read.
+  const settings =
+    profile.role === "admin"
+      ? await readAccessSettings()
+      : STRICT_ACCESS_SETTINGS;
   return {
     status: "ok",
     user: {
@@ -54,11 +80,13 @@ const readAccessFacts = cache(async (): Promise<AccessFacts> => {
       fullName: profile.full_name,
       mustChangePassword: profile.must_change_password,
       aal,
+      adminRights: hasAdminRights(profile.role, aal, settings),
     },
   };
 });
 
-// Only asked for when an aal1 session needs aal2, so most requests skip this extra call.
+// Only asked for when an aal1 session may need aal2 (an admin, or a page that requires MFA), so
+// most requests skip this extra call.
 async function hasVerifiedTotpFactor(): Promise<boolean> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.mfa.listFactors();
@@ -71,15 +99,20 @@ async function hasVerifiedTotpFactor(): Promise<boolean> {
 
 async function evaluate(options: GuardOptions) {
   const facts = await readAccessFacts();
+  const settings =
+    facts.status === "ok" && facts.user.role === "admin"
+      ? await readAccessSettings()
+      : STRICT_ACCESS_SETTINGS;
   const needsFactorLookup =
     facts.status === "ok" &&
     (!options.roles || options.roles.includes(facts.user.role)) &&
-    needsMfa(facts.user.role, options) &&
+    (needsMfa(facts.user.role, options, settings) ||
+      facts.user.role === "admin") &&
     facts.user.aal !== "aal2" &&
     !options.allowAal1;
   const hasFactor = needsFactorLookup ? await hasVerifiedTotpFactor() : false;
   return {
-    outcome: decideAccess(facts, hasFactor, options),
+    outcome: decideAccess(facts, hasFactor, options, settings),
     role: facts.status === "ok" ? facts.user.role : undefined,
   };
 }

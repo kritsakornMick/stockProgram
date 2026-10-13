@@ -91,7 +91,7 @@ async function ProductDetail({
             customerId={row.customer_id}
             standardCost={row.standard_cost}
             unit={row.unit}
-            canRevalue={user.role === "admin" && user.aal === "aal2"}
+            canRevalue={user.adminRights}
           />
         ) : (
           <ProductCardTab productId={id} params={query} />

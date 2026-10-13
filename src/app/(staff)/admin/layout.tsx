@@ -4,9 +4,9 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireRole } from "@/lib/auth";
 
-// Admin pages need an admin whose session passed MFA (aal2). Staff are sent back to the
-// dashboard; an admin without MFA is sent to the MFA pages. RLS and the server actions enforce
-// the same rule independently.
+// Admin pages need an admin. While the switch admin_mfa_required is on, the session must also have
+// passed MFA (aal2): an admin without it is sent to the MFA pages. Staff are sent back to the
+// dashboard. RLS and the server actions enforce the same rules independently.
 async function AdminGate({ children }: { children: ReactNode }) {
   await requireRole(["admin"], { mfa: true });
   return <>{children}</>;

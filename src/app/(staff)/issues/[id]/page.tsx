@@ -119,7 +119,7 @@ async function IssueDetailView({
             status: issue.status,
           }}
           today={bangkokDateString()}
-          canOverrideExpired={user.role === "admin" && user.aal === "aal2"}
+          canOverrideExpired={user.adminRights}
         />
       ) : null}
 

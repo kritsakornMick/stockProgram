@@ -18,10 +18,7 @@ async function Adjust() {
     .maybeSingle();
   const threshold = typeof data?.value === "number" ? data.value : 10;
   return (
-    <AdjustForm
-      threshold={threshold}
-      canExceedThreshold={user.role === "admin" && user.aal === "aal2"}
-    />
+    <AdjustForm threshold={threshold} canExceedThreshold={user.adminRights} />
   );
 }
 

@@ -56,6 +56,42 @@ export async function updateSettingsAction(
   return { ok: true, message: "บันทึกการตั้งค่าเรียบร้อย" };
 }
 
+// The admin MFA switch (owner decision 2026-10-13). authorizeAction(["admin"], { mfa: true })
+// asks for an aal2 session only while the switch is on, so turning it OFF needs aal2 and turning
+// it ON does not. The database refuses turning it ON when the acting admin has no verified
+// factor (MFA_FACTOR_REQUIRED) because they would lock themselves out. The change is written to
+// the audit log by the audit trigger on app_settings.
+const adminMfaSchema = z.object({ adminMfaRequired: checkbox });
+
+export async function updateAdminMfaAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const auth = await authorizeAction(["admin"], { mfa: true });
+  if (!auth.ok) return failureFrom(auth.error);
+
+  const parsed = adminMfaSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) {
+    return { ok: false, fieldErrors: fieldErrorsFrom(parsed.error) };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("app_settings")
+    .update({ value: parsed.data.adminMfaRequired })
+    .eq("key", "admin_mfa_required");
+  if (error) return failureFrom(toActionError(error));
+
+  // Every screen reads the switch on each request.
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    message: parsed.data.adminMfaRequired
+      ? "เปิดบังคับแอดมินยืนยันตัวตน 2 ขั้นตอนแล้ว"
+      : "ปิดการบังคับแอดมินยืนยันตัวตน 2 ขั้นตอนแล้ว",
+  };
+}
+
 // The feature switches ("ฟีเจอร์ที่ใช้", docs/phase-3b F10). Admin with a verified second step only
 // (the database checks that too). Turning lots or serials off while products that use them still
 // have stock is refused by the database (FEATURE_IN_USE, with the number of products).

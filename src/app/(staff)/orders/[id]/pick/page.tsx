@@ -47,7 +47,7 @@ async function Pick({
         items={items}
         suggestions={suggestions}
         today={bangkokDateString()}
-        canOverrideExpired={user.role === "admin" && user.aal === "aal2"}
+        canOverrideExpired={user.adminRights}
       />
     </>
   );
