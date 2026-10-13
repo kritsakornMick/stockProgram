@@ -550,3 +550,8 @@ update public.app_settings set value = 'true'::jsonb where key = 'admin_mfa_requ
 -- app; 350_features.test.sql sets them explicitly to cover both values.
 update public.app_settings set value = 'true'::jsonb
  where key in ('feature_lots', 'feature_serials', 'feature_invoice_receiving', 'feature_portal');
+
+-- The two numeric/boolean settings the owner may edit under /admin/settings are pinned to what
+-- the migrations seed, for the same reason (rolled back with the test).
+update public.app_settings set value = '10'::jsonb where key = 'adjust_admin_threshold';
+update public.app_settings set value = 'true'::jsonb where key = 'serial_default_new_products';
