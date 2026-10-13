@@ -402,6 +402,29 @@ async function seedUsers(db: pg.Client, customerIds: Record<string, string>) {
     env[passwordKey] = password;
   }
 
+  // A seed customer user always belongs to its seed customer. A user that already exists is only
+  // linked at creation, so after the database was wiped and the customers were made again the old
+  // link could point to another customer (the portal tests then saw somebody else's stock). The
+  // profile is the link the database policies use; the sign-in metadata is kept in step with it.
+  for (const user of USERS) {
+    if (!user.customerCode) continue;
+    const customerId = customerIds[user.customerCode] as string;
+    await db.query(
+      `update public.profiles p set customer_id = $2
+         from auth.users u
+        where u.id = p.id and u.email = $1 and p.customer_id is distinct from $2`,
+      [user.email, customerId],
+    );
+    const userId = await findUserId(admin, user.email);
+    if (userId) {
+      const { error } = await admin.auth.admin.updateUserById(userId, {
+        app_metadata: { customer_id: customerId },
+      });
+      if (error)
+        throw new Error(`updateUser failed for ${user.key}: ${error.message}`);
+    }
+  }
+
   // Seed users sign in directly: no forced password change, always active.
   await db.query(
     `update public.profiles p set must_change_password = false, is_active = true
