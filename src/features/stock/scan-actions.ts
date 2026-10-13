@@ -267,7 +267,12 @@ async function serialMatches(
   const { data, error } = await supabase.rpc("serial_lookup", {
     p_serial_no: serial,
   });
-  if (error) return fail(toActionError(error));
+  if (error) {
+    // Serial numbers are switched off (the default, owner decision 2026-10-13): no code can be a
+    // serial, so the scan goes on to "not found" instead of showing "feature disabled".
+    if (error.message === "FEATURE_DISABLED") return { ok: true, data: [] };
+    return fail(toActionError(error));
+  }
   return {
     ok: true,
     data: data.map((row) => ({
