@@ -4,6 +4,20 @@ import { storageStatePath } from "./auth-state";
 
 test.use({ storageState: storageStatePath("STAFF") });
 
+// The Next.js dev badge (dev server only) is not part of the app. Its position is saved by the dev
+// server in .next/dev/cache/next-devtools-config.json whenever somebody moves it, and that saved
+// value beats devIndicators.position of next.config.ts: it can sit on the first item of the phone
+// bottom bar and swallow the click. This test is about the bar, so the badge is hidden.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent = "nextjs-portal { display: none !important; }";
+      document.head.append(style);
+    });
+  });
+});
+
 // Desktop: the three quick actions are in the header of every staff page. Phone: the same three
 // are a bottom bar together with "เมนู" (docs/DESIGN.md v2.4).
 test("the quick actions are on every staff page and lead to scan, quick receive and issue", async ({
