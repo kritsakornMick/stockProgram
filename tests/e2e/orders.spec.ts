@@ -463,6 +463,12 @@ test("7. a pick from a lot that is not first by best-before date asks for a reas
 test("8. the public tracking page: unknown code, same answer, and a limit of 10 per minute", async ({
   playwright,
 }) => {
+  // The limiter counts in fixed windows of 60 s that start on the full minute (rate_limit_hit).
+  // Eleven requests that straddle a full minute are split over two windows and the eleventh
+  // is allowed, so start the burst early in a minute: it has 30 s to finish.
+  const second = new Date().getUTCSeconds();
+  if (second >= 30)
+    await new Promise((r) => setTimeout(r, (61 - second) * 1000));
   const ip = `203.0.113.${(Date.now() % 200) + 20}`;
   const api: APIRequestContext = await playwright.request.newContext({
     baseURL: "http://localhost:3000",
