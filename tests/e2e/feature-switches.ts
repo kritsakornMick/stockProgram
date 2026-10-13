@@ -31,14 +31,23 @@ export async function pinFeatureSwitches(): Promise<void> {
     : {};
   const db = await connectDb();
   try {
+    // Write down the current values BEFORE changing anything, so a run that dies half way through
+    // still knows what to put back.
+    for (const key of Object.keys(PINNED_FEATURES)) {
+      if (key in saved) continue;
+      const { rows } = await db.query<{ value: unknown }>(
+        "select value from public.app_settings where key = $1",
+        [key],
+      );
+      saved[key] = rows[0]?.value ?? null;
+    }
+    writeFileSync(FILE, JSON.stringify(saved));
     for (const [key, value] of Object.entries(PINNED_FEATURES)) {
-      const previous = await setAppSetting(db, key, value);
-      if (!(key in saved)) saved[key] = previous ?? null;
+      await setAppSetting(db, key, value);
     }
   } finally {
     await db.end();
   }
-  writeFileSync(FILE, JSON.stringify(saved));
 }
 
 export async function restoreFeatureSwitches(): Promise<void> {
