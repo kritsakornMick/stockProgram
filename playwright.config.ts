@@ -14,7 +14,10 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 30_000 },
   // The dev server compiles on first use and the machine is shared with it: keep parallelism modest.
-  workers: 3,
+  // The dev database is a small shared instance. With 3 workers its queries stalled for 5 to 8 s in
+  // bursts (Postgres 57014 "statement timeout" on queries that take 3 ms alone, and a trivial BEGIN
+  // that stayed active for 5 s); with 2 workers the same suite showed no timeout.
+  workers: 2,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
