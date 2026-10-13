@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { connectDb } from "../../scripts/lib/db";
 import { storageStatePath } from "./auth-state";
-import { openMoreFields } from "./helpers";
+import { openMoreFields, setFeatureSwitch } from "./helpers";
 import { createStockFixture, type StockFixture } from "./stock-fixtures";
 
 // Two fixes (the reviewer runs this suite after `npm run seed:dev`):
@@ -20,6 +20,10 @@ let plain: { id: string; code: string };
 let tracked: { id: string; code: string };
 // serial_default_new_products as the dev database has it (the test must not change it)
 let serialSetting = false;
+// Serial numbers are off in the dev database (owner decision 2026-10-13). This file tests the
+// serial boxes and serial quick receive, so the switch is on for the file and put back afterwards.
+// It must be on BEFORE the fixture is made: a product cannot track serials while it is off.
+let previousSerials = false;
 
 async function dbOne<T>(text: string, values: unknown[] = []): Promise<T> {
   const db = await connectDb();
@@ -31,6 +35,7 @@ async function dbOne<T>(text: string, values: unknown[] = []): Promise<T> {
 }
 
 test.beforeAll(async ({}, testInfo) => {
+  previousSerials = await setFeatureSwitch("feature_serials", true);
   tag =
     `${testInfo.project.name === "mobile" ? "M" : "D"}${Date.now().toString(36).slice(-6)}`.toUpperCase();
   fx = await createStockFixture(tag);
@@ -50,6 +55,10 @@ test.beforeAll(async ({}, testInfo) => {
     "select value from public.app_settings where key = 'serial_default_new_products'",
   );
   serialSetting = setting.value === true;
+});
+
+test.afterAll(async () => {
+  await setFeatureSwitch("feature_serials", previousSerials);
 });
 
 async function productFlags(sku: string) {
@@ -236,12 +245,16 @@ test("quick receive: a serial product is received with scanned manufacturer seri
 test("receiving never points to the invoice page while that feature is switched off", async ({
   page,
 }) => {
-  const setting = await dbOne<{ value: unknown }>(
-    "select value from public.app_settings where key = 'feature_invoice_receiving'",
-  );
-  const on = setting.value !== false;
-  await page.goto("/receiving/quick");
-  const link = page.getByRole("link", { name: "รับตาม Invoice" });
-  await expect(link).toHaveCount(on ? 1 : 0);
-  await expect(page.getByText("กรุณารับที่หน้า")).toHaveCount(0);
+  // Global setup turns the switch on for the suite; this test turns it off itself and puts it back.
+  const before = await setFeatureSwitch("feature_invoice_receiving", false);
+  try {
+    await page.goto("/receiving/quick");
+    await expect(page.getByTestId("scan-input")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "รับตาม Invoice" }),
+    ).toHaveCount(0);
+    await expect(page.getByText("กรุณารับที่หน้า")).toHaveCount(0);
+  } finally {
+    await setFeatureSwitch("feature_invoice_receiving", before);
+  }
 });

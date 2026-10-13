@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import { expect, test, type Page } from "@playwright/test";
 
 import { storageStatePath } from "./auth-state";
-import { openMoreFields } from "./helpers";
+import { openMoreFields, setFeatureSwitch } from "./helpers";
 import { createStockFixture, type StockFixture } from "./stock-fixtures";
 
 // Phase 2 flows, in one story per fixture: receive against an invoice, issue by FEFO, report,
@@ -25,13 +25,22 @@ let invoice = "";
 let deliveryDoc = "";
 let receiptId = "";
 let issueId = "";
+// Serial numbers are off in the dev database (owner decision 2026-10-13). The serial story below
+// needs them, so the switch is on for this file and put back afterwards. It must be on BEFORE the
+// fixture is made: a product cannot track serials while the switch is off.
+let previousSerials = false;
 
 test.beforeAll(async ({}, testInfo) => {
+  previousSerials = await setFeatureSwitch("feature_serials", true);
   tag =
     `${testInfo.project.name === "mobile" ? "M" : "D"}${Date.now().toString(36).slice(-6)}`.toUpperCase();
   invoice = `INV-E2E-${tag}`;
   deliveryDoc = `DO-E2E-${tag}`;
   fx = await createStockFixture(tag);
+});
+
+test.afterAll(async () => {
+  await setFeatureSwitch("feature_serials", previousSerials);
 });
 
 async function scan(page: Page, code: string) {

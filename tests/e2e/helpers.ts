@@ -2,6 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { Page } from "@playwright/test";
 import * as OTPAuth from "otpauth";
 
+import { setAppSetting } from "../../scripts/lib/app-settings";
+import { connectDb } from "../../scripts/lib/db";
 import { readTestEnv } from "../../scripts/lib/env-file";
 
 // Credentials of the users created by `npm run seed:dev` (in .env.test.local, never printed).
@@ -85,6 +87,28 @@ export async function setAdminMfaRequired(on: boolean): Promise<boolean> {
     .eq("key", "admin_mfa_required");
   if (error) throw new Error("Cannot set admin_mfa_required");
   return data?.value !== false;
+}
+
+// Sets a feature switch of app_settings (feature_serials, feature_invoice_receiving, ...) and
+// returns the value it had, so a spec can put it back, like setAdminMfaRequired above:
+//   test.beforeAll(async () => { previous = await setFeatureSwitch("feature_serials", true); });
+//   test.afterAll(async () => { await setFeatureSwitch("feature_serials", previous); });
+// Serial numbers are OFF in the dev database (owner decision 2026-10-13), so every spec that needs
+// them switches them on BEFORE it creates its fixtures (a product cannot track serials while the
+// switch is off). Putting a switch back is never refused because of stock the spec created, and
+// the name of the last editor is kept (see scripts/lib/app-settings.ts). Dev project only (guarded
+// by globalSetup).
+export async function setFeatureSwitch(
+  key: string,
+  on: boolean,
+): Promise<boolean> {
+  const db = await connectDb();
+  try {
+    const previous = await setAppSetting(db, key, on);
+    return previous !== false;
+  } finally {
+    await db.end();
+  }
 }
 
 // Admin API client for fixtures that tests create and remove themselves (dev project only,

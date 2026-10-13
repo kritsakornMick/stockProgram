@@ -1,6 +1,7 @@
 import { connectDb } from "../../scripts/lib/db";
 import { assertNoForeignStock } from "../../scripts/lib/foreign-stock";
 import { assertDevEnvironment } from "../../scripts/lib/guard";
+import { restoreFeatureSwitches } from "./feature-switches";
 
 // Removes everything the E2E tests created (all of it is named E2E-... or e2e-...@seed.example.com)
 // so the dev database does not fill up with test records. Only rows with those names are touched.
@@ -9,6 +10,16 @@ import { assertDevEnvironment } from "../../scripts/lib/guard";
 // E2E-... customers, products and warehouses.
 export default async function globalTeardown() {
   assertDevEnvironment();
+  try {
+    await removeE2eData();
+  } finally {
+    // The feature switches global setup turned on go back to the owner's values even when the
+    // clean-up failed.
+    await restoreFeatureSwitches();
+  }
+}
+
+async function removeE2eData() {
   const db = await connectDb();
   try {
     await db.query("begin");
