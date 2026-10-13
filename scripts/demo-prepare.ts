@@ -3,6 +3,7 @@ import "./lib/load-env";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
+import { withAppSettings } from "./lib/app-settings";
 import { connectDb } from "./lib/db";
 import { assertDevEnvironment } from "./lib/guard";
 import {
@@ -35,7 +36,7 @@ const LOW_STOCK_REFILL_TO = 72;
 
 type Row = Record<string, unknown>;
 
-async function main() {
+async function prepare() {
   console.log("1/7 Checking the seed data (npm run seed:dev)...");
   const seed = spawnSync(
     process.execPath,
@@ -266,6 +267,20 @@ async function main() {
     console.log(
       "\nLogins are in .env.test.local (staff@ and brand@ seed users). Never share that file.",
     );
+  } finally {
+    await db.end();
+  }
+}
+
+// The demo needs receiving by invoice and lots. The owner may have switched them off under
+// /admin/settings: they are on while this runs and put back afterwards. The serial switches are
+// never touched (serial numbers are off system-wide, owner decision 2026-10-13).
+const DEMO_SWITCHES = { feature_lots: true, feature_invoice_receiving: true };
+
+async function main() {
+  const db = await connectDb();
+  try {
+    await withAppSettings(db, DEMO_SWITCHES, prepare);
   } finally {
     await db.end();
   }

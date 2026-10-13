@@ -7,6 +7,7 @@ import * as OTPAuth from "otpauth";
 import type pg from "pg";
 
 import { connectDb } from "./lib/db";
+import { withAppSettings } from "./lib/app-settings";
 import { readTestEnv, writeTestEnv } from "./lib/env-file";
 import { assertDevEnvironment } from "./lib/guard";
 import { seedDemoDocuments } from "./lib/seed-demo";
@@ -28,6 +29,7 @@ type SeedProduct = {
   trackLots?: boolean;
   trackExpiry?: boolean;
   caseQty?: number;
+  sellingPrice?: number;
   lots?: { lotNo: string; expiry: string }[];
 };
 
@@ -73,67 +75,82 @@ const SHOP_B: SeedProduct[] = [
 ];
 
 // BRAND-DEMO: lots + expiry on and serial off by the customer defaults (flags are not set here).
+// sellingPrice is fictional THB per EA (25 to 690), so the sales figures of the demo are not zero.
+// Serial numbers are off system-wide (owner decision 2026-10-13): no seeded product tracks them,
+// and this script never changes the feature switches.
 const BRAND: SeedProduct[] = [
   {
     sku: "90010001",
     name: "อาหารแมวชนิดเม็ด สูตรแซลมอน 400 ก. (ตัวอย่าง)",
     caseQty: 24,
+    sellingPrice: 35,
     barcode: "8850000900011",
   },
   {
     sku: "90010002",
     name: "อาหารแมวชนิดเม็ด สูตรไก่ 1.2 กก. (ตัวอย่าง)",
     caseQty: 12,
+    sellingPrice: 95,
   },
   {
     sku: "90010003",
     name: "อาหารแมวชนิดเม็ด สูตรปลาทะเล 3 กก. (ตัวอย่าง)",
     caseQty: 6,
+    sellingPrice: 180,
   },
   {
     sku: "90020001",
     name: "อาหารแมวชนิดเปียก สูตรทูน่า 70 ก. (ตัวอย่าง)",
     caseQty: 48,
+    sellingPrice: 25,
   },
   {
     sku: "90020002",
     name: "อาหารแมวชนิดเปียก สูตรไก่ในเยลลี่ 85 ก. (ตัวอย่าง)",
     caseQty: 48,
+    sellingPrice: 29,
   },
   {
     sku: "90020003",
     name: "อาหารแมวชนิดเปียก สูตรปลาแมกเคอเรล 85 ก. (ตัวอย่าง)",
     caseQty: 36,
+    sellingPrice: 32,
   },
   {
     sku: "90030001",
     name: "ขนมแมวเลีย รสทูน่า แพ็ก 4 ซอง (ตัวอย่าง)",
     caseQty: 24,
+    sellingPrice: 55,
   },
   {
     sku: "90030002",
     name: "ขนมแมวชนิดกรอบ รสชีส 60 ก. (ตัวอย่าง)",
     caseQty: 30,
+    sellingPrice: 45,
   },
   {
     sku: "90040001",
     name: "อาหารสุนัขชนิดเม็ด สูตรเนื้อวัว 1.5 กก. (ตัวอย่าง)",
     caseQty: 12,
+    sellingPrice: 240,
   },
   {
     sku: "90040002",
     name: "อาหารสุนัขชนิดเม็ด สูตรไก่และข้าว 8 กก. (ตัวอย่าง)",
     caseQty: 4,
+    sellingPrice: 690,
   },
   {
     sku: "90050001",
     name: "อาหารเสริมบำรุงข้อสุนัข 60 เม็ด (ตัวอย่าง)",
     caseQty: 24,
+    sellingPrice: 350,
   },
   {
     sku: "90050002",
     name: "อาหารเสริมบำรุงขนแมว 60 เม็ด (ตัวอย่าง)",
     caseQty: 24,
+    sellingPrice: 420,
   },
 ];
 
@@ -209,18 +226,19 @@ async function seedCatalog(db: pg.Client) {
       // for lots/expiry and follow the app setting for serial.
       const lots = explicitFlags ? (product.trackLots ?? false) : null;
       const expiry = explicitFlags ? (product.trackExpiry ?? false) : null;
-      // An existing product is only renamed: inserting it again would trip the barcode check
+      // An existing product is only renamed (and priced when it has no price yet): inserting it again would trip the barcode check
       // (the product would find its own barcode already taken).
       const existing = await db.query<{ id: string }>(
-        `update public.products set name = $3 where customer_id = $1 and sku = $2 returning id`,
-        [customerId, product.sku, product.name],
+        `update public.products set name = $3, selling_price = coalesce(selling_price, $4)
+          where customer_id = $1 and sku = $2 returning id`,
+        [customerId, product.sku, product.name, product.sellingPrice ?? null],
       );
       const { rows } =
         existing.rows.length > 0
           ? existing
           : await db.query<{ id: string }>(
-              `insert into public.products (customer_id, sku, name, barcode, reorder_point, track_lots, track_expiry)
-             values ($1, $2, $3, $4, $5, $6, $7)
+              `insert into public.products (customer_id, sku, name, barcode, reorder_point, track_lots, track_expiry, selling_price)
+             values ($1, $2, $3, $4, $5, $6, $7, $8)
              returning id`,
               [
                 customerId,
@@ -230,6 +248,7 @@ async function seedCatalog(db: pg.Client) {
                 product.reorderPoint ?? 0,
                 lots,
                 expiry,
+                product.sellingPrice ?? null,
               ],
             );
       const productId = (rows[0] as { id: string }).id;
@@ -446,26 +465,37 @@ async function seedAdminTotp(
   env.E2E_ADMIN_TOTP_SECRET = enrolled.totp.secret;
 }
 
+// The demo documents are receipts by invoice with lots, so the seed needs those two switches on
+// while it runs. The owner may have switched them off under /admin/settings: they are put back
+// afterwards. The serial switches are never touched (serial numbers are off system-wide, owner
+// decision 2026-10-13), so a seeded database has no serial product unless an admin turns them on.
+const SEED_SWITCHES = {
+  feature_lots: true,
+  feature_invoice_receiving: true,
+};
+
 async function main() {
   const db = await connectDb();
   try {
-    const customerIds = await seedCatalog(db);
-    await seedUsers(db, customerIds);
-    const created = await seedDemoDocuments(
-      db,
-      customerIds["BRAND-DEMO"] as string,
-    );
-    console.log(
-      created
-        ? "Demo receipts, issues and stock for BRAND-DEMO were created."
-        : "Demo documents for BRAND-DEMO already exist (skipped).",
-    );
-    const orders = await seedDemoOrders(db);
-    console.log(
-      orders
-        ? "Demo orders for BRAND-DEMO and SHOP-A were created (every status, one overdue, one returned)."
-        : "Demo orders already exist (skipped).",
-    );
+    await withAppSettings(db, SEED_SWITCHES, async () => {
+      const customerIds = await seedCatalog(db);
+      await seedUsers(db, customerIds);
+      const created = await seedDemoDocuments(
+        db,
+        customerIds["BRAND-DEMO"] as string,
+      );
+      console.log(
+        created
+          ? "Demo receipts, issues and stock for BRAND-DEMO were created."
+          : "Demo documents for BRAND-DEMO already exist (skipped).",
+      );
+      const orders = await seedDemoOrders(db);
+      console.log(
+        orders
+          ? "Demo orders for BRAND-DEMO and SHOP-A were created (every status, one overdue, one returned)."
+          : "Demo orders already exist (skipped).",
+      );
+    });
     console.log(
       "Seed finished. Test credentials were written to .env.test.local.",
     );
