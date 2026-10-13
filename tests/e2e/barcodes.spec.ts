@@ -84,6 +84,9 @@ test("receiving: an unknown EAN is linked to an existing product, then remembere
     "aria-pressed",
     "true",
   );
+  // The screen moves the focus to the quantity field 50 ms after it selects a product. A scan typed
+  // inside that window would have its Enter land in the quantity field, so wait for the move.
+  await expect(page.getByLabel("จำนวน", { exact: true })).toBeFocused();
   await scan(page, caseCode);
   await expect(page.getByRole("button", { name: /^CS/ })).toHaveAttribute(
     "aria-pressed",
