@@ -266,7 +266,13 @@ async function StockList({ params }: { params: RawParams }) {
             ? "ไม่พบสต็อกตามเงื่อนไขที่เลือก"
             : "ยังไม่มีสต็อก"
         }
-        action={<LinkButton href="/receiving/new">สร้างใบรับสินค้า</LinkButton>}
+        action={
+          features.invoiceReceiving ? (
+            <LinkButton href="/receiving/new">สร้างใบรับสินค้า</LinkButton>
+          ) : (
+            <LinkButton href="/receiving/quick">รับสินค้า</LinkButton>
+          )
+        }
       />
     );
   }
