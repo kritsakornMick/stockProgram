@@ -11,7 +11,7 @@ import { assertDevEnvironment } from "./lib/guard";
 //
 // Guarded: it runs only against the dev project, and it refuses when any admin already exists,
 // so it can never be used to grant admin rights later. The admin is not forced to change the
-// password (the owner chose a strong one in the dashboard) but must still enrol MFA at login.
+// password (the owner chose a strong one in the dashboard) and enrols MFA at login only while the switch admin_mfa_required is on.
 
 assertDevEnvironment();
 
@@ -73,7 +73,7 @@ async function main() {
     );
 
     console.log(
-      `Done: ${email.data} is now an admin. Log in at /login and enrol MFA with your phone.`,
+      `Done: ${email.data} is now an admin. Log in at /login (MFA is needed only while admin_mfa_required is on).`,
     );
   } finally {
     await db.end();
