@@ -7,9 +7,15 @@ import { FormField, NativeSelect } from "@/components/form-controls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  TrackingBoxes,
+  useTrackingBoxes,
+} from "@/features/products/components/tracking-boxes";
+import {
   linkBarcodeAction,
+  loadTrackingDefaultsAction,
   quickCreateProductAction,
   searchProductsAction,
+  type TrackingDefaultsInfo,
 } from "@/features/stock/barcode-actions";
 import { lookupProductAction } from "@/features/stock/actions";
 import { useRequestKey } from "@/features/stock/hooks";
@@ -348,6 +354,28 @@ function CreateTab({
   const [price, setPrice] = useState("");
   const { keyFor, done } = useRequestKey();
 
+  // The customer's tracking defaults, so the boxes show what the new product will get. Until
+  // they arrive (or if they cannot be read) the boxes are hidden and nothing is sent.
+  const [loaded, setLoaded] = useState<{
+    customerId: string;
+    info: TrackingDefaultsInfo;
+  } | null>(null);
+  useEffect(() => {
+    let stale = false;
+    void loadTrackingDefaultsAction({ customerId }).then((result) => {
+      if (!stale && result.ok) setLoaded({ customerId, info: result.data });
+    });
+    return () => {
+      stale = true;
+    };
+  }, [customerId]);
+  const defaults = loaded?.customerId === customerId ? loaded.info : null;
+  const tracking = useTrackingBoxes(
+    defaults?.customer ?? null,
+    defaults ? customerId : "",
+    defaults?.serialDefault ?? false,
+  );
+
   const hasCase = caseUom.trim() !== "" && /^[0-9]{1,6}$/.test(caseQty);
   const costInvalid = cost.trim() !== "" && !isValidCostText(cost);
   const priceInvalid =
@@ -374,6 +402,16 @@ function CreateTab({
       caseBarcode: forCase ? code : null,
       standardCost: cost.trim() === "" ? null : cost.trim(),
       sellingPrice: price.trim() === "" ? null : price.trim(),
+      // only the boxes the user changed; the others follow the customer's defaults
+      ...(tracking.state.touched.lots
+        ? { trackLots: tracking.state.flags.lots }
+        : {}),
+      ...(tracking.state.touched.expiry
+        ? { trackExpiry: tracking.state.flags.expiry }
+        : {}),
+      ...(tracking.state.touched.serial
+        ? { trackSerial: tracking.state.flags.serial }
+        : {}),
     };
     const result = await quickCreateProductAction({
       ...request,
@@ -425,7 +463,7 @@ function CreateTab({
       </div>
       <details className="rounded-md border border-border p-3">
         <summary className="min-h-11 cursor-pointer text-base font-semibold">
-          เพิ่มเติม (ขนาดลัง ต้นทุน ราคาขาย)
+          เพิ่มเติม (ขนาดลัง ต้นทุน ราคาขาย การติดตาม)
         </summary>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           <FormField label="รหัสหน่วยบรรจุ เช่น CS" htmlFor="qc-case-uom">
@@ -482,6 +520,16 @@ function CreateTab({
                   {label}
                 </button>
               ))}
+            </div>
+          ) : null}
+          {defaults ? (
+            <div className="md:col-span-2">
+              <TrackingBoxes
+                state={tracking.state}
+                onChange={tracking.set}
+                idPrefix="qc-track"
+                customerChosen
+              />
             </div>
           ) : null}
           <FormField

@@ -15,6 +15,7 @@ import {
   quantity,
 } from "@/features/stock/schemas";
 import { searchTerm } from "@/features/stock/stock-filters";
+import type { CustomerTrackingDefaults } from "@/features/products/tracking-defaults";
 import type { ProductMatch } from "@/features/stock/types";
 import { authorizeAction } from "@/lib/auth";
 import { actionError, toActionError, type ActionResult } from "@/lib/errors";
@@ -165,6 +166,10 @@ const quickCreateSchema = z.object({
     .transform((value) => value ?? null),
   standardCost: costText,
   sellingPrice: price,
+  // Only the boxes the user changed; missing = the customer's defaults apply.
+  trackLots: z.boolean().optional(),
+  trackExpiry: z.boolean().optional(),
+  trackSerial: z.boolean().optional(),
   idempotencyKey,
 });
 
@@ -197,12 +202,57 @@ export async function quickCreateProductAction(
     p_selling_price:
       value.sellingPrice === null ? null : Number(value.sellingPrice),
     p_idempotency_key: value.idempotencyKey,
+    p_track_lots: value.trackLots,
+    p_track_expiry: value.trackExpiry,
+    p_track_serial: value.trackSerial,
   });
   if (error) return fail(toActionError(error));
   const result = z.object({ id: z.uuid(), sku: z.string() }).safeParse(data);
   if (!result.success) return fail(actionError("UNKNOWN"));
   revalidatePath("/products");
   return { ok: true, data: result.data };
+}
+
+// What a new product of this customer gets for lots, expiry and serials, so the panel can show
+// the boxes ticked the way the database will fill them.
+export type TrackingDefaultsInfo = {
+  customer: CustomerTrackingDefaults;
+  serialDefault: boolean;
+};
+
+export async function loadTrackingDefaultsAction(
+  input: unknown,
+): Promise<ActionResult<TrackingDefaultsInfo>> {
+  const auth = await authorizeAction(STAFF);
+  if (!auth.ok) return fail(auth.error);
+  const parsed = z.object({ customerId: uuid }).safeParse(input);
+  if (!parsed.success) return fail(actionError("VALIDATION_FAILED"));
+
+  const supabase = await createClient();
+  const [customer, setting] = await Promise.all([
+    supabase
+      .from("customers")
+      .select("default_track_lots, default_track_expiry, default_track_serial")
+      .eq("id", parsed.data.customerId)
+      .maybeSingle(),
+    supabase
+      .from("app_settings")
+      .select("value")
+      .eq("key", "serial_default_new_products")
+      .maybeSingle(),
+  ]);
+  if (customer.error || !customer.data) return fail(actionError("NOT_FOUND"));
+  return {
+    ok: true,
+    data: {
+      customer: {
+        defaultTrackLots: customer.data.default_track_lots,
+        defaultTrackExpiry: customer.data.default_track_expiry,
+        defaultTrackSerial: customer.data.default_track_serial,
+      },
+      serialDefault: setting.data?.value === true,
+    },
+  };
 }
 
 // ---- quick receive ----------------------------------------------------------------------------
