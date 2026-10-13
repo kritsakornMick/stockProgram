@@ -22,6 +22,7 @@ import {
   undoQuickReceiveAction,
   type QuickEntry,
 } from "@/features/stock/barcode-actions";
+import { SerialCapture } from "@/features/stock/components/serial-capture";
 import {
   UnknownBarcodePanel,
   type CustomerChoice,
@@ -53,6 +54,8 @@ type Entry = {
   expiryDate: string;
   cost: string;
   costUom: string;
+  serials: string[];
+  generate: boolean;
 };
 
 const EMPTY: Entry = {
@@ -62,6 +65,8 @@ const EMPTY: Entry = {
   expiryDate: "",
   cost: "",
   costUom: "",
+  serials: [],
+  generate: false,
 };
 
 // Quick receive (docs/phase-3b D8): scan a barcode or type a name, key the quantity, press Enter.
@@ -90,6 +95,7 @@ export function QuickReceive({
   const [entry, setEntry] = useState<Entry>(EMPTY);
   const [band, setBand] = useState<Band | null>(null);
   const [busy, setBusy] = useState(false);
+  const [printSerials, setPrintSerials] = useState<string[]>([]);
   const [entries, setEntries] = useState<QuickEntry[]>([]);
   const { resetKey, scanCompleted } = useScanCompletion();
   const { keyFor, done } = useRequestKey();
@@ -140,15 +146,7 @@ export function QuickReceive({
         show({ tone: "danger", text: `สินค้า ${match.sku} ถูกปิดใช้งานอยู่` });
         return;
       }
-      if (match.trackSerial) {
-        feedback("error");
-        show({
-          tone: "danger",
-          text: "สินค้านี้ติดตาม Serial กรุณารับที่หน้า “รับตาม Invoice”",
-          detail: match.sku,
-        });
-        return;
-      }
+      setPrintSerials([]);
       setProduct(match);
       setEntry({
         ...EMPTY,
@@ -237,6 +235,8 @@ export function QuickReceive({
   const pack = product?.uoms.find((u) => u.uom === entry.uom) ?? null;
   const perUnit = pack?.qtyPerUnit ?? 1;
   const qtyNumber = /^[0-9]{1,7}$/.test(entry.qty) ? Number(entry.qty) : 0;
+  const trackSerial = (product?.trackSerial ?? false) && features.serials;
+  const qtyEa = qtyNumber * perUnit;
   const canSave =
     product !== null &&
     warehouseId !== "" &&
@@ -244,7 +244,8 @@ export function QuickReceive({
     !busy &&
     online &&
     (!(product.trackLots && features.lots) || entry.lotNo.trim() !== "") &&
-    (!(product.trackExpiry && features.lots) || entry.expiryDate !== "");
+    (!(product.trackExpiry && features.lots) || entry.expiryDate !== "") &&
+    (!trackSerial || entry.generate || entry.serials.length === qtyEa);
 
   async function save() {
     if (!product || !canSave) return;
@@ -262,6 +263,8 @@ export function QuickReceive({
       unitCost: cost === "" ? null : cost,
       costUom:
         cost === "" || entry.costUom === product.unit ? null : entry.costUom,
+      serials: trackSerial && !entry.generate ? entry.serials : undefined,
+      generateSerials: trackSerial && entry.generate,
     };
     const result = await quickReceiveAction({
       ...request,
@@ -280,6 +283,11 @@ export function QuickReceive({
       } · ${product.sku}`,
       detail: `ใบรับ ${result.data.receiptNo} · คงเหลือ ${result.data.balanceAfter.toLocaleString("th-TH")}`,
     });
+    setPrintSerials(
+      entry.generate && result.data.serials.length > 0
+        ? result.data.serials
+        : [],
+    );
     setProduct(null);
     setEntry(EMPTY);
     const list = await listQuickEntriesAction();
@@ -388,6 +396,17 @@ export function QuickReceive({
           </Link>
         ) : null}
       </div>
+
+      {printSerials.length > 0 ? (
+        <Link
+          href={`/labels/serials?numbers=${printSerials.slice(0, 200).join(",")}`}
+          prefetch={false}
+          className="inline-flex min-h-12 w-fit items-center rounded-full border border-border bg-secondary px-4 text-base font-semibold text-secondary-foreground shadow-[0_2px_8px_rgb(26_26_26/0.12)] hover:bg-primary-soft"
+          data-testid="print-serials"
+        >
+          พิมพ์ฉลาก Serial {printSerials.length.toLocaleString("th-TH")} ดวง
+        </Link>
+      ) : null}
 
       {choices ? (
         <ul className="flex flex-col gap-2" aria-label="เลือกสินค้า">
@@ -563,6 +582,21 @@ export function QuickReceive({
                 </FormField>
               ) : null}
             </div>
+          ) : null}
+
+          {trackSerial ? (
+            <SerialCapture
+              idPrefix="quick"
+              expected={qtyEa}
+              serials={entry.serials}
+              onSerialsChange={(serials) =>
+                setEntry((v) => ({ ...v, serials }))
+              }
+              generate={entry.generate}
+              onGenerateChange={(generate) =>
+                setEntry((v) => ({ ...v, generate }))
+              }
+            />
           ) : null}
 
           <details className="rounded-md border border-border p-3">

@@ -19,6 +19,7 @@ import {
   receiveStockAction,
 } from "@/features/stock/actions";
 import { useRequestKey } from "@/features/stock/hooks";
+import { SerialCapture } from "@/features/stock/components/serial-capture";
 import { UnknownBarcodePanel } from "@/features/stock/components/unknown-barcode-panel";
 import type { ProductMatch } from "@/features/stock/types";
 import type { ActionError } from "@/lib/errors";
@@ -48,7 +49,7 @@ type Entry = {
   uom: string;
   lotNo: string;
   expiryDate: string;
-  serialsText: string;
+  serials: string[];
   generate: boolean;
   note: string;
   // THB per costUom (the base unit or a pack), as typed; empty = the standard cost applies.
@@ -61,7 +62,7 @@ const EMPTY_ENTRY: Entry = {
   uom: "",
   lotNo: "",
   expiryDate: "",
-  serialsText: "",
+  serials: [],
   generate: false,
   note: "",
   cost: "",
@@ -270,10 +271,6 @@ export function ReceivingScan({
   const pack = product?.uoms.find((uom) => uom.uom === entry.uom) ?? null;
   const perUnit = pack?.qtyPerUnit ?? 1;
   const qtyNumber = /^[0-9]{1,7}$/.test(entry.qty) ? Number(entry.qty) : 0;
-  const serialList = entry.serialsText
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
 
   const trackSerial = (product?.trackSerial ?? false) && features.serials;
   const qtyEa = qtyNumber * perUnit;
@@ -286,7 +283,7 @@ export function ReceivingScan({
     (!isUnexpected || confirmedUnexpected) &&
     (!(product.trackLots && features.lots) || entry.lotNo.trim() !== "") &&
     (!(product.trackExpiry && features.lots) || entry.expiryDate !== "") &&
-    (!trackSerial || entry.generate || serialList.length === qtyEa);
+    (!trackSerial || entry.generate || entry.serials.length === qtyEa);
 
   async function save() {
     if (!product || !location || !canSave) return;
@@ -301,7 +298,7 @@ export function ReceivingScan({
       expiryDate:
         product.trackExpiry && features.lots ? entry.expiryDate : null,
       note: entry.note.trim() || null,
-      serials: trackSerial && !entry.generate ? serialList : undefined,
+      serials: trackSerial && !entry.generate ? entry.serials : undefined,
       generateSerials: trackSerial && entry.generate,
       unitCost: entry.cost.trim() === "" ? null : entry.cost.trim(),
       costUom:
@@ -620,41 +617,18 @@ export function ReceivingScan({
           />
 
           {trackSerial ? (
-            <div className="flex flex-col gap-2">
-              <label className="flex min-h-12 items-center gap-3 text-base">
-                <input
-                  type="checkbox"
-                  className="size-6 accent-foreground"
-                  checked={entry.generate}
-                  onChange={(event) =>
-                    setEntry((value) => ({
-                      ...value,
-                      generate: event.target.checked,
-                    }))
-                  }
-                />
-                ให้ระบบสร้าง Serial ให้ (พิมพ์ฉลากภายหลัง)
-              </label>
-              {entry.generate ? null : (
-                <FormField
-                  label={`Serial จากผู้ผลิต (บรรทัดละ 1 ชิ้น · ตอนนี้ ${serialList.length.toLocaleString("th-TH")} จาก ${qtyEa.toLocaleString("th-TH")})`}
-                  htmlFor="receive-serials"
-                >
-                  <textarea
-                    id="receive-serials"
-                    rows={4}
-                    className="w-full rounded-md border border-input bg-card p-3 font-mono text-base"
-                    value={entry.serialsText}
-                    onChange={(event) =>
-                      setEntry((value) => ({
-                        ...value,
-                        serialsText: event.target.value,
-                      }))
-                    }
-                  />
-                </FormField>
-              )}
-            </div>
+            <SerialCapture
+              idPrefix="receive"
+              expected={qtyEa}
+              serials={entry.serials}
+              onSerialsChange={(serials) =>
+                setEntry((value) => ({ ...value, serials }))
+              }
+              generate={entry.generate}
+              onGenerateChange={(generate) =>
+                setEntry((value) => ({ ...value, generate }))
+              }
+            />
           ) : null}
 
           <FormField label="หมายเหตุ (ถ้ามี)" htmlFor="receive-note">

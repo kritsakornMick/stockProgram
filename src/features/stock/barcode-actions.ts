@@ -279,6 +279,13 @@ const quickReceiveSchema = z.object({
     .transform((value) => value ?? null),
   unitCost: costText,
   costUom: uomCode,
+  // Serial products: the manufacturer's serial numbers, or ask the system to generate them.
+  serials: z
+    .array(z.string().trim().min(1).max(100))
+    .max(1000, "Serial มากเกินไปในครั้งเดียว (สูงสุด 1,000)")
+    .optional()
+    .transform((value) => (value && value.length > 0 ? value : null)),
+  generateSerials: z.boolean().optional().default(false),
   idempotencyKey,
 });
 
@@ -289,6 +296,7 @@ export type QuickReceiveResult = {
   balanceAfter: number;
   unitCost: number | null;
   valueChange: number | null;
+  serials: string[];
 };
 
 export async function quickReceiveAction(
@@ -312,6 +320,8 @@ export async function quickReceiveAction(
     p_unit_cost: value.unitCost === null ? null : Number(value.unitCost),
     p_idempotency_key: value.idempotencyKey,
     p_cost_uom: value.unitCost === null ? null : value.costUom,
+    p_serials: value.serials ?? undefined,
+    p_generate_serials: value.generateSerials,
   });
   if (error) return fail(toActionError(error));
   const result = z
@@ -322,6 +332,7 @@ export async function quickReceiveAction(
       balance_after: z.number(),
       unit_cost: z.number().nullable().optional(),
       value_change: z.number().nullable().optional(),
+      serials: z.array(z.string()).optional(),
     })
     .safeParse(data);
   if (!result.success) return fail(actionError("UNKNOWN"));
@@ -337,6 +348,7 @@ export async function quickReceiveAction(
       balanceAfter: result.data.balance_after,
       unitCost: result.data.unit_cost ?? null,
       valueChange: result.data.value_change ?? null,
+      serials: result.data.serials ?? [],
     },
   };
 }
@@ -435,7 +447,7 @@ async function loadQuickEntries(
   const { data, error } = await supabase
     .from("stock_movements")
     .select(
-      "id, created_at, movement_type, qty_change, reason, reference_id, products(sku, name, unit)",
+      "id, created_at, movement_type, qty_change, reason, reference_id, products(sku, name, unit, track_serial)",
     )
     .eq("actor_id", userId)
     .eq("reference_type", "inbound_receipt")
@@ -485,8 +497,10 @@ async function loadQuickEntries(
           qtyEa: row.qty_change,
           receiptNo,
           undone,
+          // A serial line is taken back with an adjustment that names the serials.
           canUndo:
             !undone &&
+            !row.products.track_serial &&
             now - new Date(row.created_at).getTime() <= UNDO_WINDOW_MS,
         },
       ];
