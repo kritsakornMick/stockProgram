@@ -14,8 +14,10 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { PageHeader } from "@/components/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import { requireRole } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "รายงาน · Pinnacle Express" };
@@ -127,7 +129,21 @@ function CardLink({ card, big }: { card: Card; big?: boolean }) {
   );
 }
 
-export default async function ReportsPage() {
+// The page shell is static and the sign-in check streams in behind a placeholder: reading the
+// session outside <Suspense> blocks the navigation (Next.js "uncached data" warning in dev, and in
+// dev the warning badge sat on the first item of the phone bottom bar).
+export default function ReportsPage() {
+  return (
+    <>
+      <PageHeader title="รายงาน" />
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <ReportsIndex />
+      </Suspense>
+    </>
+  );
+}
+
+async function ReportsIndex() {
   const user = await requireRole(["admin", "staff"]);
   const other = [
     ...OTHER,
@@ -135,34 +151,31 @@ export default async function ReportsPage() {
     ...(user.role === "admin" ? ADMIN_REPORTS : []),
   ];
   return (
-    <>
-      <PageHeader title="รายงาน" />
-      <div className="flex flex-col gap-8" data-testid="reports-index">
-        <section className="grid gap-4 md:grid-cols-2">
-          {MAIN.map((card) => (
-            <CardLink key={card.href} card={card} big />
+    <div className="flex flex-col gap-8" data-testid="reports-index">
+      <section className="grid gap-4 md:grid-cols-2">
+        {MAIN.map((card) => (
+          <CardLink key={card.href} card={card} big />
+        ))}
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <BarChart3Icon className="size-5" aria-hidden="true" />
+          รายงานอื่นๆ
+        </h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {other.map((card) => (
+            <CardLink key={card.href} card={card} />
           ))}
-        </section>
-        <section className="flex flex-col gap-3">
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
-            <BarChart3Icon className="size-5" aria-hidden="true" />
-            รายงานอื่นๆ
-          </h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            {other.map((card) => (
-              <CardLink key={card.href} card={card} />
-            ))}
-          </div>
-        </section>
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">รายงานรูปแบบลูกค้า</h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            {CLIENT.map((card) => (
-              <CardLink key={card.href} card={card} />
-            ))}
-          </div>
-        </section>
-      </div>
-    </>
+        </div>
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">รายงานรูปแบบลูกค้า</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {CLIENT.map((card) => (
+            <CardLink key={card.href} card={card} />
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }
