@@ -4,6 +4,8 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { PINNED_FEATURES, withAppSettings } from "./lib/app-settings";
+import { connectDb } from "./lib/db";
 import { assertDevEnvironment } from "./lib/guard";
 
 // Concurrency tests (docs/STANDARDS.md §8): parallel RPC calls against the dev project as the
@@ -38,18 +40,28 @@ async function main() {
   // A crashed earlier run may have left TEST-CONC-... fixtures behind.
   await support.removeLeftovers();
 
+  // The tests are written for the feature switches ON, whatever the owner set under
+  // /admin/settings; the owner's values are put back afterwards.
   let failed = 0;
-  for (const test of support.registry) {
-    const started = Date.now();
-    try {
-      await test.run();
-      console.log(`PASS  ${test.name} (${Date.now() - started} ms)`);
-    } catch (error) {
-      failed += 1;
-      console.log(
-        `FAIL  ${test.name}\n      ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
+  const settingsDb = await connectDb();
+  try {
+    await withAppSettings(settingsDb, PINNED_FEATURES, async () => {
+      for (const test of support.registry) {
+        const started = Date.now();
+        try {
+          await test.run();
+          console.log(`PASS  ${test.name} (${Date.now() - started} ms)`);
+        } catch (error) {
+          failed += 1;
+          console.log(
+            `FAIL  ${test.name}
+      ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      }
+    });
+  } finally {
+    await settingsDb.end();
   }
   await support.removeLeftovers();
 

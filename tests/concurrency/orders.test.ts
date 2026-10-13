@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { createClient } from "@supabase/supabase-js";
 
+import { withAppSettings } from "../../scripts/lib/app-settings";
 import { rpc } from "../../src/lib/supabase/rpc";
 import type { Database } from "../../src/types/database";
 import {
@@ -346,41 +347,45 @@ defineTest(
   async () => {
     const client = await staffClient();
     await withFixture(async (fx) => {
-      const product = await createProduct(fx, "CONC-SER");
-      await fx.db.query(
-        "update public.products set track_serial = true where id = $1",
-        [product],
-      );
-      await seedStock(
-        client,
-        await createReceipt(client, fx),
-        product,
-        fx.s1,
-        8,
-        undefined,
-        undefined,
-        [
-          "SER-1",
-          "SER-2",
-          "SER-3",
-          "SER-4",
-          "SER-5",
-          "SER-6",
-          "SER-7",
-          "SER-8",
-        ],
-      );
-      const items = await Promise.all(
-        Array.from({ length: 8 }, () => newOrderId(client, fx, product, 1)),
-      );
-      const outcomes = await Promise.all(
-        items.map((item) => pick(client, item.itemId, fx.s1, 1, ["SER-1"])),
-      );
-      const result = tally(outcomes);
-      assert.equal(result.ok, 1, JSON.stringify(result));
-      assert.deepEqual(result.failures, { SERIAL_NOT_AT_LOCATION: 7 });
-      assert.equal(await onHand(fx, product), 7);
-      await assertLedger(fx, [product]);
+      // Serial numbers are off in the dev database (owner decision 2026-10-13): this test
+      // switches them on for its own run and puts the owner's value back.
+      await withAppSettings(fx.db, { feature_serials: true }, async () => {
+        const product = await createProduct(fx, "CONC-SER");
+        await fx.db.query(
+          "update public.products set track_serial = true where id = $1",
+          [product],
+        );
+        await seedStock(
+          client,
+          await createReceipt(client, fx),
+          product,
+          fx.s1,
+          8,
+          undefined,
+          undefined,
+          [
+            "SER-1",
+            "SER-2",
+            "SER-3",
+            "SER-4",
+            "SER-5",
+            "SER-6",
+            "SER-7",
+            "SER-8",
+          ],
+        );
+        const items = await Promise.all(
+          Array.from({ length: 8 }, () => newOrderId(client, fx, product, 1)),
+        );
+        const outcomes = await Promise.all(
+          items.map((item) => pick(client, item.itemId, fx.s1, 1, ["SER-1"])),
+        );
+        const result = tally(outcomes);
+        assert.equal(result.ok, 1, JSON.stringify(result));
+        assert.deepEqual(result.failures, { SERIAL_NOT_AT_LOCATION: 7 });
+        assert.equal(await onHand(fx, product), 7);
+        await assertLedger(fx, [product]);
+      });
     });
   },
 );

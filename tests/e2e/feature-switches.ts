@@ -8,22 +8,16 @@ import {
 import path from "node:path";
 
 import {
+  PINNED_FEATURES,
   restoreAppSetting,
   setAppSetting,
 } from "../../scripts/lib/app-settings";
 import { connectDb } from "../../scripts/lib/db";
 import { AUTH_DIR } from "./auth-state";
 
-// The suite is written for these switches ON and must not depend on what the owner switched off
-// under /admin/settings while trying the app (the same idea as the pinned settings at the end of
-// supabase/tests/_helpers.sql). Global setup turns them on and records the values it found;
-// global teardown puts them back. Serial numbers are NOT pinned: they are off in the dev
-// database and the specs that need them switch them on themselves (setFeatureSwitch).
-const PINNED = [
-  "feature_lots",
-  "feature_invoice_receiving",
-  "feature_portal",
-] as const;
+// Global setup turns the pinned switches (PINNED_FEATURES) on and records the values it found;
+// global teardown puts them back. Serial numbers are not pinned: the specs that need them switch
+// them on themselves (setFeatureSwitch in helpers.ts).
 
 const FILE = path.resolve(AUTH_DIR, "feature-switches.json");
 
@@ -37,8 +31,8 @@ export async function pinFeatureSwitches(): Promise<void> {
     : {};
   const db = await connectDb();
   try {
-    for (const key of PINNED) {
-      const previous = await setAppSetting(db, key, true);
+    for (const [key, value] of Object.entries(PINNED_FEATURES)) {
+      const previous = await setAppSetting(db, key, value);
       if (!(key in saved)) saved[key] = previous ?? null;
     }
   } finally {
