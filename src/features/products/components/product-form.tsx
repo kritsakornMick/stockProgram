@@ -3,7 +3,7 @@
 import { ActionForm } from "@/components/action-form";
 import { PackagePlusIcon, SaveIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -18,11 +18,16 @@ import { useFeatures } from "@/components/features-provider";
 import { LinkButton } from "@/components/link-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
-import type { CustomerOption } from "@/features/customers/queries";
+import type { CustomerTrackingOption } from "@/features/customers/queries";
 import {
   createProductAction,
   updateProductAction,
 } from "@/features/products/actions";
+import {
+  ExplicitTrackingInputs,
+  TrackingBoxes,
+  useTrackingBoxes,
+} from "@/features/products/components/tracking-boxes";
 
 export type ProductDefaults = {
   id?: string;
@@ -43,32 +48,23 @@ export type ProductDefaults = {
   trackSerial?: boolean;
 };
 
-function flagValue(value: boolean | undefined, mode: "create" | "edit") {
-  if (mode === "create") return "default";
-  return value ? "yes" : "no";
-}
-
+// Editing a product: the current value, changed explicitly.
 function FlagSelect({
   id,
   label,
   hint,
-  mode,
   value,
   error,
 }: {
   id: string;
   label: string;
   hint: string;
-  mode: "create" | "edit";
   value: boolean | undefined;
   error?: string;
 }) {
   return (
     <FormField label={label} htmlFor={id} hint={hint} error={error}>
-      <NativeSelect id={id} name={id} defaultValue={flagValue(value, mode)}>
-        {mode === "create" ? (
-          <option value="default">ตามค่าเริ่มต้นของเจ้าของสินค้า</option>
-        ) : null}
+      <NativeSelect id={id} name={id} defaultValue={value ? "yes" : "no"}>
         <option value="yes">เปิด</option>
         <option value="no">ปิด</option>
       </NativeSelect>
@@ -79,10 +75,13 @@ function FlagSelect({
 export function ProductForm({
   mode,
   customers = [],
+  serialDefault = false,
   defaults = {},
 }: {
   mode: "create" | "edit";
-  customers?: CustomerOption[];
+  customers?: CustomerTrackingOption[];
+  // The app setting serial_default_new_products (used when the customer has no serial default)
+  serialDefault?: boolean;
   defaults?: ProductDefaults;
 }) {
   const router = useRouter();
@@ -92,6 +91,12 @@ export function ProductForm({
     null,
   );
   const fieldErrors = state?.ok === false ? state.fieldErrors : undefined;
+  const [customerId, setCustomerId] = useState(defaults.customerId ?? "");
+  const tracking = useTrackingBoxes(
+    customers.find((item) => item.id === customerId) ?? null,
+    customerId,
+    serialDefault,
+  );
 
   useEffect(() => {
     if (!state?.ok) return;
@@ -122,6 +127,9 @@ export function ProductForm({
       {defaults.id ? (
         <input type="hidden" name="id" value={defaults.id} />
       ) : null}
+      {mode === "create" ? (
+        <ExplicitTrackingInputs explicit={tracking.explicit} />
+      ) : null}
 
       <FormSection title="ข้อมูลสินค้า">
         <FormGrid>
@@ -137,7 +145,8 @@ export function ProductForm({
               <NativeSelect
                 id="customerId"
                 name="customerId"
-                defaultValue={defaults.customerId ?? ""}
+                value={customerId}
+                onChange={(event) => setCustomerId(event.target.value)}
               >
                 <option value="">เลือกเจ้าของสินค้า</option>
                 {customers.map((customer) => (
@@ -275,36 +284,43 @@ export function ProductForm({
             />
           </FormField>
         </FormGrid>
-        {features.lots ? (
-          <FormGrid>
-            <FlagSelect
-              id="trackLots"
-              label="ติดตามล็อต"
-              hint="เก็บเลขล็อตการผลิตของสินค้า"
-              mode={mode}
-              value={defaults.trackLots}
-              error={fieldErrors?.trackLots}
-            />
-            <FlagSelect
-              id="trackExpiry"
-              label="ติดตามวันหมดอายุ (BBD)"
-              hint="เก็บวันหมดอายุของแต่ละล็อต ต้องเปิดการติดตามล็อตด้วย"
-              mode={mode}
-              value={defaults.trackExpiry}
-              error={fieldErrors?.trackExpiry}
-            />
-          </FormGrid>
-        ) : null}
-        {features.serials ? (
-          <FlagSelect
-            id="trackSerial"
-            label="ติดตามเลขประจำเครื่อง (Serial)"
-            hint="ต้องสแกนเลขประจำเครื่องทุกชิ้นตอนรับเข้าและตอนหยิบ เปลี่ยนไม่ได้เมื่อสินค้ามีสต็อกหรือประวัติ Serial แล้ว"
-            mode={mode}
-            value={defaults.trackSerial}
-            error={fieldErrors?.trackSerial}
+        {mode === "create" ? (
+          <TrackingBoxes
+            state={tracking.state}
+            onChange={tracking.set}
+            customerChosen={customerId !== ""}
           />
-        ) : null}
+        ) : (
+          <>
+            {features.lots ? (
+              <FormGrid>
+                <FlagSelect
+                  id="trackLots"
+                  label="ติดตามล็อต"
+                  hint="เก็บเลขล็อตการผลิตของสินค้า"
+                  value={defaults.trackLots}
+                  error={fieldErrors?.trackLots}
+                />
+                <FlagSelect
+                  id="trackExpiry"
+                  label="ติดตามวันหมดอายุ (BBD)"
+                  hint="เก็บวันหมดอายุของแต่ละล็อต ต้องเปิดการติดตามล็อตด้วย"
+                  value={defaults.trackExpiry}
+                  error={fieldErrors?.trackExpiry}
+                />
+              </FormGrid>
+            ) : null}
+            {features.serials ? (
+              <FlagSelect
+                id="trackSerial"
+                label="ติดตามเลขประจำเครื่อง (Serial)"
+                hint="ต้องสแกนเลขประจำเครื่องทุกชิ้นตอนรับเข้าและตอนหยิบ เปลี่ยนไม่ได้เมื่อสินค้ามีสต็อกหรือประวัติ Serial แล้ว"
+                value={defaults.trackSerial}
+                error={fieldErrors?.trackSerial}
+              />
+            ) : null}
+          </>
+        )}
       </MoreFields>
 
       <div className="flex flex-wrap gap-2">

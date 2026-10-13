@@ -3,14 +3,26 @@ import { Suspense } from "react";
 
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { listCustomerOptions } from "@/features/customers/queries";
+import {
+  getSerialDefaultSetting,
+  listCustomerTrackingOptions,
+} from "@/features/customers/queries";
 import { ProductForm } from "@/features/products/components/product-form";
 
 export const metadata: Metadata = { title: "เพิ่มสินค้า · Pinnacle Express" };
 
 async function NewProduct() {
-  const customers = await listCustomerOptions();
-  return <ProductForm mode="create" customers={customers} />;
+  const [customers, serialDefault] = await Promise.all([
+    listCustomerTrackingOptions(),
+    getSerialDefaultSetting(),
+  ]);
+  return (
+    <ProductForm
+      mode="create"
+      customers={customers}
+      serialDefault={serialDefault}
+    />
+  );
 }
 
 export default function NewProductPage() {
