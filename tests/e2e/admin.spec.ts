@@ -135,7 +135,10 @@ test("admin creates a customer user, who must change the temporary password, the
 
 test("admin cannot deactivate or demote themselves", async ({ page }) => {
   await page.goto("/admin/users");
-  const adminRow = page.locator("tr", { hasText: "admin@seed.example.com" });
+  // The exact address: "demo-admin@seed.example.com" and others contain it as a substring.
+  const adminRow = page.locator("tr").filter({
+    has: page.getByText("admin@seed.example.com", { exact: true }),
+  });
   await adminRow.getByRole("link", { name: "แก้ไข" }).click();
   await expect(
     page.getByText("คุณไม่สามารถปิดใช้งานหรือลดสิทธิ์ของตัวเองได้"),
