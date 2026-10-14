@@ -17,9 +17,8 @@ import type {
 import { createGuardedClient } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 
-// Read helpers of the billing pages. Admin pages use an admin client (row-level security shows the
-// billing tables to a verified admin only); the portal helpers use a customer client, so the same
-// policies show only the customer's own finalized invoices.
+// Read helpers of the billing pages. They use an admin client (row-level security shows the billing
+// tables to a verified admin only). A customer sees no invoice at all (owner decision 2026-10-14).
 
 function isInvoiceStatus(value: string): value is InvoiceStatus {
   return value === "draft" || value === "finalized" || value === "void";
@@ -71,18 +70,13 @@ function toHeader(row: InvoiceRow): InvoiceHeader {
   };
 }
 
-async function loadInvoiceFor(
-  roles: readonly ("admin" | "staff" | "customer")[],
-  invoiceId: string,
-  withAdjustments: boolean,
-): Promise<{
+// One invoice for an admin (any status).
+export async function loadAdminInvoice(invoiceId: string): Promise<{
   invoice: InvoiceHeader;
   lines: InvoiceLine[];
   adjustments: InvoiceAdjustment[];
 } | null> {
-  const supabase = await createGuardedClient(roles, {
-    mfa: roles.includes("admin"),
-  });
+  const supabase = await createGuardedClient(["admin"], { mfa: true });
   const { data: row, error } = await supabase
     .from("invoices")
     .select(INVOICE_COLUMNS)
@@ -101,13 +95,11 @@ async function loadInvoiceFor(
       )
       .eq("invoice_id", invoiceId)
       .order("sort_order"),
-    withAdjustments
-      ? supabase
-          .from("invoice_adjustments")
-          .select("id, description_th, quantity, unit_price, reason")
-          .eq("invoice_id", invoiceId)
-          .order("created_at")
-      : Promise.resolve({ data: [], error: null }),
+    supabase
+      .from("invoice_adjustments")
+      .select("id, description_th, quantity, unit_price, reason")
+      .eq("invoice_id", invoiceId)
+      .order("created_at"),
   ]);
   if (lines.error || adjustments.error) {
     logger.error(
@@ -142,16 +134,6 @@ async function loadInvoiceFor(
       ),
     })),
   };
-}
-
-// One invoice for an admin (any status).
-export function loadAdminInvoice(invoiceId: string) {
-  return loadInvoiceFor(["admin"], invoiceId, true);
-}
-
-// One finalized invoice of the signed-in customer (row-level security: nothing else is visible).
-export function loadPortalInvoice(invoiceId: string) {
-  return loadInvoiceFor(["customer"], invoiceId, false);
 }
 
 // Every customer with the invoice of one month (the draft or the finalized one) and how many were
@@ -250,44 +232,5 @@ export async function loadBillingSettings(): Promise<{
   return {
     vatRate: typeof vat === "number" ? vat : 7,
     profile: parseCompanyProfile(byKey.get("company_profile")),
-  };
-}
-
-// The signed-in customer's finalized invoices, newest month first.
-export async function loadPortalInvoices(): Promise<{
-  rows: {
-    id: string;
-    invoiceNo: string;
-    periodMonth: string;
-    total: number;
-    finalizedAt: string | null;
-  }[];
-  failed: boolean;
-}> {
-  const supabase = await createGuardedClient(["customer"]);
-  const { data, error } = await supabase
-    .from("invoices")
-    .select("id, invoice_no, period_month, total, finalized_at")
-    .order("period_month", { ascending: false })
-    .limit(60);
-  if (error) {
-    logger.error("billing.portal_list_failed", error);
-    return { rows: [], failed: true };
-  }
-  return {
-    failed: false,
-    rows: data.flatMap((row) =>
-      row.invoice_no
-        ? [
-            {
-              id: row.id,
-              invoiceNo: row.invoice_no,
-              periodMonth: row.period_month,
-              total: Number(row.total),
-              finalizedAt: row.finalized_at,
-            },
-          ]
-        : [],
-    ),
   };
 }

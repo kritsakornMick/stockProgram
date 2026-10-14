@@ -11,6 +11,7 @@ import {
   reactivateProductAction,
 } from "@/features/products/actions";
 import { PackSizes } from "@/features/products/components/pack-sizes";
+import { loadProductPrices, priceOf } from "@/features/products/prices";
 import { ProductForm } from "@/features/products/components/product-form";
 import { logger } from "@/lib/logger";
 import { createGuardedClient } from "@/lib/auth";
@@ -30,7 +31,9 @@ async function EditProduct({
   const [product, uoms] = await Promise.all([
     supabase
       .from("products")
-      .select("*, customers(code, name)")
+      .select(
+        "id, customer_id, sku, name, description, unit, barcode, qr_code, reorder_point, track_lots, track_expiry, track_serial, is_active, created_at, updated_at, customers(code, name)",
+      )
       .eq("id", id)
       .maybeSingle(),
     supabase
@@ -42,6 +45,8 @@ async function EditProduct({
   if (product.error) logger.error("product.edit_failed", product.error);
   const row = product.data;
   if (!row) notFound();
+  // The cost and the price have no select grant; staff read them by function.
+  const price = priceOf(await loadProductPrices(supabase, [id]), id);
 
   return (
     <div className="flex flex-col gap-8">
@@ -57,9 +62,9 @@ async function EditProduct({
           barcode: row.barcode,
           reorderPoint: row.reorder_point,
           standardCost:
-            row.standard_cost === null ? "" : String(row.standard_cost),
+            price.standardCost === null ? "" : String(price.standardCost),
           sellingPrice:
-            row.selling_price === null ? "" : String(row.selling_price),
+            price.sellingPrice === null ? "" : String(price.sellingPrice),
           trackLots: row.track_lots,
           trackExpiry: row.track_expiry,
           trackSerial: row.track_serial,

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { loadExpectedCosts } from "@/features/products/prices";
 import type { ReconciliationRow } from "@/features/stock/types";
 import { createGuardedClient } from "@/lib/auth";
 import { logger } from "@/lib/logger";
@@ -107,7 +108,7 @@ export async function loadReceipt(id: string): Promise<{
     supabase
       .from("inbound_receipt_expected")
       .select(
-        "product_id, lot_no, expiry_date, expected_qty, unit_cost, products(sku, name)",
+        "id, product_id, lot_no, expiry_date, expected_qty, products(sku, name)",
       )
       .eq("receipt_id", id)
       .order("product_id")
@@ -127,6 +128,8 @@ export async function loadReceipt(id: string): Promise<{
   if (lines.error) logger.error("receiving.lines_failed", lines.error);
   const row = receipt.data;
   if (!row) return null;
+  // The expected cost has no select grant; staff read it by function.
+  const expectedCosts = await loadExpectedCosts(supabase, id);
 
   return {
     receipt: {
@@ -153,7 +156,7 @@ export async function loadReceipt(id: string): Promise<{
       lotNo: line.lot_no,
       expiryDate: line.expiry_date,
       expectedQty: line.expected_qty,
-      unitCost: line.unit_cost,
+      unitCost: expectedCosts.get(line.id) ?? null,
     })),
     lines: (lines.data ?? []).map((line) => ({
       id: line.id,

@@ -20,6 +20,7 @@ import type {
   ProductHit,
   ReturnableOrder,
 } from "@/features/orders/types";
+import { loadProductPrices, priceOf } from "@/features/products/prices";
 import { searchFilter } from "@/features/products/search";
 import { authorizeAction } from "@/lib/auth";
 import { rpc } from "@/lib/db/rpc";
@@ -479,7 +480,7 @@ export async function searchProductsAction(
   const { data, error } = await supabase
     .from("products")
     .select(
-      "id, sku, name, unit, selling_price, product_uoms(uom, label, qty_per_unit, is_active)",
+      "id, sku, name, unit, product_uoms(uom, label, qty_per_unit, is_active)",
     )
     .eq("customer_id", parsed.data.customerId)
     .eq("is_active", true)
@@ -490,6 +491,11 @@ export async function searchProductsAction(
     logger.error("orders.product_search_failed", error);
     return fail(actionError("UNKNOWN"));
   }
+  // The selling price has no select grant; staff read it by function.
+  const prices = await loadProductPrices(
+    supabase,
+    data.map((row) => row.id),
+  );
   return {
     ok: true,
     data: data.map((row) => ({
@@ -497,7 +503,7 @@ export async function searchProductsAction(
       sku: row.sku,
       name: row.name,
       unit: row.unit,
-      sellingPrice: row.selling_price,
+      sellingPrice: priceOf(prices, row.id).sellingPrice,
       uoms: row.product_uoms
         .filter((uom) => uom.is_active)
         .map((uom) => ({

@@ -3002,6 +3002,13 @@ export type Database = {
         Args: { p_bucket: string; p_limit: number; p_window_seconds: number };
         Returns: boolean;
       };
+      receipt_expected_costs: {
+        Args: { p_receipt_id: string };
+        Returns: {
+          expected_id: string;
+          unit_cost: number;
+        }[];
+      };
       receive_return: {
         Args: {
           p_carrier_tracking_no: string;

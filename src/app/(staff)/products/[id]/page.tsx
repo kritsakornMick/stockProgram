@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { QrSvg } from "@/components/qr-svg";
 import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { loadProductPrices, priceOf } from "@/features/products/prices";
 import { ProductCostTab } from "@/features/stock/components/product-cost-tab";
 import { AddLotForm } from "@/features/products/components/add-lot-form";
 import {
@@ -60,7 +61,9 @@ async function ProductDetail({
   const [product, lots, uoms] = await Promise.all([
     supabase
       .from("products")
-      .select("*, customers(code, name)")
+      .select(
+        "id, customer_id, sku, name, description, unit, barcode, qr_code, reorder_point, track_lots, track_expiry, track_serial, is_active, created_at, updated_at, customers(code, name)",
+      )
       .eq("id", id)
       .maybeSingle(),
     supabase
@@ -78,6 +81,8 @@ async function ProductDetail({
   if (product.error) logger.error("product.detail_failed", product.error);
   const row = product.data;
   if (!row) notFound();
+  // The cost and the price have no select grant; staff read them by function.
+  const price = priceOf(await loadProductPrices(supabase, [id]), id);
 
   if (tab !== "info") {
     return (
@@ -89,7 +94,7 @@ async function ProductDetail({
           <ProductCostTab
             productId={id}
             customerId={row.customer_id}
-            standardCost={row.standard_cost}
+            standardCost={price.standardCost}
             unit={row.unit}
             canRevalue={user.adminRights}
           />
@@ -123,16 +128,16 @@ async function ProductDetail({
             <span className="font-mono">{row.barcode ?? "-"}</span>
           </Info>
           <Info label="ต้นทุนมาตรฐาน">
-            {row.standard_cost === null
+            {price.standardCost === null
               ? "-"
-              : `${formatUnitCost(row.standard_cost)} บาท/${row.unit}`}
+              : `${formatUnitCost(price.standardCost)} บาท/${row.unit}`}
           </Info>
           <Info label="ราคาขาย">
-            {row.selling_price === null
+            {price.sellingPrice === null
               ? "-"
-              : row.selling_price === 0
+              : price.sellingPrice === 0
                 ? "ไม่คิดราคา (0 บาท)"
-                : `${formatAmount(row.selling_price)} บาท/${row.unit}`}
+                : `${formatAmount(price.sellingPrice)} บาท/${row.unit}`}
           </Info>
           <Info label="จุดสั่งเติม">
             {row.reorder_point.toLocaleString("th-TH")} {row.unit}

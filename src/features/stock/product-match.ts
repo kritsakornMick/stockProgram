@@ -4,7 +4,7 @@ import type { ProductMatch } from "@/features/stock/types";
 // screens use. Shared by the lookup actions.
 
 export const PRODUCT_SELECT =
-  "id, sku, name, unit, customer_id, qr_code, barcode, is_active, track_lots, track_expiry, track_serial, standard_cost, selling_price, customers(code), product_uoms(uom, label, qty_per_unit, is_active)";
+  "id, sku, name, unit, customer_id, qr_code, barcode, is_active, track_lots, track_expiry, track_serial, customers(code), product_uoms(uom, label, qty_per_unit, is_active)";
 
 export type ProductRow = {
   id: string;
@@ -18,8 +18,6 @@ export type ProductRow = {
   track_lots: boolean;
   track_expiry: boolean;
   track_serial: boolean;
-  standard_cost: number | null;
-  selling_price: number | null;
   customers: { code: string } | null;
   product_uoms: {
     uom: string;
@@ -46,8 +44,9 @@ export function toProductMatch(
     trackLots: row.track_lots,
     trackExpiry: row.track_expiry,
     trackSerial: row.track_serial,
-    standardCost: row.standard_cost,
-    sellingPrice: row.selling_price,
+    // Filled in by withProductPrices (staff only; the columns have no select grant).
+    standardCost: null,
+    sellingPrice: null,
     uoms: row.product_uoms
       .filter((uom) => uom.is_active)
       .map((uom) => ({

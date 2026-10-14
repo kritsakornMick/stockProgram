@@ -28,6 +28,7 @@ import type {
   StockRow,
   TransferResult,
 } from "@/features/stock/types";
+import { withProductPrices } from "@/features/products/prices";
 import {
   PRODUCT_SELECT,
   toProductMatch,
@@ -536,7 +537,10 @@ export async function lookupProductAction(
       }
     }
   }
-  return { ok: true, data: [...found.values()] };
+  return {
+    ok: true,
+    data: await withProductPrices(supabase, [...found.values()]),
+  };
 }
 
 export async function lookupLocationAction(

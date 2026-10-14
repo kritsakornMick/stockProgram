@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { withProductPrices } from "@/features/products/prices";
 import {
   PRODUCT_SELECT,
   toProductMatch,
@@ -84,8 +85,11 @@ export async function searchProductsAction(
   }
   return {
     ok: true,
-    data: ((data ?? []) as unknown as ProductRow[]).map((row) =>
-      toProductMatch(row, null),
+    data: await withProductPrices(
+      supabase,
+      ((data ?? []) as unknown as ProductRow[]).map((row) =>
+        toProductMatch(row, null),
+      ),
     ),
   };
 }

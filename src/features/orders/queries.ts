@@ -8,6 +8,7 @@ import type {
   OrderReturnRow,
   PickSuggestion,
 } from "@/features/orders/types";
+import { loadOrderItemPrices } from "@/features/products/prices";
 import { searchPattern } from "@/features/products/search";
 import { createGuardedClient } from "@/lib/auth";
 import {
@@ -152,7 +153,7 @@ export async function loadOrder(id: string): Promise<LoadedOrder | null> {
     supabase
       .from("order_items")
       .select(
-        "id, product_id, qty, picked_qty, returned_qty, unit_price, products(sku, name, unit, track_serial, track_lots)",
+        "id, product_id, qty, picked_qty, returned_qty, products(sku, name, unit, track_serial, track_lots)",
       )
       .eq("order_id", id)
       .order("id"),
@@ -168,6 +169,8 @@ export async function loadOrder(id: string): Promise<LoadedOrder | null> {
   const row = orderResult.data;
   if (!row) return null;
 
+  // The line price has no select grant; staff read it by function.
+  const itemPrices = await loadOrderItemPrices(supabase, id);
   const items = (itemResult.data ?? []).map((item): OrderItemRow => ({
     id: item.id,
     productId: item.product_id,
@@ -179,7 +182,7 @@ export async function loadOrder(id: string): Promise<LoadedOrder | null> {
     qty: item.qty,
     pickedQty: item.picked_qty,
     returnedQty: item.returned_qty,
-    unitPrice: item.unit_price,
+    unitPrice: itemPrices.get(item.id) ?? null,
   }));
 
   const itemIds = items.map((item) => item.id);

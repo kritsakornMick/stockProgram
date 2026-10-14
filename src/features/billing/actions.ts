@@ -46,7 +46,7 @@ function invalid<T>(message?: string): ActionResult<T> {
 }
 
 function revalidateBilling(invoiceId?: string) {
-  for (const path of ["/admin/billing", "/dashboard", "/portal/invoices"]) {
+  for (const path of ["/admin/billing", "/dashboard"]) {
     revalidatePath(path);
   }
   if (invoiceId) revalidatePath(`/admin/billing/invoices/${invoiceId}`);

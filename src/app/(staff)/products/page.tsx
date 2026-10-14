@@ -27,6 +27,7 @@ import {
   encodeCursor,
   searchFilter,
 } from "@/features/products/search";
+import { loadProductPrices, priceOf } from "@/features/products/prices";
 import { logger } from "@/lib/logger";
 import { createGuardedClient } from "@/lib/auth";
 import { formatAmount, formatUnitCost, isFreePrice } from "@/lib/money";
@@ -180,7 +181,7 @@ async function ProductList({ params }: { params: Params }) {
   let query = supabase
     .from("products")
     .select(
-      "id, sku, name, unit, barcode, qr_code, is_active, track_lots, track_expiry, track_serial, standard_cost, selling_price, customers(code)",
+      "id, sku, name, unit, barcode, qr_code, is_active, track_lots, track_expiry, track_serial, customers(code)",
     )
     .order("sku", { ascending: true })
     .order("id", { ascending: true })
@@ -205,7 +206,15 @@ async function ProductList({ params }: { params: Params }) {
   }
 
   const hasMore = data.length > PAGE_SIZE;
-  const page = data.slice(0, PAGE_SIZE) as ProductRow[];
+  const page = data.slice(0, PAGE_SIZE) as unknown as Omit<
+    ProductRow,
+    "standard_cost" | "selling_price"
+  >[];
+  // The cost and the price have no select grant; staff read them by function (one call per page).
+  const prices = await loadProductPrices(
+    supabase,
+    page.map((row) => row.id),
+  );
   // The stock of the whole page in one query.
   const stockResult = await supabase.rpc("stock_for_products", {
     p_product_ids: page.map((row) => row.id),
@@ -217,8 +226,11 @@ async function ProductList({ params }: { params: Params }) {
   );
   const rows = page.map((row) => {
     const stock = stockById.get(row.id);
+    const price = priceOf(prices, row.id);
     return {
       ...row,
+      standard_cost: price.standardCost,
+      selling_price: price.sellingPrice,
       isLow: lowIds.has(row.id),
       totalEa: Number(stock?.total_ea ?? 0),
       packUom: stock?.pack_uom ?? null,

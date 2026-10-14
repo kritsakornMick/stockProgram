@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { withProductPrices } from "@/features/products/prices";
 import {
   PRODUCT_SELECT,
   toProductMatch,
@@ -224,13 +225,15 @@ export async function scanLookupAction(
       }
     }
   }
-  if (found.size > 1) {
+  // The cost and the selling price are not selectable columns; staff read them by function.
+  const matches = await withProductPrices(supabase, [...found.values()]);
+  if (matches.length > 1) {
     return {
       ok: true,
-      data: { kind: "choices", products: [...found.values()] },
+      data: { kind: "choices", products: matches },
     };
   }
-  const only = [...found.values()][0];
+  const only = matches[0];
   if (only) {
     const card = await productCard(only);
     return card.ok
