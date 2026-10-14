@@ -8,7 +8,8 @@ The app now shows a simple SKU stock system. Everything else is **hidden, not de
 - Header quick actions: + รับสินค้า, + ส่งของออก
 - Dashboard: on-hand total, รอส่ง, ส่งแล้ววันนี้, recent activity
 - Reports: สต็อกคงเหลือ, การเคลื่อนไหวสต็อก, สินค้าที่รับเข้า, รายการส่งของออก (each with Excel)
-- Customer portal: สต็อก, สินค้าที่รับเข้า, รายการส่งของ (tracking link), Excel for each, no money
+- Customer portal: สต็อก, สินค้าที่รับเข้า, รายการส่งของ (tracking link, recipient phone), Excel for each, no money
+- Returned parcels go back into stock with ปรับยอดสต็อก and the reason รับคืน. Cancel is only for รอส่ง; shipped parcels use ตีกลับ. The undo button of ถึงแล้ว / ตีกลับ shows only on the Bangkok day the status was set
 
 ## How things are hidden
 
@@ -19,7 +20,8 @@ The app now shows a simple SKU stock system. Everything else is **hidden, not de
 | billing, invoices, rate cards | switch `billing` (also in admin settings) |
 | pack sizes | switch `pack_sizes` (product form, receive screen) |
 | serials, receive by invoice | existing switches `serials`, `invoice_receiving` |
-| move/transfer, labels/QR, scan lookup, stock import, location management, client-format/sales/value/aging/expiring reports, notification bell | no switch: just not linked (pages stay in the code and reachable by URL) |
+| move/transfer, labels/QR, scan lookup, stock import file, location management (`/admin/warehouses`), cost revaluation, client-format/sales/value/aging/expiring reports | switch `advanced_tools` ("เครื่องมือเพิ่มเติมของคลัง", default off): the pages and downloads answer 404 and the database functions raise `FEATURE_DISABLED`; with it on they come back in เพิ่มเติม and in the report hub |
+| notification bell | just not linked |
 
 Switches live in the settings page (admin) and are read through `app_features()`.
 

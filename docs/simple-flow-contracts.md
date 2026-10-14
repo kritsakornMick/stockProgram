@@ -54,9 +54,10 @@ or the issue number while there is none.
 | `feature_counts`            | off | `create_stock_count`, `submit_count_line`, `submit_stock_count`, `approve_stock_count`           |
 | `feature_billing`           | off | `generate_invoice_draft`, `finalize_invoice`, `void_invoice`, `add_invoice_adjustment`, `remove_invoice_adjustment`, `save_rate_card` |
 | `feature_pack_sizes`        | off | creating or changing a pack size (`product_uoms` insert / update, so also quick create and import) and any quantity or price typed in a pack unit (`uom` other than the base unit) |
+| `feature_advanced_tools`    | off | "เครื่องมือเพิ่มเติมของคลัง": `transfer_stock`, `import_stock`, `revalue_cost_pool`, `report_client_stock`, `report_client_movements`, `report_sales_by_product`, `report_sales_daily`, `report_value_by_activity`, `report_value_by_activity_documents`, `report_loss_value`, `report_aging`, `report_aging_summary`, `report_expiring`, and insert / update of `warehouses` and `locations` by a signed-in user (trigger) |
 
 With a switch off these functions raise `FEATURE_DISABLED` (the check is their first statement).
-Existing data is kept. The four new switches have no `FEATURE_IN_USE` guard. The shipment functions
+Existing data is kept. The five new switches have no `FEATURE_IN_USE` guard. The shipment functions
 do not depend on any switch. A missing setting row counts as ON (`private.feature_enabled`); the
 migration inserts the four rows as off.
 
@@ -65,12 +66,12 @@ migration inserts the four rows as off.
 ```json
 {
   "lots": true, "serials": false, "invoice_receiving": false, "portal": true,
-  "orders": false, "counts": false, "billing": false, "pack_sizes": false
+  "orders": false, "counts": false, "billing": false, "pack_sizes": false,
+  "advanced_tools": false
 }
 ```
 
-`src/lib/features.ts` (`Features`, `FEATURE_DEFINITIONS`, `parseFeatures`) still knows only the first
-four keys and must be extended by the screens (its zod schema ignores the new keys).
+`src/lib/features.ts` (`Features`, `FEATURE_DEFINITIONS`, `parseFeatures`) knows all nine keys.
 
 ## ship_out (staff)
 
@@ -203,13 +204,13 @@ A sheet with a header row and these columns (the screen maps them to the JSON ke
 public.portal_shipments(p_from date default null, p_to date default null, p_search text default null,
                         p_cursor text default null, p_limit integer default 50)
 returns table (sort_key text, issue_no text, created_at timestamptz, recipient_name text,
-               recipient_address text, recipient_postcode text, carrier text, carrier_tracking_no text,
+               recipient_phone text, recipient_address text, recipient_postcode text, carrier text, carrier_tracking_no text,
                delivery_status text, delivered_at timestamptz, items jsonb)
 ```
 
 The caller's own shipments (the customer comes from the session), newest first, all five statuses.
 `items` = `[{ "sku": text, "name": text, "qty_ea": integer }]` (quantities taken out; a cancelled shipment
-shows the original quantities). No phone number, no money, no internal id: `issue_no` identifies a row.
+shows the original quantities). The recipient phone number is included (owner decision 2026-10-15); still no money and no internal id: `issue_no` identifies a row.
 `p_from` / `p_to` are Bangkok dates on the creation time. `p_search` (<= 100 characters) matches issue
 number, recipient name, tracking number, SKU or product name. Pagination is keyset: pass the `sort_key`
 of the last row as `p_cursor`; `p_limit` 1 to 200.
@@ -248,6 +249,6 @@ their own products (column grant). The stock and portal list functions do not re
 
 ## Test pins
 
-DB tests switch all four new switches on (end of `supabase/tests/_helpers.sql`); the E2E global setup
+DB tests switch all five new switches on (end of `supabase/tests/_helpers.sql`); the E2E global setup
 and the concurrency runner pin them through `PINNED_FEATURES` in `scripts/lib/app-settings.ts`; the seed and
 demo scripts switch them on while they run and restore the owner's values.
