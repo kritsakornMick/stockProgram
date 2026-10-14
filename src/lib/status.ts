@@ -14,6 +14,7 @@ import {
   PackageIcon,
   SendIcon,
   TruckIcon,
+  Undo2Icon,
   XCircleIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -46,6 +47,32 @@ export const STATUS_MAP = {
   "order.cancelled": {
     label: "ยกเลิก",
     tone: "danger-soft",
+    icon: XCircleIcon,
+  },
+  // shipments (the simple flow): รอส่ง, ส่งแล้ว, ถึงแล้ว, ตีกลับ, ยกเลิก
+  "shipment.pending": {
+    label: "รอส่ง",
+    tone: "warning-soft",
+    icon: ClockIcon,
+  },
+  "shipment.shipped": {
+    label: "ส่งแล้ว",
+    tone: "info-soft",
+    icon: TruckIcon,
+  },
+  "shipment.delivered": {
+    label: "ถึงแล้ว",
+    tone: "success",
+    icon: CheckCircle2Icon,
+  },
+  "shipment.returned": {
+    label: "ตีกลับ",
+    tone: "danger-soft",
+    icon: Undo2Icon,
+  },
+  "shipment.cancelled": {
+    label: "ยกเลิก",
+    tone: "neutral",
     icon: XCircleIcon,
   },
   // flags
