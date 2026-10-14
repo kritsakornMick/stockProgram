@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import { expect, test, type Page } from "@playwright/test";
 
 import { storageStatePath } from "./auth-state";
-import { bangkokDate } from "./helpers";
+import { bangkokDate, setFeatureSwitch } from "./helpers";
 import {
   openReceipt,
   receiveEa,
@@ -211,6 +211,24 @@ test("5. the list filters by status and the report exports to Excel", async ({
 test("6. the reports hub lists the four reports and no money report", async ({
   page,
 }) => {
+  // The E2E run pins the advanced tools ON; the simple flow has them OFF, which is what this checks.
+  const previous = await setFeatureSwitch("feature_advanced_tools", false);
+  try {
+    await expectSimpleHub(page);
+  } finally {
+    await setFeatureSwitch("feature_advanced_tools", previous);
+  }
+  // the goods-received report exports as well
+  const to = bangkokDate();
+  const from = bangkokDate(-30);
+  const received = await page.request.get(
+    `/api/reports/received?from=${from}&to=${to}`,
+  );
+  expect(received.status()).toBe(200);
+  expect(received.headers()["content-type"]).toContain("spreadsheetml");
+});
+
+async function expectSimpleHub(page: Page) {
   await page.goto("/reports");
   const hub = page.getByTestId("reports-index");
   for (const name of [
@@ -228,12 +246,4 @@ test("6. the reports hub lists the four reports and no money report", async ({
   ]) {
     await expect(hub.getByRole("link", { name })).toHaveCount(0);
   }
-  // the goods-received report exports as well
-  const to = bangkokDate();
-  const from = bangkokDate(-30);
-  const received = await page.request.get(
-    `/api/reports/received?from=${from}&to=${to}`,
-  );
-  expect(received.status()).toBe(200);
-  expect(received.headers()["content-type"]).toContain("spreadsheetml");
-});
+}
