@@ -353,12 +353,15 @@ begin
     v_r,
     format('[{"sku": "COST-IN", "qty": 10, "unit_cost": 12.5}, {"sku": "COST-INCS", "qty": 2, "uom": "CS", "unit_cost": 480, "cost_uom": "CS"}]')::jsonb,
     gen_random_uuid());
+  -- nobody reads that column through the API (a customer must not see costs), so the table owner checks it
+  perform tests.logout();
   perform tests.assert_eq(
     (select unit_cost from public.inbound_receipt_expected where receipt_id = v_r and product_id = v_p), 12.5::numeric,
     'the expected line stores the cost per EA');
   perform tests.assert_eq(
     (select unit_cost from public.inbound_receipt_expected where receipt_id = v_r and product_id = v_pcs), 20::numeric,
     'a cost per CS on the expected line is stored per EA');
+  perform tests.login_as(v_staff);
   perform tests.assert_eq(tests.recv_cost(v_r, v_pcs, v_recv, 2, null, null, 'CS') ->> 'unit_cost', '20.0000', 'receiving takes the cost of the expected line');
   v_res := tests.recv_cost(v_r, v_p, v_recv, 5, 15);
   perform tests.assert_eq(v_res ->> 'unit_cost', '15.0000', 'a typed cost wins over the expected line');
@@ -458,16 +461,18 @@ begin
   perform tests.logout();
 
   perform tests.login_as(v_ca);
-  perform tests.assert_eq(tests.visible(format('select 1 from public.cost_pools where product_id = %L', v_pa)), 1::bigint, 'customer A sees its own pool');
+  -- owner decision 2026-10-14: a customer sees no money, not even for its own products
+  perform tests.assert_eq(tests.visible(format('select 1 from public.cost_pools where product_id = %L', v_pa)), 0::bigint, 'customer A does not see the pool of its own product');
   perform tests.assert_eq(tests.visible(format('select 1 from public.cost_pools where product_id = %L', v_pb)), 0::bigint, 'customer A cannot see the pool of B');
   perform tests.assert_eq(tests.visible(format('select 1 from public.cost_revaluations where product_id = %L', v_pa)), 0::bigint, 'the reasons of corrections are internal');
-  perform tests.assert_eq((select standard_cost from public.products where id = v_pa) is null, true, 'customer A reads the product row (cost columns included) of its own product');
-  perform tests.assert_eq(tests.visible(format('select 1 from public.products where id = %L', v_pb)), 0::bigint, 'customer A cannot see the product of B, so not its standard cost');
+  perform tests.assert_eq(tests.visible(format('select 1 from public.products where id = %L', v_pa)), 1::bigint, 'customer A still reads the product row of its own product');
+  perform tests.assert_throws(format('select standard_cost from public.products where id = %L', v_pa), 'permission denied for table products');
+  perform tests.assert_eq(tests.visible(format('select 1 from public.products where id = %L', v_pb)), 0::bigint, 'customer A cannot see the product of B');
   perform tests.logout();
 
   perform tests.login_as(v_cb);
   perform tests.assert_eq(tests.visible(format('select 1 from public.cost_pools where product_id = %L', v_pa)), 0::bigint, 'customer B cannot see the pool of A');
-  perform tests.assert_eq(tests.visible(format('select 1 from public.cost_pools where product_id = %L', v_pb)), 1::bigint, 'customer B sees its own pool');
+  perform tests.assert_eq(tests.visible(format('select 1 from public.cost_pools where product_id = %L', v_pb)), 0::bigint, 'customer B does not see the pool of its own product either');
   perform tests.logout();
 
   perform tests.login_anon();

@@ -226,8 +226,8 @@ begin
   perform tests.assert_eq((v_res ->> 'lines')::integer, 3, 'three lines');
   perform tests.assert_eq(public.import_orders(v_a, v_w, v_rows, v_key), v_res, 'replay returns the same response');
   perform tests.assert_eq((select count(*) from public.orders where customer_id = v_a), 2::bigint, 'the replay created nothing');
-  perform tests.assert_eq((select unit_price from public.order_items i join public.orders o on o.id = i.order_id where o.order_no = 'IMP-1' and i.product_id = v_p1), 20.00, 'the product price is the default');
-  perform tests.assert_eq((select unit_price from public.order_items i join public.orders o on o.id = i.order_id where o.order_no = 'IMP-1' and i.product_id = v_p2), 0.00, 'a typed 0 is kept');
+  perform tests.assert_eq((select pr.unit_price from public.orders o join public.order_item_prices(o.id) pr on true join public.order_items i on i.id = pr.order_item_id where o.order_no = 'IMP-1' and i.product_id = v_p1), 20.00, 'the product price is the default');
+  perform tests.assert_eq((select pr.unit_price from public.orders o join public.order_item_prices(o.id) pr on true join public.order_items i on i.id = pr.order_item_id where o.order_no = 'IMP-1' and i.product_id = v_p2), 0.00, 'a typed 0 is kept');
   perform tests.assert_eq((select reserved from public.available_for_products(v_w, array[v_p1])), 5, 'the import reserved 2 + 3');
 
   v_before := (select count(*) from public.orders where customer_id = v_a);

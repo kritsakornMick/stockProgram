@@ -138,17 +138,15 @@ begin
     'client movements: no cost, no value');
   perform tests.logout();
 
-  -- the brand owner sees the same through the portal
+  -- the brand owner sees the same quantities through the portal, but no money (owner decision
+  -- 2026-10-14; the column shape of the portal functions is asserted in 495_customer_no_money)
   perform tests.login_as(v_cust);
   perform tests.assert(
-    (select unit_cost = 12.5 and value_thb = 75.00 from public.portal_stock() where material_code = 'VAL-DMG'),
-    'portal_stock: value of the sellable stock');
+    (select qty_ea = 6 from public.portal_stock() where material_code = 'VAL-DMG'),
+    'portal_stock: the quantity of the sellable stock');
   perform tests.assert(
-    (select stock_value_thb = 75.00 and lots_without_cost = 1 from public.portal_kpis()),
-    'portal_kpis: value without the damaged stock, one pool without a cost');
-  perform tests.assert(
-    (select unit_cost = 12.5 and value_thb = 125.00 from public.portal_client_movements(current_date - 1, current_date + 1) where material_code = 'VAL-DMG' and doc_type = 'receive'),
-    'portal_client_movements: value columns');
+    (select qty_ea = 10 from public.portal_client_movements(current_date - 1, current_date + 1) where material_code = 'VAL-DMG' and doc_type = 'receive'),
+    'portal_client_movements: the quantity');
   perform tests.logout();
 
   perform tests.login_as(v_staff);
@@ -223,22 +221,13 @@ begin
   perform tests.assert_throws(format('select * from public.report_value_by_activity(%L, %L, %L)', v_c, v_today - 1, v_today + 1), 'FORBIDDEN');
   perform tests.assert_throws(format('select * from public.report_stock_valuation(%L, null)', v_c), 'FORBIDDEN');
   perform tests.assert_throws(format('select * from public.report_loss_value(%L, %L, %L)', v_c, v_today - 1, v_today + 1), 'FORBIDDEN');
-  perform tests.assert(
-    (select value_thb = 270.00 from public.portal_value_by_activity(v_today - 1, v_today + 1) where row_kind = 'total'),
-    'the portal report: the owner sees its own value');
-  perform tests.assert_eq(
-    (select count(*) from public.portal_value_by_activity(v_today - 1, v_today + 1) where row_kind = 'row'), 2::bigint, 'two activity rows');
   perform tests.logout();
   perform tests.login_as(v_cust_other);
   perform tests.assert(
-    (select value_thb = 0 and issued_ea = 0 from public.portal_value_by_activity(v_today - 1, v_today + 1) where row_kind = 'total'),
-    'another brand owner sees none of it');
-  perform tests.assert(
-    (select stock_value_thb = 99900.00 from public.portal_kpis()),
-    'the other brand owner sees its own stock value only');
+    (select total_ea_on_hand > 0 from public.portal_kpis()),
+    'the other brand owner sees its own stock quantity');
   perform tests.logout();
   perform tests.login_anon();
-  perform tests.assert_throws(format('select * from public.portal_value_by_activity(%L, %L)', v_today - 1, v_today), 'permission denied for function portal_value_by_activity');
   perform tests.assert_throws(format('select * from public.report_stock_valuation(%L, null)', v_c), 'permission denied for function report_stock_valuation');
   perform tests.logout();
 

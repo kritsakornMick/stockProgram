@@ -27,6 +27,7 @@ declare
   v_count uuid;
   v_table text;
   v_n bigint;
+  v_user uuid;
 begin
   v_cust_a := tests.create_user('customer', v_a);
   v_cust_b := tests.create_user('customer', v_b);
@@ -73,28 +74,18 @@ begin
   end loop;
   perform tests.logout();
 
-  -- ---- a customer sees only its own FINALIZED invoices and their lines ----------------------------------------
-  perform tests.login_as(v_cust_a);
-  perform tests.assert_eq((select count(*) from public.invoices), 1::bigint, 'customer A sees one invoice');
-  perform tests.assert_eq((select id from public.invoices), v_fa, 'the finalized one of last month');
-  perform tests.assert((select invoice_no is not null and status = 'finalized' and total > 0 from public.invoices), 'with its number and total');
-  perform tests.assert_eq((select count(*) from public.invoice_lines), (select count(*) from public.invoice_lines where invoice_id = v_fa), 'only the lines of that invoice');
-  perform tests.assert((select count(*) > 0 from public.invoice_lines), 'and it has lines');
-  perform tests.assert_eq((select count(*) from public.invoices where id = v_da), 0::bigint, 'A cannot see its own draft');
-  perform tests.assert_eq((select count(*) from public.invoices where id = v_va), 0::bigint, 'nor its voided invoice');
-  perform tests.assert_eq((select count(*) from public.invoice_lines where invoice_id = v_da), 0::bigint, 'nor the lines of the draft');
-  perform tests.assert_eq((select count(*) from public.invoices where id = v_fb), 0::bigint, 'nor the invoice of customer B');
-  perform tests.assert_eq((select count(*) from public.invoice_lines where invoice_id = v_fb), 0::bigint, 'nor its lines');
-  perform tests.assert_eq((select count(*) from public.invoice_adjustments), 0::bigint, 'no manual-charge rows');
-  perform tests.assert_eq((select count(*) from public.rate_cards), 0::bigint, 'no rate cards');
-  perform tests.assert_eq((select count(*) from public.rate_card_lines), 0::bigint, 'no rate card lines');
-  perform tests.logout();
-  perform tests.login_as(v_cust_b);
-  perform tests.assert_eq((select count(*) from public.invoices), 1::bigint, 'customer B sees one invoice');
-  perform tests.assert_eq((select id from public.invoices), v_fb, 'its own');
-  perform tests.assert_eq((select count(*) from public.invoices where customer_id = v_a), 0::bigint, 'nothing of A');
-  perform tests.assert_eq((select count(*) from public.invoice_lines where invoice_id = v_fa), 0::bigint, 'none of the lines of A');
-  perform tests.logout();
+  -- ---- a customer sees no billing row at all (owner decision 2026-10-14: no money for customers) --------------
+  -- not even its own finalized invoice; invoices reach customers by other means
+  foreach v_user in array array[v_cust_a, v_cust_b] loop
+    perform tests.login_as(v_user);
+    foreach v_table in array array['invoices', 'invoice_lines', 'invoice_adjustments', 'rate_cards', 'rate_card_lines'] loop
+      execute format('select count(*) from public.%I', v_table) into v_n;
+      perform tests.assert_eq(v_n, 0::bigint, 'a customer sees no rows of ' || v_table);
+    end loop;
+    perform tests.assert_eq((select count(*) from public.invoices where id in (v_fa, v_fb, v_da, v_va)), 0::bigint, 'not even a finalized invoice by id');
+    perform tests.logout();
+  end loop;
+  perform tests.assert((select count(*) > 0 from public.invoices where id = v_fa and status = 'finalized'), 'the finalized invoice of A still exists for the owner of the data');
 
   -- ---- anonymous visitors ------------------------------------------------------------------------------------------
   perform tests.login_anon();

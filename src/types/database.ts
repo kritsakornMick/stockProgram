@@ -2846,6 +2846,13 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      order_item_prices: {
+        Args: { p_order_id: string };
+        Returns: {
+          order_item_id: string;
+          unit_price: number;
+        }[];
+      };
       order_pick_suggestions: {
         Args: { p_order_id: string };
         Returns: {
@@ -2889,8 +2896,6 @@ export type Database = {
           movement_date: string;
           qty_ea: number;
           received_date: string;
-          unit_cost: number;
-          value_thb: number;
         }[];
       };
       portal_documents: {
@@ -2917,33 +2922,14 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           expired_lots: number;
-          gross_profit_month_thb: number;
           issued_week_ea: number;
           lots_near_bbd: number;
-          lots_without_cost: number;
           open_documents: number;
+          orders_in_progress: number;
           received_week_ea: number;
-          sales_month_thb: number;
+          shipped_week: number;
           skus_with_stock: number;
-          stock_value_thb: number;
           total_ea_on_hand: number;
-        }[];
-      };
-      portal_sales_by_product: {
-        Args: { p_from: string; p_to: string };
-        Returns: {
-          cost_thb: number;
-          gross_profit_thb: number;
-          margin_pct: number;
-          product_id: string;
-          product_name: string;
-          qty_ea: number;
-          revenue_thb: number;
-          row_kind: string;
-          rows_without_cost: number;
-          rows_without_price: number;
-          sku: string;
-          unit: string;
         }[];
       };
       portal_stock: {
@@ -2958,19 +2944,14 @@ export type Database = {
           qty_damaged_ea: number;
           qty_ea: number;
           sort_key: string;
-          unit_cost: number;
-          value_thb: number;
         }[];
       };
-      portal_value_by_activity: {
-        Args: { p_from: string; p_to: string };
+      product_prices: {
+        Args: { p_product_ids: string[] };
         Returns: {
-          activity: string;
-          documents: number;
-          issued_ea: number;
-          row_kind: string;
-          rows_without_cost: number;
-          value_thb: number;
+          product_id: string;
+          selling_price: number;
+          standard_cost: number;
         }[];
       };
       product_value_summary: {

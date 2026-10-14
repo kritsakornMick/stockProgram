@@ -66,14 +66,14 @@ begin
   perform tests.logout();
 
   -- the merchant's own view, and nobody else's
+  -- (owner decision 2026-10-14: the merchant sees no sales; the portal KPIs count orders instead)
   perform tests.login_as(v_cust);
-  select * into v_row from public.portal_sales_by_product(v_today - 1, v_today + 1) r where r.row_kind = 'row';
-  perform tests.assert_eq(v_row.qty_ea, 7::bigint, 'portal sales count orders');
-  perform tests.assert_eq((select k.sales_month_thb from public.portal_kpis() k), 140.00, 'portal KPI counts orders');
+  perform tests.assert_eq((select k.orders_in_progress from public.portal_kpis() k), 0::bigint, 'portal KPI: no order in progress yet');
+  perform tests.assert_eq((select k.shipped_week from public.portal_kpis() k), 1::bigint, 'portal KPI: the shipped order counts this week');
   perform tests.logout();
   perform tests.login_as(v_other);
-  perform tests.assert_eq((select count(*) from public.portal_sales_by_product(v_today - 1, v_today + 1) r where r.row_kind = 'row'), 0::bigint, 'another merchant sees none of it');
-  perform tests.assert_eq((select k.sales_month_thb from public.portal_kpis() k), 0.00, 'another merchant has no sales');
+  perform tests.assert_eq((select k.shipped_week from public.portal_kpis() k), 0::bigint, 'another merchant has no shipped orders');
+  perform tests.assert_eq((select k.orders_in_progress from public.portal_kpis() k), 0::bigint, 'another merchant has no orders in progress');
   perform tests.logout();
 
   -- dashboard order numbers: one order in each state
@@ -91,6 +91,12 @@ begin
   perform tests.assert_eq(
     (select jsonb_build_array(k.created_today, k.pending, k.picking, k.packed, k.shipped_today, k.overdue) from public.dashboard_order_kpis(v_w) k),
     '[5, 2, 1, 1, 1, 1]'::jsonb, 'created today, pending, picking, packed, shipped today, overdue');
+  perform tests.logout();
+  perform tests.login_as(v_cust);
+  perform tests.assert_eq((select k.orders_in_progress from public.portal_kpis() k), 4::bigint, 'portal KPI: 2 pending + 1 picking + 1 packed');
+  perform tests.assert_eq((select k.shipped_week from public.portal_kpis() k), 1::bigint, 'portal KPI: still one shipped order');
+  perform tests.logout();
+  perform tests.login_as(v_staff);
   perform tests.assert_eq(
     (select jsonb_agg(jsonb_build_array(a.kind, a.order_id = v_overdue or a.order_id = v_packed or a.order_id = v_pending) order by a.ord)
        from (select a.*, row_number() over () as ord from public.dashboard_order_actions(20, v_w) a) a),

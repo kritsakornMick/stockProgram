@@ -143,23 +143,12 @@ begin
   perform tests.login_as(v_cust);
   perform tests.assert_throws(format('select * from public.report_sales_by_product(%L, %L, %L)', v_c, v_today - 1, v_today + 1), 'FORBIDDEN');
   perform tests.assert_throws(format('select * from public.report_sales_daily(%L, %L, %L)', v_c, v_today - 1, v_today + 1), 'FORBIDDEN');
-  perform tests.assert(
-    (select revenue_thb = 1100.08 and cost_thb = 1365.00 from public.portal_sales_by_product(v_today - 1, v_today + 1) where row_kind = 'total'),
-    'the brand owner sees its own sales');
-  perform tests.assert(
-    (select sales_month_thb >= 1100.08 from public.portal_kpis()),
-    'portal_kpis has the sales of the month');
-  perform tests.assert_eq((select selling_price from public.products where id = v_p), 50::numeric, 'the owner sees the price of its own product');
-  perform tests.assert_eq(tests.visible(format('select 1 from public.products where id = %L', v_po)), 0::bigint, 'and not the price of another owner');
+  -- owner decision 2026-10-14: a brand owner sees no sales and no price, not even its own
+  perform tests.assert_throws(format('select selling_price from public.products where id = %L', v_p), 'permission denied for table products');
+  perform tests.assert_eq(tests.visible(format('select 1 from public.products where id = %L', v_po)), 0::bigint, 'and not the product of another owner');
   perform tests.assert_throws('select tests.sell(gen_random_uuid(), gen_random_uuid(), 1)', 'FORBIDDEN');
   perform tests.logout();
-  perform tests.login_as(v_cust_other);
-  perform tests.assert(
-    (select revenue_thb = 0 and qty_ea = 0 from public.portal_sales_by_product(v_today - 1, v_today + 1) where row_kind = 'total'),
-    'another brand owner sees none of it');
-  perform tests.logout();
   perform tests.login_anon();
-  perform tests.assert_throws(format('select * from public.portal_sales_by_product(%L, %L)', v_today - 1, v_today), 'permission denied for function portal_sales_by_product');
   perform tests.assert_throws(format('select * from public.report_sales_by_product(%L, %L, %L)', v_c, v_today - 1, v_today), 'permission denied for function report_sales_by_product');
   perform tests.logout();
 
@@ -176,12 +165,12 @@ declare
 begin
   perform tests.login_as(v_staff);
   perform public.import_products(v_c, '[{"sku": "PR-1", "name": "One", "selling_price": "29.5"}, {"sku": "PR-2", "name": "Free", "selling_price": "0"}, {"sku": "PR-3", "name": "None"}]'::jsonb, false, gen_random_uuid());
-  perform tests.assert_eq((select selling_price from public.products where customer_id = v_c and sku = 'PR-1'), 29.5::numeric, 'price imported');
-  perform tests.assert_eq((select selling_price from public.products where customer_id = v_c and sku = 'PR-2'), 0::numeric, 'a price of 0 is kept');
-  perform tests.assert_eq((select selling_price from public.products where customer_id = v_c and sku = 'PR-3'), null::numeric, 'no price stays null');
+  perform tests.assert_eq((select pr.selling_price from public.products p, lateral public.product_prices(array[p.id]) pr where p.customer_id = v_c and p.sku = 'PR-1'), 29.5::numeric, 'price imported');
+  perform tests.assert_eq((select pr.selling_price from public.products p, lateral public.product_prices(array[p.id]) pr where p.customer_id = v_c and p.sku = 'PR-2'), 0::numeric, 'a price of 0 is kept');
+  perform tests.assert_eq((select pr.selling_price from public.products p, lateral public.product_prices(array[p.id]) pr where p.customer_id = v_c and p.sku = 'PR-3'), null::numeric, 'no price stays null');
   perform public.import_products(v_c, '[{"sku": "PR-1", "name": "One"}, {"sku": "PR-3", "name": "None", "selling_price": "12"}]'::jsonb, true, gen_random_uuid());
-  perform tests.assert_eq((select selling_price from public.products where customer_id = v_c and sku = 'PR-1'), 29.5::numeric, 'blank keeps the price');
-  perform tests.assert_eq((select selling_price from public.products where customer_id = v_c and sku = 'PR-3'), 12::numeric, 'a new price replaces');
+  perform tests.assert_eq((select pr.selling_price from public.products p, lateral public.product_prices(array[p.id]) pr where p.customer_id = v_c and p.sku = 'PR-1'), 29.5::numeric, 'blank keeps the price');
+  perform tests.assert_eq((select pr.selling_price from public.products p, lateral public.product_prices(array[p.id]) pr where p.customer_id = v_c and p.sku = 'PR-3'), 12::numeric, 'a new price replaces');
   perform tests.assert_throws(format('select public.import_products(%L, ''[{"sku": "PR-9", "name": "x", "selling_price": "1.234"}]''::jsonb, false, gen_random_uuid())', v_c), 'VALIDATION_FAILED');
   perform tests.assert_throws(format('select public.import_products(%L, ''[{"sku": "PR-9", "name": "x", "selling_price": "-1"}]''::jsonb, false, gen_random_uuid())', v_c), 'VALIDATION_FAILED');
   perform tests.assert_throws(format('update public.products set selling_price = -1 where customer_id = %L', v_c), 'new row for relation "products" violates check constraint "products_selling_price_check"');
