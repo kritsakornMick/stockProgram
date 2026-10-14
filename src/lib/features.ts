@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-// Feature switches (docs/phase-3b F10): lots and BBD, serial numbers, receiving by invoice, and
-// the brand-owner portal. An admin changes them under /admin/settings; the database enforces them
+// Feature switches (docs/phase-3b F10, docs/simple-flow-contracts.md): lots and BBD, serial numbers,
+// receiving by invoice, the brand-owner portal, and the four that hide the larger system (the
+// orders pipeline, stock counts, billing, pack sizes). An admin changes them under /admin/settings; the database enforces them
 // (FEATURE_DISABLED); the screens only HIDE what a switched-off feature needs. The values are read
 // once per request on the server and passed to client components, which only use them to hide
 // things: nothing here is trusted for enforcement.
@@ -11,6 +12,10 @@ export type Features = {
   serials: boolean;
   invoiceReceiving: boolean;
   portal: boolean;
+  orders: boolean;
+  counts: boolean;
+  billing: boolean;
+  packSizes: boolean;
 };
 
 export const ALL_FEATURES_ON: Features = {
@@ -18,6 +23,10 @@ export const ALL_FEATURES_ON: Features = {
   serials: true,
   invoiceReceiving: true,
   portal: true,
+  orders: true,
+  counts: true,
+  billing: true,
+  packSizes: true,
 };
 
 export type FeatureKey = keyof Features;
@@ -51,15 +60,44 @@ export const FEATURE_DEFINITIONS: {
     key: "portal",
     setting: "feature_portal",
     label: "หน้าเจ้าของสินค้า (Portal)",
-    hint: "ให้เจ้าของสินค้าล็อกอินดูสต็อก เอกสาร และยอดขายของตัวเอง",
+    hint: "ให้เจ้าของสินค้าล็อกอินดูสต็อก การรับสินค้า และการส่งของออกของตัวเอง",
+  },
+  {
+    key: "orders",
+    setting: "feature_orders",
+    label: "ออเดอร์ (หยิบ แพ็ก ส่ง รับคืน)",
+    hint: "ระบบออเดอร์แบบเต็ม ปิดไว้ถ้าใช้แค่หน้า ส่งของออก เมนูและหน้าที่เกี่ยวข้องจะซ่อน ข้อมูลเดิมยังอยู่",
+  },
+  {
+    key: "counts",
+    setting: "feature_counts",
+    label: "นับสต็อก",
+    hint: "ใบนับสต็อกและการอนุมัติผลต่าง ข้อมูลเดิมยังอยู่เมื่อปิด",
+  },
+  {
+    key: "billing",
+    setting: "feature_billing",
+    label: "ค่าบริการและใบแจ้งหนี้",
+    hint: "อัตราค่าบริการและใบแจ้งค่าบริการรายเดือน ข้อมูลเดิมยังอยู่เมื่อปิด",
+  },
+  {
+    key: "packSizes",
+    setting: "feature_pack_sizes",
+    label: "หน่วยบรรจุ (ลัง/แพ็ก)",
+    hint: "ตั้งหน่วยบรรจุของสินค้าและใส่จำนวนเป็นลัง ปิดไว้ถ้านับเป็นชิ้นอย่างเดียว",
   },
 ];
 
+// The four newer keys count as "on" when the database does not send them (an older answer).
 const featuresSchema = z.object({
   lots: z.boolean(),
   serials: z.boolean(),
   invoice_receiving: z.boolean(),
   portal: z.boolean(),
+  orders: z.boolean().default(true),
+  counts: z.boolean().default(true),
+  billing: z.boolean().default(true),
+  pack_sizes: z.boolean().default(true),
 });
 
 // The answer of the database function app_features(). Anything unreadable counts as "on": the
@@ -72,5 +110,9 @@ export function parseFeatures(data: unknown): Features {
     serials: parsed.data.serials,
     invoiceReceiving: parsed.data.invoice_receiving,
     portal: parsed.data.portal,
+    orders: parsed.data.orders,
+    counts: parsed.data.counts,
+    billing: parsed.data.billing,
+    packSizes: parsed.data.pack_sizes,
   };
 }

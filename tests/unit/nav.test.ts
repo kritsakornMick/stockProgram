@@ -1,32 +1,52 @@
 import { describe, expect, it } from "vitest";
 
 import { activeNav, buildStaffNav } from "@/components/nav-items";
-import { ALL_FEATURES_ON, parseFeatures, type Features } from "@/lib/features";
+import {
+  ALL_FEATURES_ON,
+  FEATURE_DEFINITIONS,
+  parseFeatures,
+  type Features,
+} from "@/lib/features";
+
+// The dev defaults of the simple flow: the four larger features and serials/invoice receiving off.
+const SIMPLE: Features = {
+  lots: true,
+  serials: false,
+  invoiceReceiving: false,
+  portal: true,
+  orders: false,
+  counts: false,
+  billing: false,
+  packSizes: false,
+};
 
 const MAIN_LABELS = [
   "สินค้า",
   "รับสินค้า",
-  "เบิก/ขาย",
-  "โอนย้าย",
+  "ส่งของออก",
   "สต็อกคงเหลือ",
   "รายงาน",
 ];
 
-// every combination of the four switches
+// every combination of the eight switches
 const COMBINATIONS: Features[] = [];
-for (const lots of [true, false]) {
-  for (const serials of [true, false]) {
-    for (const invoiceReceiving of [true, false]) {
-      for (const portal of [true, false]) {
-        COMBINATIONS.push({ lots, serials, invoiceReceiving, portal });
-      }
-    }
-  }
+for (let mask = 0; mask < 256; mask++) {
+  const bit = (index: number) => (mask & (1 << index)) !== 0;
+  COMBINATIONS.push({
+    lots: bit(0),
+    serials: bit(1),
+    invoiceReceiving: bit(2),
+    portal: bit(3),
+    orders: bit(4),
+    counts: bit(5),
+    billing: bit(6),
+    packSizes: bit(7),
+  });
 }
 
-describe("staff navigation (DESIGN v2.4)", () => {
+describe("staff navigation of the simple flow", () => {
   it.each(COMBINATIONS)(
-    "has exactly the 6 main items whatever the switches are (%o)",
+    "has the 5 main items whatever the switches are (%o)",
     (features) => {
       for (const role of ["staff", "admin"] as const) {
         expect(buildStaffNav(role, features).main.map((i) => i.label)).toEqual(
@@ -36,128 +56,137 @@ describe("staff navigation (DESIGN v2.4)", () => {
     },
   );
 
-  it("puts everything else under เพิ่มเติม", () => {
-    const labels = buildStaffNav("staff", ALL_FEATURES_ON).more.map(
-      (i) => i.label,
-    );
-    expect(labels).toEqual([
-      "ใบรับสินค้า (ตาม Invoice)",
-      "ปรับยอด",
-      "นำเข้าไฟล์",
-      "Serial",
-      "พิมพ์ QR",
+  it("with the simple switches staff have no เพิ่มเติม items and admins have exactly four", () => {
+    expect(buildStaffNav("staff", SIMPLE).more).toEqual([]);
+    expect(buildStaffNav("admin", SIMPLE).more.map((i) => i.label)).toEqual([
+      "ผู้ใช้",
+      "เจ้าของสินค้า",
+      "ตั้งค่า",
+      "ประวัติการแก้ไข",
     ]);
   });
 
-  it("shows the admin items only to admins", () => {
-    const staff = buildStaffNav("staff", ALL_FEATURES_ON).more.map(
-      (i) => i.label,
-    );
-    const admin = buildStaffNav("admin", ALL_FEATURES_ON).more.map(
-      (i) => i.label,
-    );
-    for (const label of [
-      "ตั้งค่า",
-      "ผู้ใช้",
-      "เจ้าของสินค้า",
-      "คลังสินค้า",
-      "ค่าบริการ",
-      "ประวัติการแก้ไข",
+  it("does not link the hidden screens", () => {
+    const hrefs = [
+      ...buildStaffNav("admin", SIMPLE).main,
+      ...buildStaffNav("admin", SIMPLE).more,
+    ].map((i) => i.href);
+    for (const hidden of [
+      "/orders",
+      "/counts",
+      "/serials",
+      "/receiving",
+      "/scan",
+      "/scan/move",
+      "/labels",
+      "/stock/import",
+      "/stock/adjust",
+      "/admin/billing",
+      "/admin/warehouses",
+      "/returns",
     ]) {
-      expect(staff).not.toContain(label);
-      expect(admin).toContain(label);
+      expect(hrefs).not.toContain(hidden);
     }
   });
 
-  it("hides the Serial item when serials are off and the invoice item when receiving by invoice is off", () => {
-    const noSerial = buildStaffNav("admin", {
-      ...ALL_FEATURES_ON,
-      serials: false,
-    }).more.map((i) => i.label);
-    expect(noSerial).not.toContain("Serial");
-    expect(noSerial).toContain("ใบรับสินค้า (ตาม Invoice)");
-
-    const noInvoice = buildStaffNav("admin", {
-      ...ALL_FEATURES_ON,
-      invoiceReceiving: false,
-    }).more.map((i) => i.label);
-    expect(noInvoice).not.toContain("ใบรับสินค้า (ตาม Invoice)");
-    expect(noInvoice).toContain("Serial");
+  it("brings each larger feature back as an item when its switch is on", () => {
+    const labels = (features: Partial<Features>) =>
+      buildStaffNav("admin", { ...SIMPLE, ...features }).more.map(
+        (i) => i.label,
+      );
+    expect(labels({ orders: true })).toContain("ออเดอร์");
+    expect(labels({ counts: true })).toContain("นับสต็อก");
+    expect(labels({ billing: true })).toContain("ค่าบริการ");
+    expect(labels({ serials: true })).toContain("Serial");
+    expect(labels({ invoiceReceiving: true })).toContain(
+      "ใบรับสินค้า (ตาม Invoice)",
+    );
+    // staff get the larger features that are on, but never the admin items
+    expect(
+      buildStaffNav("staff", ALL_FEATURES_ON).more.map((i) => i.label),
+    ).toEqual(["ใบรับสินค้า (ตาม Invoice)", "ออเดอร์", "นับสต็อก", "Serial"]);
   });
 
-  it("lots and portal have no menu item of their own", () => {
-    const base = buildStaffNav("admin", ALL_FEATURES_ON);
+  it("lots, portal and pack sizes have no menu item of their own", () => {
+    const base = buildStaffNav("admin", SIMPLE);
     const off = buildStaffNav("admin", {
-      ...ALL_FEATURES_ON,
+      ...SIMPLE,
       lots: false,
       portal: false,
+      packSizes: true,
     });
     expect(off).toEqual(base);
   });
 });
 
+describe("feature switches", () => {
+  it("every switch has a setting key, a label and a hint", () => {
+    expect(FEATURE_DEFINITIONS.map((d) => d.key).sort()).toEqual(
+      Object.keys(ALL_FEATURES_ON).sort(),
+    );
+    for (const definition of FEATURE_DEFINITIONS) {
+      expect(definition.setting).toMatch(/^feature_[a-z_]+$/);
+      expect(definition.label.length).toBeGreaterThan(0);
+      expect(definition.hint.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("reads the answer of app_features()", () => {
+    expect(
+      parseFeatures({
+        lots: true,
+        serials: false,
+        invoice_receiving: false,
+        portal: true,
+        orders: false,
+        counts: false,
+        billing: false,
+        pack_sizes: false,
+      }),
+    ).toEqual(SIMPLE);
+  });
+
+  it("treats the four newer keys as on when they are missing, and anything unreadable as all on", () => {
+    expect(
+      parseFeatures({
+        lots: true,
+        serials: true,
+        invoice_receiving: true,
+        portal: true,
+      }),
+    ).toEqual(ALL_FEATURES_ON);
+    expect(parseFeatures(null)).toEqual(ALL_FEATURES_ON);
+    expect(parseFeatures({ lots: "yes" })).toEqual(ALL_FEATURES_ON);
+  });
+});
+
 describe("activeNav", () => {
-  const nav = buildStaffNav("admin", ALL_FEATURES_ON);
+  const nav = buildStaffNav("admin", { ...ALL_FEATURES_ON });
 
   it("finds the main item of a page", () => {
     expect(activeNav("/products", nav).main).toBe("/products");
     expect(activeNav("/products/abc/edit", nav).main).toBe("/products");
     expect(activeNav("/receiving/quick", nav).main).toBe("/receiving/quick");
-    expect(activeNav("/receiving/123", nav).main).toBe("/receiving/quick");
-    expect(activeNav("/reports/sales", nav).main).toBe("/reports");
-    expect(activeNav("/scan/move", nav).main).toBe("/scan/move");
+    expect(activeNav("/shipments", nav).main).toBe("/shipments");
+    expect(activeNav("/shipments/new", nav).main).toBe("/shipments");
+    expect(activeNav("/shipments/abc", nav).main).toBe("/shipments");
+    expect(activeNav("/reports/stock", nav).main).toBe("/reports");
+    expect(activeNav("/stock/adjust", nav).main).toBe("/stock");
   });
 
-  it("counts live under the stock item", () => {
-    expect(activeNav("/counts", nav)).toEqual({ main: "/stock", more: null });
-    expect(activeNav("/counts/abc/scan", nav).main).toBe("/stock");
-    expect(activeNav("/counts/new", nav).main).toBe("/stock");
-  });
-
-  it("the longest prefix wins: pages of เพิ่มเติม do not light the main item", () => {
-    expect(activeNav("/stock", nav)).toEqual({ main: "/stock", more: null });
-    expect(activeNav("/stock/adjust", nav)).toEqual({
-      main: null,
-      more: "/stock/adjust",
-    });
-    expect(activeNav("/stock/import", nav).more).toBe("/stock/import");
-    expect(activeNav("/products/import", nav).more).toBe("/stock/import");
+  it("the longest prefix wins: pages of เพิ่มเติม do not light a main item", () => {
     expect(activeNav("/admin/settings", nav).more).toBe("/admin/settings");
-    expect(activeNav("/admin/billing", nav).more).toBe("/admin/billing");
     expect(activeNav("/admin/billing/invoices/abc", nav).more).toBe(
       "/admin/billing",
     );
     expect(activeNav("/admin/audit", nav).more).toBe("/admin/audit");
     expect(activeNav("/serials", nav).more).toBe("/serials");
+    expect(activeNav("/counts/new", nav).more).toBe("/counts");
+    expect(activeNav("/orders", nav).more).toBe("/orders");
   });
 
-  it("no item for the dashboard, the scan page or an unknown path", () => {
+  it("no item for the dashboard or an unknown path", () => {
     expect(activeNav("/dashboard", nav)).toEqual({ main: null, more: null });
-    expect(activeNav("/scan", nav)).toEqual({ main: null, more: null });
     expect(activeNav("/nothing", nav)).toEqual({ main: null, more: null });
-  });
-});
-
-describe("parseFeatures", () => {
-  it("reads the answer of app_features()", () => {
-    expect(
-      parseFeatures({
-        lots: false,
-        serials: true,
-        invoice_receiving: false,
-        portal: true,
-      }),
-    ).toEqual({
-      lots: false,
-      serials: true,
-      invoiceReceiving: false,
-      portal: true,
-    });
-  });
-
-  it("counts anything unreadable as on (the database enforces the switches anyway)", () => {
-    expect(parseFeatures(null)).toEqual(ALL_FEATURES_ON);
-    expect(parseFeatures({ lots: "no" })).toEqual(ALL_FEATURES_ON);
-    expect(parseFeatures("x")).toEqual(ALL_FEATURES_ON);
   });
 });

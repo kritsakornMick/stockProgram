@@ -5,36 +5,22 @@ import { Suspense } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DashboardView } from "@/features/dashboard/components/dashboard-view";
-import { loadDashboardData } from "@/features/dashboard/queries";
-import { listWarehouseOptions } from "@/features/stock/queries";
+import { SimpleDashboard } from "@/features/dashboard/components/simple-dashboard";
+import { loadSimpleDashboard } from "@/features/dashboard/simple-queries";
 import { createGuardedClient } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { uuidParam } from "@/lib/search-params";
 
 export const metadata: Metadata = {
   title: "แดชบอร์ด · Pinnacle Express",
 };
 
-async function Dashboard({
-  searchParams,
-}: {
-  searchParams: PageProps<"/dashboard">["searchParams"];
-}) {
-  const params = await searchParams;
+async function Dashboard() {
   const supabase = await createGuardedClient(["admin", "staff"]);
-  const warehouses = await listWarehouseOptions();
-  // Only a warehouse the caller can see is accepted; anything else means "all warehouses".
-  const requested = uuidParam(params.warehouse);
-  const warehouseId = warehouses.some((item) => item.id === requested)
-    ? requested
-    : null;
-
-  const data = await loadDashboardData(supabase, warehouseId);
+  const data = await loadSimpleDashboard(supabase);
   if (!data) {
     logger.error(
       "dashboard.page_failed",
-      new Error("a dashboard function failed"),
+      new Error("a dashboard query failed"),
     );
     return (
       <EmptyState
@@ -43,14 +29,14 @@ async function Dashboard({
       />
     );
   }
-  return <DashboardView initialData={data} warehouses={warehouses} />;
+  return <SimpleDashboard initialData={data} />;
 }
 
 function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {Array.from({ length: 3 }, (_, index) => (
           <Skeleton key={index} className="h-32 w-full" />
         ))}
       </div>
@@ -59,12 +45,12 @@ function DashboardSkeleton() {
   );
 }
 
-export default function DashboardPage(props: PageProps<"/dashboard">) {
+export default function DashboardPage() {
   return (
     <>
       <PageHeader title="แดชบอร์ด" />
       <Suspense fallback={<DashboardSkeleton />}>
-        <Dashboard searchParams={props.searchParams} />
+        <Dashboard />
       </Suspense>
     </>
   );

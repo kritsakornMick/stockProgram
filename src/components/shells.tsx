@@ -1,10 +1,9 @@
-import { LogOutIcon, MinusIcon, PlusIcon, ScanLineIcon } from "lucide-react";
+import { LogOutIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BrandLockup } from "@/components/brand-mark";
 import { FeaturesProvider } from "@/components/features-provider";
-import { NotificationBellLoader } from "@/features/notifications/components/bell-loader";
 import { BottomNav, SidebarNav } from "@/components/nav-links";
 import { SubmitButton } from "@/components/submit-button";
 import type { CurrentUser } from "@/lib/access";
@@ -71,32 +70,20 @@ function UserChip({
   );
 }
 
-// The three actions every staff page has in its header (docs/phase-3b D6, F5).
+// The two actions every staff page has in its header (docs/DESIGN.md v2.4): receive and ship out.
+// On a phone the same actions are in the bottom bar.
 function QuickActions() {
-  const base =
-    "min-h-11 items-center gap-1.5 rounded-full border px-3 text-base font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring";
+  const link =
+    "hidden min-h-11 items-center gap-1.5 rounded-full border border-border bg-secondary px-3 text-base font-semibold whitespace-nowrap text-secondary-foreground shadow-[0_2px_8px_rgb(26_26_26/0.12)] hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-ring md:inline-flex";
   return (
     <div className="flex items-center gap-2" data-testid="quick-actions">
-      <Link
-        href="/scan"
-        className={`${base} inline-flex border-border bg-secondary text-secondary-foreground shadow-[0_2px_8px_rgb(26_26_26/0.12)] hover:bg-primary-soft`}
-      >
-        <ScanLineIcon className="size-5" aria-hidden="true" />
-        สแกน
-      </Link>
-      <Link
-        href="/receiving/quick"
-        className={`${base} hidden border-border bg-secondary text-secondary-foreground shadow-[0_2px_8px_rgb(26_26_26/0.12)] hover:bg-primary-soft md:inline-flex`}
-      >
+      <Link href="/receiving/quick" className={link}>
         <PlusIcon className="size-5" aria-hidden="true" />
         รับสินค้า
       </Link>
-      <Link
-        href="/issues"
-        className={`${base} hidden border-border bg-secondary text-secondary-foreground shadow-[0_2px_8px_rgb(26_26_26/0.12)] hover:bg-primary-soft md:inline-flex`}
-      >
-        <MinusIcon className="size-5" aria-hidden="true" />
-        เบิกสินค้า
+      <Link href="/shipments/new" className={link}>
+        <PlusIcon className="size-5" aria-hidden="true" />
+        ส่งของออก
       </Link>
     </div>
   );
@@ -149,7 +136,6 @@ export function StaffShell({
             </Link>
             <div className="ml-auto flex items-center gap-3 md:gap-4">
               <QuickActions />
-              <NotificationBellLoader audience="staff" />
               <div className="hidden md:block">
                 <UserChip user={user} />
               </div>
@@ -201,7 +187,6 @@ export function PortalShell({
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <NotificationBellLoader audience="customer" tone="dark" />
             <span className="hidden max-w-[10rem] truncate text-base text-sidebar-foreground md:block">
               {user.fullName || user.email}
             </span>

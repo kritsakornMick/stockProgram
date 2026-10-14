@@ -28,6 +28,10 @@ async function Settings() {
       "feature_serials",
       "feature_invoice_receiving",
       "feature_portal",
+      "feature_orders",
+      "feature_counts",
+      "feature_billing",
+      "feature_pack_sizes",
       "admin_mfa_required",
     ]);
   if (error) logger.error("settings.read_failed", error);
@@ -39,8 +43,6 @@ async function Settings() {
   );
   if (sizeError) logger.error("settings.db_size_failed", sizeError);
 
-  const billing = await loadBillingSettings();
-
   const byKey = new Map((data ?? []).map((row) => [row.key, row.value]));
   const threshold = byKey.get("adjust_admin_threshold");
   const serial = byKey.get("serial_default_new_products");
@@ -50,7 +52,13 @@ async function Settings() {
     serials: byKey.get("feature_serials") ?? true,
     invoice_receiving: byKey.get("feature_invoice_receiving") ?? true,
     portal: byKey.get("feature_portal") ?? true,
+    orders: byKey.get("feature_orders") ?? true,
+    counts: byKey.get("feature_counts") ?? true,
+    billing: byKey.get("feature_billing") ?? true,
+    pack_sizes: byKey.get("feature_pack_sizes") ?? true,
   });
+
+  const billing = features.billing ? await loadBillingSettings() : null;
 
   return (
     <div className="flex flex-col gap-10">
@@ -60,7 +68,9 @@ async function Settings() {
       />
       <FeaturesForm features={features} />
       <AdminMfaForm required={byKey.get("admin_mfa_required") !== false} />
-      <BillingSettings vatRate={billing.vatRate} profile={billing.profile} />
+      {billing ? (
+        <BillingSettings vatRate={billing.vatRate} profile={billing.profile} />
+      ) : null}
       <DbSizeCard usedBytes={typeof size === "number" ? size : null} />
     </div>
   );

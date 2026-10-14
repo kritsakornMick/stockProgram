@@ -1,29 +1,29 @@
 import {
-  ArrowRightLeftIcon,
   BarChart3Icon,
   BoxesIcon,
+  ClipboardCheckIcon,
   ClipboardListIcon,
   HistoryIcon,
   ReceiptTextIcon,
   InboxIcon,
   PackageIcon,
-  PrinterIcon,
   SettingsIcon,
-  SlidersHorizontalIcon,
+  ShoppingCartIcon,
   StoreIcon,
   TagsIcon,
   TruckIcon,
-  UploadIcon,
   UsersIcon,
-  WarehouseIcon,
   type LucideIcon,
 } from "lucide-react";
 
 import type { AppRole } from "@/lib/access";
 import type { FeatureKey, Features } from "@/lib/features";
 
-// The staff navigation (docs/DESIGN.md v2.4): exactly six main items, everything else under one
-// "เพิ่มเติม" menu. The dashboard is the logo/home link, not an item.
+// The staff navigation of the simple SKU flow (docs/DESIGN.md v2.4): สินค้า, รับสินค้า, ส่งของออก,
+// สต็อกคงเหลือ, รายงาน, and one "เพิ่มเติม" menu. The dashboard is the logo/home link, not an item.
+// What the simple flow does not use is hidden: it is not in the menu (its pages stay in the code and
+// can be opened by address). The larger features come back in "เพิ่มเติม" when an admin switches
+// them on under ตั้งค่า.
 
 export type NavItem = {
   href: string;
@@ -48,25 +48,19 @@ const MAIN: NavItem[] = [
     href: "/receiving/quick",
     label: "รับสินค้า",
     icon: InboxIcon,
-    prefixes: ["/receiving", "/returns"],
+    prefixes: ["/receiving"],
   },
   {
-    href: "/orders",
-    label: "เบิก/ขาย",
+    href: "/shipments",
+    label: "ส่งของออก",
     icon: TruckIcon,
-    prefixes: ["/orders", "/issues", "/pack", "/ship"],
-  },
-  {
-    href: "/scan/move",
-    label: "โอนย้าย",
-    icon: ArrowRightLeftIcon,
-    prefixes: ["/scan/move"],
+    prefixes: ["/shipments"],
   },
   {
     href: "/stock",
     label: "สต็อกคงเหลือ",
     icon: BoxesIcon,
-    prefixes: ["/stock", "/counts"],
+    prefixes: ["/stock"],
   },
   {
     href: "/reports",
@@ -76,6 +70,7 @@ const MAIN: NavItem[] = [
   },
 ];
 
+// Staff see the larger features that are switched on; the admin items are for admins only.
 const MORE: NavItem[] = [
   {
     href: "/receiving",
@@ -85,16 +80,18 @@ const MORE: NavItem[] = [
     feature: "invoiceReceiving",
   },
   {
-    href: "/stock/adjust",
-    label: "ปรับยอด",
-    icon: SlidersHorizontalIcon,
-    prefixes: ["/stock/adjust"],
+    href: "/orders",
+    label: "ออเดอร์",
+    icon: ShoppingCartIcon,
+    prefixes: ["/orders", "/pack", "/ship", "/returns", "/issues"],
+    feature: "orders",
   },
   {
-    href: "/stock/import",
-    label: "นำเข้าไฟล์",
-    icon: UploadIcon,
-    prefixes: ["/stock/import", "/products/import"],
+    href: "/counts",
+    label: "นับสต็อก",
+    icon: ClipboardCheckIcon,
+    prefixes: ["/counts"],
+    feature: "counts",
   },
   {
     href: "/serials",
@@ -103,33 +100,9 @@ const MORE: NavItem[] = [
     prefixes: ["/serials"],
     feature: "serials",
   },
-  {
-    href: "/labels",
-    label: "พิมพ์ QR",
-    icon: PrinterIcon,
-    prefixes: ["/labels"],
-  },
 ];
 
 const ADMIN: NavItem[] = [
-  {
-    href: "/admin/settings",
-    label: "ตั้งค่า",
-    icon: SettingsIcon,
-    prefixes: ["/admin/settings"],
-  },
-  {
-    href: "/admin/billing",
-    label: "ค่าบริการ",
-    icon: ReceiptTextIcon,
-    prefixes: ["/admin/billing"],
-  },
-  {
-    href: "/admin/audit",
-    label: "ประวัติการแก้ไข",
-    icon: HistoryIcon,
-    prefixes: ["/admin/audit"],
-  },
   {
     href: "/admin/users",
     label: "ผู้ใช้",
@@ -143,10 +116,23 @@ const ADMIN: NavItem[] = [
     prefixes: ["/admin/customers"],
   },
   {
-    href: "/admin/warehouses",
-    label: "คลังสินค้า",
-    icon: WarehouseIcon,
-    prefixes: ["/admin/warehouses"],
+    href: "/admin/settings",
+    label: "ตั้งค่า",
+    icon: SettingsIcon,
+    prefixes: ["/admin/settings"],
+  },
+  {
+    href: "/admin/audit",
+    label: "ประวัติการแก้ไข",
+    icon: HistoryIcon,
+    prefixes: ["/admin/audit"],
+  },
+  {
+    href: "/admin/billing",
+    label: "ค่าบริการ",
+    icon: ReceiptTextIcon,
+    prefixes: ["/admin/billing"],
+    feature: "billing",
   },
 ];
 

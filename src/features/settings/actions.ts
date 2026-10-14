@@ -100,6 +100,10 @@ const featuresSchema = z.object({
   serials: checkbox,
   invoiceReceiving: checkbox,
   portal: checkbox,
+  orders: checkbox,
+  counts: checkbox,
+  billing: checkbox,
+  packSizes: checkbox,
 });
 
 export async function updateFeaturesAction(

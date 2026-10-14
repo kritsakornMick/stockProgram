@@ -1,12 +1,13 @@
 "use client";
 
 import {
+  BoxesIcon,
   ChevronDownIcon,
+  InboxIcon,
   MenuIcon,
-  MinusIcon,
-  PlusIcon,
-  ScanLineIcon,
+  TruckIcon,
   XIcon,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -129,7 +130,7 @@ function isCurrent(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-// Phone navigation (DESIGN v2.4): a bottom bar with สแกน, + รับสินค้า, − เบิกสินค้า and เมนู. The
+// Phone navigation (DESIGN v2.4): a bottom bar with รับสินค้า, ส่งของออก, สต็อก and เมนู. The
 // menu opens an inline panel with the six items, "เพิ่มเติม" and the extra slot (sign out).
 export function BottomNav({
   role,
@@ -146,10 +147,25 @@ export function BottomNav({
   const hydrated = useHydrated();
   const close = () => setOpen(false);
 
-  const actions: { href: string; label: string; icon: typeof PlusIcon }[] = [
-    { href: "/scan", label: "สแกน", icon: ScanLineIcon },
-    { href: "/receiving/quick", label: "รับสินค้า", icon: PlusIcon },
-    { href: "/issues", label: "เบิกสินค้า", icon: MinusIcon },
+  const actions: {
+    href: string;
+    match: string;
+    label: string;
+    icon: LucideIcon;
+  }[] = [
+    {
+      href: "/receiving/quick",
+      match: "/receiving",
+      label: "รับสินค้า",
+      icon: InboxIcon,
+    },
+    {
+      href: "/shipments/new",
+      match: "/shipments",
+      label: "ส่งของออก",
+      icon: TruckIcon,
+    },
+    { href: "/stock", match: "/stock", label: "สต็อก", icon: BoxesIcon },
   ];
 
   return (
@@ -184,15 +200,15 @@ export function BottomNav({
         aria-label="เมนูมือถือ"
         className="flex border-t border-nav-border bg-nav pb-[env(safe-area-inset-bottom)] text-nav-foreground"
       >
-        {actions.map(({ href, label, icon: Icon }) => (
+        {actions.map(({ href, match, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
             onClick={close}
-            aria-current={isCurrent(pathname, href) ? "page" : undefined}
+            aria-current={isCurrent(pathname, match) ? "page" : undefined}
             className={cn(
               "relative flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-              isCurrent(pathname, href)
+              isCurrent(pathname, match)
                 ? "bg-nav-active font-semibold text-nav-active-foreground before:absolute before:inset-x-4 before:top-0 before:h-[3px] before:rounded-b-sm before:bg-primary"
                 : "hover:bg-nav-hover",
             )}
