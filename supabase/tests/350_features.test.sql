@@ -83,7 +83,7 @@ begin
   perform tests.set_feature('feature_lots', false);
   perform tests.set_feature('feature_serials', false);
   perform tests.set_feature('feature_portal', false);
-  perform tests.assert_eq(public.app_features(), '{"lots": false, "serials": false, "invoice_receiving": false, "portal": false}'::jsonb, 'all off');
+  perform tests.assert_eq(public.app_features(), '{"lots": false, "serials": false, "invoice_receiving": false, "portal": false, "orders": true, "counts": true, "billing": true, "pack_sizes": true}'::jsonb, 'all off');
   perform tests.logout();
 
   perform tests.login_as(v_staff);

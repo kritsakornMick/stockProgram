@@ -142,6 +142,8 @@ export const ERROR_MESSAGES = {
     "เปลี่ยนสถานะการส่งเป็นสถานะนี้ไม่ได้ (อาจมีคนอื่นเปลี่ยนไปแล้ว) กรุณารีเฟรชหน้า",
   SHIPMENT_UNDO_EXPIRED:
     "ย้อนสถานะกลับเป็น จัดส่งแล้ว ได้ภายในวันที่เปลี่ยนสถานะเท่านั้น",
+  SHIPMENT_NOT_PENDING: "ยกเลิกได้เฉพาะรายการที่ยังเป็น รอส่ง",
+  SKU_NOT_FOUND: "ไม่พบรหัสสินค้านี้ของเจ้าของสินค้ารายนี้",
   UNKNOWN: "เกิดข้อผิดพลาด กรุณาลองใหม่",
 } as const;
 
@@ -302,7 +304,10 @@ export function toActionError(error: unknown): ActionError {
     ) {
       const result = actionError(message);
       if (typeof details === "string") {
-        if (message === "INSUFFICIENT_STOCK") {
+        if (message === "INSUFFICIENT_STOCK" && isRowDetail(details)) {
+          // a shipment import names the row where the stock runs out
+          result.detail = details;
+        } else if (message === "INSUFFICIENT_STOCK") {
           const text = insufficientStockDetail(details);
           if (text) result.detail = text;
         } else if (message === "COUNT_CONFLICT") {

@@ -540,6 +540,25 @@ begin
 end;
 $$;
 
+-- Shipment fixtures (simple flow) ---------------------------------------------------------------
+-- [{product_id, qty}] from alternating product id and quantity arguments.
+create function tests.lines(variadic p_pairs text[])
+returns jsonb
+language sql
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object('product_id', p_pairs[i], 'qty', p_pairs[i + 1]::integer)), '[]'::jsonb)
+    from generate_series(1, cardinality(p_pairs), 2) i;
+$$;
+
+-- on_hand of one (product, location, lot), 0 when there is no row.
+create function tests.onhand(p_product uuid, p_location uuid, p_lot uuid default null)
+returns integer
+language sql
+as $$
+  select coalesce((select on_hand from public.stock_levels
+                    where product_id = p_product and location_id = p_location and lot_id is not distinct from p_lot), 0);
+$$;
+
 -- Admin MFA switch (owner decision 2026-10-13). The dev database ships with admin_mfa_required =
 -- false. Every test file runs under 'true', the strict rule the aal1/aal2 assertions were written
 -- for; 105_admin_mfa_switch.test.sql sets it explicitly to cover both values.

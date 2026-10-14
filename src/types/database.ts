@@ -2515,6 +2515,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      cancel_shipment: {
+        Args: {
+          p_idempotency_key: string;
+          p_issue_id: string;
+          p_reason: string;
+        };
+        Returns: Json;
+      };
       cancel_stock_count: {
         Args: {
           p_count_id: string;
@@ -2786,6 +2794,15 @@ export type Database = {
           p_idempotency_key: string;
           p_rows: Json;
           p_update_existing: boolean;
+        };
+        Returns: Json;
+      };
+      import_shipments: {
+        Args: {
+          p_customer_id: string;
+          p_idempotency_key: string;
+          p_rows: Json;
+          p_warehouse_id: string;
         };
         Returns: Json;
       };
@@ -3498,6 +3515,15 @@ export type Database = {
           p_issue_id: string;
           p_note: string;
           p_status: string;
+        };
+        Returns: Json;
+      };
+      set_shipment_tracking: {
+        Args: {
+          p_carrier: string;
+          p_idempotency_key: string;
+          p_issue_id: string;
+          p_tracking: string;
         };
         Returns: Json;
       };
