@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 // Feature switches (docs/phase-3b F10, docs/simple-flow-contracts.md): lots and BBD, serial numbers,
-// receiving by invoice, the brand-owner portal, and the four that hide the larger system (the
-// orders pipeline, stock counts, billing, pack sizes). An admin changes them under /admin/settings; the database enforces them
+// receiving by invoice, the brand-owner portal, and the five that hide the larger system (the
+// orders pipeline, stock counts, billing, pack sizes, the advanced warehouse tools). An admin changes them under /admin/settings; the database enforces them
 // (FEATURE_DISABLED); the screens only HIDE what a switched-off feature needs. The values are read
 // once per request on the server and passed to client components, which only use them to hide
 // things: nothing here is trusted for enforcement.
@@ -16,6 +16,7 @@ export type Features = {
   counts: boolean;
   billing: boolean;
   packSizes: boolean;
+  advancedTools: boolean;
 };
 
 export const ALL_FEATURES_ON: Features = {
@@ -27,6 +28,7 @@ export const ALL_FEATURES_ON: Features = {
   counts: true,
   billing: true,
   packSizes: true,
+  advancedTools: true,
 };
 
 export type FeatureKey = keyof Features;
@@ -86,9 +88,15 @@ export const FEATURE_DEFINITIONS: {
     label: "หน่วยบรรจุ (ลัง/แพ็ก)",
     hint: "ตั้งหน่วยบรรจุของสินค้าและใส่จำนวนเป็นลัง ปิดไว้ถ้านับเป็นชิ้นอย่างเดียว",
   },
+  {
+    key: "advancedTools",
+    setting: "feature_advanced_tools",
+    label: "เครื่องมือเพิ่มเติมของคลัง",
+    hint: "ย้ายสต็อกระหว่างชั้น พิมพ์ป้าย QR สแกนค้นหา นำเข้าสต็อกจากไฟล์ จัดการตำแหน่งในคลัง ปรับต้นทุน และรายงานขาย มูลค่า อายุสินค้า สินค้าใกล้หมดอายุ รายงานรูปแบบลูกค้า ปิดไว้ถ้าใช้แค่รับสินค้า ส่งของออก และดูสต็อก",
+  },
 ];
 
-// The four newer keys count as "on" when the database does not send them (an older answer).
+// The five newer keys count as "on" when the database does not send them (an older answer).
 const featuresSchema = z.object({
   lots: z.boolean(),
   serials: z.boolean(),
@@ -98,6 +106,7 @@ const featuresSchema = z.object({
   counts: z.boolean().default(true),
   billing: z.boolean().default(true),
   pack_sizes: z.boolean().default(true),
+  advanced_tools: z.boolean().default(true),
 });
 
 // The answer of the database function app_features(). Anything unreadable counts as "on": the
@@ -114,5 +123,6 @@ export function parseFeatures(data: unknown): Features {
     counts: parsed.data.counts,
     billing: parsed.data.billing,
     packSizes: parsed.data.pack_sizes,
+    advancedTools: parsed.data.advanced_tools,
   };
 }

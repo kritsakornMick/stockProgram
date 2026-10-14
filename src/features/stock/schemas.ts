@@ -197,6 +197,7 @@ export const REASON_CODES = [
   "damaged",
   "lost",
   "found",
+  "returned",
   "other",
 ] as const;
 export type ReasonCode = (typeof REASON_CODES)[number];
@@ -206,6 +207,7 @@ export const REASON_LABELS: Record<ReasonCode, string> = {
   damaged: "ชำรุดเสียหาย",
   lost: "สูญหาย",
   found: "พบเพิ่ม",
+  returned: "รับคืน",
   other: "อื่นๆ (ต้องใส่หมายเหตุ)",
 };
 

@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRightIcon,
   BarChart3Icon,
   BoxesIcon,
   ClipboardCheckIcon,
@@ -7,12 +8,16 @@ import {
   ReceiptTextIcon,
   InboxIcon,
   PackageIcon,
+  PrinterIcon,
+  ScanLineIcon,
   SettingsIcon,
   ShoppingCartIcon,
   StoreIcon,
   TagsIcon,
   TruckIcon,
+  UploadIcon,
   UsersIcon,
+  WarehouseIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -100,6 +105,34 @@ const MORE: NavItem[] = [
     prefixes: ["/serials"],
     feature: "serials",
   },
+  {
+    href: "/scan/move",
+    label: "ย้ายสต็อก",
+    icon: ArrowLeftRightIcon,
+    prefixes: ["/scan/move"],
+    feature: "advancedTools",
+  },
+  {
+    href: "/scan",
+    label: "สแกนค้นหา",
+    icon: ScanLineIcon,
+    prefixes: ["/scan"],
+    feature: "advancedTools",
+  },
+  {
+    href: "/labels",
+    label: "พิมพ์ป้าย QR",
+    icon: PrinterIcon,
+    prefixes: ["/labels"],
+    feature: "advancedTools",
+  },
+  {
+    href: "/stock/import",
+    label: "นำเข้าสต็อกจากไฟล์",
+    icon: UploadIcon,
+    prefixes: ["/stock/import"],
+    feature: "advancedTools",
+  },
 ];
 
 const ADMIN: NavItem[] = [
@@ -126,6 +159,13 @@ const ADMIN: NavItem[] = [
     label: "ประวัติการแก้ไข",
     icon: HistoryIcon,
     prefixes: ["/admin/audit"],
+  },
+  {
+    href: "/admin/warehouses",
+    label: "จัดการคลัง",
+    icon: WarehouseIcon,
+    prefixes: ["/admin/warehouses"],
+    feature: "advancedTools",
   },
   {
     href: "/admin/billing",

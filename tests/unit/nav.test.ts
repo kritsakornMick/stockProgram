@@ -18,6 +18,7 @@ const SIMPLE: Features = {
   counts: false,
   billing: false,
   packSizes: false,
+  advancedTools: false,
 };
 
 const MAIN_LABELS = [
@@ -28,9 +29,9 @@ const MAIN_LABELS = [
   "รายงาน",
 ];
 
-// every combination of the eight switches
+// every combination of the nine switches
 const COMBINATIONS: Features[] = [];
-for (let mask = 0; mask < 256; mask++) {
+for (let mask = 0; mask < 512; mask++) {
   const bit = (index: number) => (mask & (1 << index)) !== 0;
   COMBINATIONS.push({
     lots: bit(0),
@@ -41,6 +42,7 @@ for (let mask = 0; mask < 256; mask++) {
     counts: bit(5),
     billing: bit(6),
     packSizes: bit(7),
+    advancedTools: bit(8),
   });
 }
 
@@ -98,13 +100,33 @@ describe("staff navigation of the simple flow", () => {
     expect(labels({ counts: true })).toContain("นับสต็อก");
     expect(labels({ billing: true })).toContain("ค่าบริการ");
     expect(labels({ serials: true })).toContain("Serial");
+    expect(labels({ advancedTools: true })).toEqual([
+      "ย้ายสต็อก",
+      "สแกนค้นหา",
+      "พิมพ์ป้าย QR",
+      "นำเข้าสต็อกจากไฟล์",
+      "ผู้ใช้",
+      "เจ้าของสินค้า",
+      "ตั้งค่า",
+      "ประวัติการแก้ไข",
+      "จัดการคลัง",
+    ]);
     expect(labels({ invoiceReceiving: true })).toContain(
       "ใบรับสินค้า (ตาม Invoice)",
     );
     // staff get the larger features that are on, but never the admin items
     expect(
       buildStaffNav("staff", ALL_FEATURES_ON).more.map((i) => i.label),
-    ).toEqual(["ใบรับสินค้า (ตาม Invoice)", "ออเดอร์", "นับสต็อก", "Serial"]);
+    ).toEqual([
+      "ใบรับสินค้า (ตาม Invoice)",
+      "ออเดอร์",
+      "นับสต็อก",
+      "Serial",
+      "ย้ายสต็อก",
+      "สแกนค้นหา",
+      "พิมพ์ป้าย QR",
+      "นำเข้าสต็อกจากไฟล์",
+    ]);
   });
 
   it("lots, portal and pack sizes have no menu item of their own", () => {
@@ -142,6 +164,7 @@ describe("feature switches", () => {
         counts: false,
         billing: false,
         pack_sizes: false,
+        advanced_tools: false,
       }),
     ).toEqual(SIMPLE);
   });

@@ -32,6 +32,7 @@ async function Settings() {
       "feature_counts",
       "feature_billing",
       "feature_pack_sizes",
+      "feature_advanced_tools",
       "admin_mfa_required",
     ]);
   if (error) logger.error("settings.read_failed", error);
@@ -56,6 +57,7 @@ async function Settings() {
     counts: byKey.get("feature_counts") ?? true,
     billing: byKey.get("feature_billing") ?? true,
     pack_sizes: byKey.get("feature_pack_sizes") ?? true,
+    advanced_tools: byKey.get("feature_advanced_tools") ?? true,
   });
 
   const billing = features.billing ? await loadBillingSettings() : null;

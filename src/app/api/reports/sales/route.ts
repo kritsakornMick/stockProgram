@@ -10,9 +10,12 @@ import { exportFileName } from "@/lib/excel";
 import { daysBetween, parseYmd } from "@/lib/report-dates";
 import { textParam, uuidParam } from "@/lib/search-params";
 import { createClient } from "@/lib/supabase/server";
+import { featureOffResponse } from "@/lib/feature-gate";
 
 // Excel export of the sales report by product (the total row is the last row).
 export async function GET(request: Request) {
+  const off = await featureOffResponse("advancedTools");
+  if (off) return off;
   const denied = await authorizeExport();
   if (denied) return denied;
 
