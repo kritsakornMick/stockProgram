@@ -29,15 +29,7 @@ test("the portal shows four KPIs without money and the stock by product with lot
   for (const id of ["total", "skus", "issued", "attention"]) {
     await expect(page.getByTestId(`portal-kpi-${id}`)).toBeVisible();
   }
-  for (const id of [
-    "value",
-    "sales",
-    "near",
-    "expired",
-    "received",
-    "issued",
-    "open",
-  ]) {
+  for (const id of ["value", "sales", "near", "expired", "received", "open"]) {
     await expect(page.getByTestId(`portal-kpi-${id}`)).toHaveCount(0);
   }
   await expect(page.getByTestId("portal-kpi-issued")).toContainText(
@@ -141,6 +133,6 @@ test("the report tables and the Excel exports have no money column", async ({
   for (const text of [stock, received, shipments]) {
     expect(text).not.toMatch(/Unit cost|Value|THB|฿|ต้นทุน|มูลค่า|บาท/);
   }
-  // a customer file has no phone number column
-  expect(shipments).not.toContain("Phone");
+  // owner decision 2026-10-15: a customer sees the phone number of the recipient of its own shipments
+  expect(shipments).toContain("Phone");
 });
