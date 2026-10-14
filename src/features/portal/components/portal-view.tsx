@@ -21,16 +21,13 @@ import {
 } from "@/features/portal/types";
 import { PresetLinks } from "@/features/stock/components/preset-links";
 import { formatBbd, formatDateCe, formatNumber } from "@/lib/dates";
-import { formatAmount, formatThbCompact, formatUnitCost } from "@/lib/money";
 import { useLiveQuery } from "@/lib/realtime/use-live-query";
 import { cn } from "@/lib/utils";
 
 const TABS: { id: PortalTab; label: string }[] = [
   { id: "stock", label: "สต็อกของฉัน" },
   { id: "documents", label: "เอกสารรับ/ส่ง" },
-  { id: "sales", label: "ยอดขาย" },
   { id: "movement", label: "Stock Movement Report" },
-  { id: "value", label: "มูลค่าเบิกออกตามกิจกรรม" },
 ];
 
 const TYPE_LABELS: Record<string, string> = {
@@ -157,29 +154,25 @@ export function PortalView({
           testId="portal-kpi-total"
           label="สินค้าคงเหลือ (EA)"
           value={formatNumber(k.totalEaOnHand)}
-          hint={`${formatNumber(k.skusWithStock)} รายการ · รับเข้า ${formatNumber(k.receivedWeekEa)} · ส่งออก ${formatNumber(k.issuedWeekEa)} สัปดาห์นี้`}
+          hint={`รับเข้า ${formatNumber(k.receivedWeekEa)} · ส่งออก ${formatNumber(k.issuedWeekEa)} สัปดาห์นี้`}
         />
         <LiveKpiCard
-          testId="portal-kpi-value"
-          label="มูลค่าสต็อก"
-          value={formatThbCompact(k.stockValueThb)}
-          hint={
-            k.lotsWithoutCost > 0
-              ? `ยังไม่รวม ${formatNumber(k.lotsWithoutCost)} ล็อตที่ไม่มีต้นทุน`
-              : "ตามต้นทุนเฉลี่ย ไม่รวมของชำรุด"
-          }
+          testId="portal-kpi-skus"
+          label="สินค้าที่มีสต็อก"
+          value={formatNumber(k.skusWithStock)}
+          hint="รายการ (รหัสสินค้า) ที่มีของในคลัง"
         />
         <LiveKpiCard
-          testId="portal-kpi-sales"
-          label="ยอดขายเดือนนี้"
-          value={formatThbCompact(k.salesMonthThb)}
-          hint={`กำไรขั้นต้น ${formatThbCompact(k.grossProfitMonthThb)}`}
+          testId="portal-kpi-orders"
+          label="ออเดอร์ที่กำลังดำเนินการ"
+          value={formatNumber(k.ordersInProgress)}
+          hint={`ส่งแล้วสัปดาห์นี้ ${formatNumber(k.shippedWeek)} ออเดอร์`}
         />
         <LiveKpiCard
           testId="portal-kpi-attention"
-          label="ต้องดำเนินการ"
-          value={formatNumber(k.lotsNearBbd + k.expiredLots)}
-          hint={`ใกล้หมดอายุ ${formatNumber(k.lotsNearBbd)} · หมดอายุแล้ว ${formatNumber(k.expiredLots)} ล็อต`}
+          label="ใกล้หมดอายุ"
+          value={formatNumber(k.lotsNearBbd)}
+          hint={`ภายใน 30 วัน · หมดอายุแล้ว ${formatNumber(k.expiredLots)} ล็อต`}
           danger={k.expiredLots > 0}
         />
       </div>
@@ -205,7 +198,6 @@ export function PortalView({
         {[
           { id: "orders", label: "ออเดอร์", href: "/portal/orders" },
           { id: "returns", label: "รับคืน", href: "/portal/returns" },
-          { id: "invoices", label: "ค่าบริการ", href: "/portal/invoices" },
         ].map((tab) => (
           <Link
             key={tab.id}
@@ -407,7 +399,7 @@ export function PortalView({
                 truncated={data.truncated}
               />
               <TableCard
-                minWidth="min-w-[72rem]"
+                minWidth="min-w-[64rem]"
                 testId="portal-movement-table"
               >
                 <caption className="sr-only">Stock Movement Report</caption>
@@ -427,8 +419,6 @@ export function PortalView({
                     <Th en="Delivery document" th="เอกสารการส่ง" />
                     <Th en="Document No." th="เลขที่เอกสาร" />
                     <Th en="Type" th="ประเภท" />
-                    <Th en="Unit cost (THB/EA)" th="ต้นทุน/EA (บาท)" right />
-                    <Th en="Value (THB)" th="มูลค่า (บาท)" right />
                   </tr>
                 </thead>
                 <tbody>
@@ -473,154 +463,11 @@ export function PortalView({
                       <td className="px-3 py-2">
                         {TYPE_LABELS[row.docType] ?? row.docType}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {row.unitCost === null
-                          ? "-"
-                          : formatUnitCost(row.unitCost)}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {row.valueThb === null
-                          ? "-"
-                          : formatAmount(row.valueThb)}
-                      </td>
                     </tr>
                   ))}
                 </tbody>
               </TableCard>
             </>
-          )}
-        </section>
-      ) : null}
-
-      {params.tab === "sales" ? (
-        <section className="flex flex-col gap-3" data-testid="portal-sales">
-          {data.sales.filter((row) => row.kind === "row").length === 0 ? (
-            <EmptyState
-              icon={FileSpreadsheetIcon}
-              title="ไม่มียอดขายในช่วงวันที่ที่เลือก"
-            />
-          ) : (
-            <TableCard minWidth="min-w-[48rem]" testId="portal-sales-table">
-              <caption className="sr-only">ยอดขายตามสินค้า</caption>
-              <thead>
-                <tr className="bg-muted">
-                  <Th en="Material Code" th="รหัสสินค้า" />
-                  <Th en="Material Description" th="ชื่อสินค้า" />
-                  <Th en="Sold (EA)" th="ขาย (EA)" right />
-                  <Th en="Revenue (THB)" th="รายได้ (บาท)" right />
-                  <Th en="Cost (THB)" th="ต้นทุน (บาท)" right />
-                  <Th en="Gross profit (THB)" th="กำไรขั้นต้น (บาท)" right />
-                  <Th en="Margin %" th="กำไร %" right />
-                </tr>
-              </thead>
-              <tbody>
-                {data.sales.map((row, index) => (
-                  <tr
-                    key={index}
-                    className={cn(
-                      "border-t border-border",
-                      row.kind === "total" && "bg-muted font-semibold",
-                    )}
-                  >
-                    <td className="px-3 py-2 font-mono font-semibold">
-                      {row.kind === "total" ? "รวม" : row.sku}
-                    </td>
-                    <td className="px-3 py-2">{row.name ?? ""}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {formatNumber(row.qtyEa)}
-                    </td>
-                    <td
-                      className="px-3 py-2 text-right tabular-nums"
-                      data-testid={
-                        row.kind === "total"
-                          ? "portal-sales-revenue"
-                          : undefined
-                      }
-                    >
-                      {formatAmount(row.revenueThb)}
-                      {row.rowsWithoutPrice > 0 ? (
-                        <>
-                          {" "}
-                          <StatusBadge status="price.missing" />
-                        </>
-                      ) : null}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {formatAmount(row.costThb)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {formatAmount(row.grossProfitThb)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {row.marginPct === null
-                        ? "-"
-                        : `${row.marginPct.toLocaleString("th-TH")}%`}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </TableCard>
-          )}
-        </section>
-      ) : null}
-
-      {params.tab === "value" ? (
-        <section className="flex flex-col gap-3" data-testid="portal-value">
-          {data.valueByActivity.filter((row) => row.kind === "row").length ===
-          0 ? (
-            <EmptyState
-              icon={FileSpreadsheetIcon}
-              title="ไม่มีการส่งออกในช่วงวันที่ที่เลือก"
-            />
-          ) : (
-            <TableCard minWidth="min-w-[36rem]" testId="portal-value-table">
-              <caption className="sr-only">มูลค่าเบิกออกตามกิจกรรม</caption>
-              <thead>
-                <tr className="bg-muted">
-                  <Th en="Activity" th="กิจกรรม / แคมเปญ" />
-                  <Th en="Issued (EA)" th="ส่งออก (EA)" right />
-                  <Th en="Value (THB)" th="มูลค่า (บาท)" right />
-                  <Th en="Documents" th="เอกสาร" right />
-                </tr>
-              </thead>
-              <tbody>
-                {data.valueByActivity.map((row, index) => (
-                  <tr
-                    key={index}
-                    className={cn(
-                      "border-t border-border",
-                      row.kind === "total" && "bg-muted font-semibold",
-                    )}
-                  >
-                    <td className="px-3 py-2">
-                      {row.kind === "total"
-                        ? "รวม"
-                        : (row.activity ?? "(ไม่ระบุกิจกรรม)")}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {formatNumber(row.issuedEa)}
-                    </td>
-                    <td
-                      className="px-3 py-2 text-right tabular-nums"
-                      data-testid={
-                        row.kind === "total" ? "portal-value-total" : undefined
-                      }
-                    >
-                      {formatAmount(row.valueThb)}
-                      {row.rowsWithoutCost > 0 ? (
-                        <>
-                          {" "}
-                          <StatusBadge status="cost.missing" />
-                        </>
-                      ) : null}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {formatNumber(row.documents)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </TableCard>
           )}
         </section>
       ) : null}

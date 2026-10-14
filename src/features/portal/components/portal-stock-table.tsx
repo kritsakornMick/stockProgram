@@ -6,7 +6,6 @@ import { useState } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import type { PortalStockRow } from "@/features/portal/types";
 import { formatBbd, formatNumber } from "@/lib/dates";
-import { formatAmount, formatUnitCost, sumAmounts } from "@/lib/money";
 import { expiryState } from "@/lib/uom";
 import { cn } from "@/lib/utils";
 
@@ -79,25 +78,8 @@ function Th({
   );
 }
 
-function ValueCell({ rows }: { rows: PortalStockRow[] }) {
-  const { total, unknown } = sumAmounts(rows.map((row) => row.valueThb));
-  if (total === null) {
-    return <StatusBadge status="cost.missing" />;
-  }
-  return (
-    <>
-      <span data-testid="portal-row-value">{formatAmount(total)}</span>
-      {unknown > 0 ? (
-        <span className="block text-[13px] text-muted-foreground">
-          ไม่รวม {formatNumber(unknown)} ล็อตที่ไม่มีต้นทุน
-        </span>
-      ) : null}
-    </>
-  );
-}
-
-// The brand owner's "สต็อกของฉัน" (docs/phase-3b F7): one row per product with the total, the
-// value and the nearest BBD. A product with lots opens to show each lot. Column headers are
+// The brand owner's "สต็อกของฉัน" (docs/phase-3b F7): one row per product with the total and
+// the nearest BBD (never a cost or a value: owner decision 2026-10-14). A product with lots opens to show each lot. Column headers are
 // English with Thai underneath: the brand owner reads English report fields.
 export function PortalStockTable({ rows }: { rows: PortalStockRow[] }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -115,7 +97,7 @@ export function PortalStockTable({ rows }: { rows: PortalStockRow[] }) {
   return (
     <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
       <table
-        className="w-full min-w-[44rem] text-left text-[14px]"
+        className="w-full min-w-[36rem] text-left text-[14px]"
         data-testid="portal-stock-table"
       >
         <caption className="sr-only">Stock Amount Report</caption>
@@ -125,7 +107,6 @@ export function PortalStockTable({ rows }: { rows: PortalStockRow[] }) {
             <Th en="Material Description" th="ชื่อสินค้า" />
             <Th en="Qty in EA" th="จำนวน (EA)" right />
             <Th en="Nearest BBD" th="วันหมดอายุใกล้สุด" />
-            <Th en="Value (THB)" th="มูลค่า (บาท)" right />
           </tr>
         </thead>
         <tbody>
@@ -225,13 +206,10 @@ function GroupRows({
           {state === "expired" ? <StatusBadge status="expiry.expired" /> : null}
           {state === "soon" ? <StatusBadge status="expiry.soon" /> : null}
         </td>
-        <td className="px-3 py-2 text-right tabular-nums">
-          <ValueCell rows={group.rows} />
-        </td>
       </tr>
       {expandable && isOpen ? (
         <tr id={panelId} className="border-t border-border bg-muted/50">
-          <td colSpan={5} className="p-0">
+          <td colSpan={4} className="p-0">
             <table className="w-full text-left text-[14px]">
               <caption className="sr-only">
                 ล็อตของ {group.materialCode}
@@ -242,8 +220,6 @@ function GroupRows({
                   <Th en="BBD" th="วันหมดอายุ" />
                   <Th en="Qty in EA" th="จำนวน (EA)" right />
                   <Th en="Damaged (EA)" th="ชำรุด (EA)" right />
-                  <Th en="Unit cost" th="ต้นทุน/EA (บาท)" right />
-                  <Th en="Value (THB)" th="มูลค่า (บาท)" right />
                 </tr>
               </thead>
               <tbody>
@@ -285,24 +261,6 @@ function GroupRows({
                           ? formatNumber(row.qtyDamagedEa)
                           : "-"}
                       </td>
-                      {row.valueThb === null ? (
-                        <td
-                          colSpan={2}
-                          className="px-3 py-2 text-right"
-                          data-testid="portal-no-cost"
-                        >
-                          <StatusBadge status="cost.missing" />
-                        </td>
-                      ) : (
-                        <>
-                          <td className="px-3 py-2 text-right tabular-nums">
-                            {formatUnitCost(row.unitCost)}
-                          </td>
-                          <td className="px-3 py-2 text-right tabular-nums">
-                            {formatAmount(row.valueThb)}
-                          </td>
-                        </>
-                      )}
                     </tr>
                   );
                 })}

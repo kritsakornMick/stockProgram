@@ -41,16 +41,12 @@ export async function loadPortalData(
       receivedWeekEa: Number(kpi.received_week_ea),
       issuedWeekEa: Number(kpi.issued_week_ea),
       openDocuments: Number(kpi.open_documents),
-      stockValueThb: Number(kpi.stock_value_thb),
-      lotsWithoutCost: Number(kpi.lots_without_cost),
-      salesMonthThb: Number(kpi.sales_month_thb),
-      grossProfitMonthThb: Number(kpi.gross_profit_month_thb),
+      ordersInProgress: Number(kpi.orders_in_progress),
+      shippedWeek: Number(kpi.shipped_week),
     },
     stock: [],
     documents: [],
     movements: [],
-    valueByActivity: [],
-    sales: [],
     truncated: false,
   };
 
@@ -69,8 +65,6 @@ export async function loadPortalData(
       qtyEa: Number(row.qty_ea),
       qtyDamagedEa: Number(row.qty_damaged_ea),
       packDisplay: row.pack_display,
-      unitCost: row.unit_cost,
-      valueThb: row.value_thb,
     }));
     data.truncated = result.data.length >= PORTAL_SHOWN_ROWS;
   } else if (params.tab === "documents") {
@@ -92,38 +86,6 @@ export async function loadPortalData(
       totalEa: Number(row.total_ea),
     }));
     data.truncated = result.data.length >= PORTAL_SHOWN_ROWS;
-  } else if (params.tab === "sales") {
-    const result = await supabase.rpc("portal_sales_by_product", {
-      p_from: params.from,
-      p_to: params.to,
-    });
-    if (result.error) return failure(result.error);
-    data.sales = result.data.map((row) => ({
-      kind: row.row_kind === "total" ? "total" : "row",
-      sku: row.sku,
-      name: row.product_name,
-      qtyEa: Number(row.qty_ea),
-      revenueThb: Number(row.revenue_thb),
-      costThb: Number(row.cost_thb),
-      grossProfitThb: Number(row.gross_profit_thb),
-      marginPct: row.margin_pct === null ? null : Number(row.margin_pct),
-      rowsWithoutPrice: Number(row.rows_without_price),
-      rowsWithoutCost: Number(row.rows_without_cost),
-    }));
-  } else if (params.tab === "value") {
-    const result = await supabase.rpc("portal_value_by_activity", {
-      p_from: params.from,
-      p_to: params.to,
-    });
-    if (result.error) return failure(result.error);
-    data.valueByActivity = result.data.map((row) => ({
-      kind: row.row_kind === "total" ? "total" : "row",
-      activity: row.activity,
-      issuedEa: Number(row.issued_ea),
-      valueThb: Number(row.value_thb),
-      documents: Number(row.documents),
-      rowsWithoutCost: Number(row.rows_without_cost),
-    }));
   } else {
     const result = await supabase
       .rpc("portal_client_movements", {
@@ -145,8 +107,6 @@ export async function loadPortalData(
       deliveredDate: row.delivered_date,
       deliveryDocNo: row.delivery_doc_no,
       docNo: row.doc_no,
-      unitCost: row.unit_cost,
-      valueThb: row.value_thb,
     }));
     data.truncated = result.data.length >= PORTAL_SHOWN_ROWS;
   }

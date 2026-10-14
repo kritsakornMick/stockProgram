@@ -5,13 +5,9 @@ import { daysBetween } from "@/lib/report-dates";
 // The brand-owner dashboard (docs/phase-3 B4). The caller never sends a customer id: the
 // database functions take the customer from the signed-in user's own profile.
 
-export const PORTAL_TABS = [
-  "stock",
-  "documents",
-  "movement",
-  "value",
-  "sales",
-] as const;
+// The brand owner sees quantities, documents and orders, never money (owner decision 2026-10-14),
+// so there is no sales tab and no value tab.
+export const PORTAL_TABS = ["stock", "documents", "movement"] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number];
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -43,11 +39,9 @@ export type PortalKpis = {
   receivedWeekEa: number;
   issuedWeekEa: number;
   openDocuments: number;
-  // THB, formatted only. Stock in the DAMAGED location is not in the value.
-  stockValueThb: number;
-  lotsWithoutCost: number;
-  salesMonthThb: number;
-  grossProfitMonthThb: number;
+  // Orders that are not shipped or cancelled yet, and orders shipped since Monday.
+  ordersInProgress: number;
+  shippedWeek: number;
 };
 
 export type PortalStockRow = {
@@ -59,9 +53,6 @@ export type PortalStockRow = {
   qtyEa: number;
   qtyDamagedEa: number;
   packDisplay: string;
-  // THB per EA and the value of the sellable quantity; null while no cost is known.
-  unitCost: number | null;
-  valueThb: number | null;
 };
 
 export type PortalDocumentRow = {
@@ -87,30 +78,6 @@ export type PortalMovementRow = {
   deliveredDate: string | null;
   deliveryDocNo: string | null;
   docNo: string | null;
-  unitCost: number | null;
-  valueThb: number | null;
-};
-
-export type PortalValueRow = {
-  kind: "row" | "total";
-  activity: string | null;
-  issuedEa: number;
-  valueThb: number;
-  documents: number;
-  rowsWithoutCost: number;
-};
-
-export type PortalSalesRow = {
-  kind: "row" | "total";
-  sku: string | null;
-  name: string | null;
-  qtyEa: number;
-  revenueThb: number;
-  costThb: number;
-  grossProfitThb: number;
-  marginPct: number | null;
-  rowsWithoutPrice: number;
-  rowsWithoutCost: number;
 };
 
 export type PortalData = {
@@ -119,8 +86,6 @@ export type PortalData = {
   stock: PortalStockRow[];
   documents: PortalDocumentRow[];
   movements: PortalMovementRow[];
-  valueByActivity: PortalValueRow[];
-  sales: PortalSalesRow[];
   // True when more rows exist than are shown (the Excel export has them all).
   truncated: boolean;
 };

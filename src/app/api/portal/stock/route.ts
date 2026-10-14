@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import {
+  portalStockColumns,
+  type PortalStockExportRow,
+} from "@/features/portal/export-columns";
+import {
   authorizeCustomerExport,
   exportErrorResponse,
   ExportError,
@@ -12,10 +16,6 @@ import { formatDateCe } from "@/lib/dates";
 import { logger } from "@/lib/logger";
 import { bangkokDateString } from "@/lib/report-dates";
 import { createClient } from "@/lib/supabase/server";
-import type { Database } from "@/types/database";
-
-type StockRow =
-  Database["public"]["Functions"]["portal_stock"]["Returns"][number];
 
 const paramsSchema = z.object({ q: z.string().trim().max(100).optional() });
 const PAGE = 200;
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
   try {
     const supabase = await createClient();
     // portal_stock pages by cursor (the sort key of the last row).
-    const rows: StockRow[] = [];
+    const rows: PortalStockExportRow[] = [];
     let cursor: string | undefined;
     while (rows.length <= MAX_EXPORT_ROWS) {
       const { data, error } = await supabase.rpc("portal_stock", {
@@ -67,55 +67,7 @@ export async function GET(request: Request) {
         sheetName: "Stock Amount",
         title: "Stock Amount Report",
         filterLines: [`As of ${formatDateCe(today)} (Asia/Bangkok)`],
-        columns: [
-          {
-            header: "Material Code",
-            thai: "รหัสสินค้า",
-            value: (r) => r.material_code,
-          },
-          {
-            header: "Material Description",
-            thai: "ชื่อสินค้า",
-            width: 44,
-            value: (r) => r.material_description,
-          },
-          { header: "Lot No.", thai: "เลขล็อต", value: (r) => r.lot_no },
-          {
-            header: "BBD",
-            thai: "วันหมดอายุ",
-            type: "date",
-            value: (r) => r.bbd,
-          },
-          {
-            header: "Qty in EA",
-            thai: "จำนวน (EA)",
-            type: "integer",
-            value: (r) => r.qty_ea,
-          },
-          {
-            header: "Qty in packs",
-            thai: "จำนวนเป็นลัง",
-            value: (r) => r.pack_display,
-          },
-          {
-            header: "Damaged (EA)",
-            thai: "ชำรุด (EA)",
-            type: "integer",
-            value: (r) => r.qty_damaged_ea,
-          },
-          {
-            header: "Unit cost (THB/EA)",
-            thai: "ต้นทุน/EA (บาท)",
-            type: "money",
-            value: (r) => r.unit_cost,
-          },
-          {
-            header: "Value (THB)",
-            thai: "มูลค่า (บาท)",
-            type: "money",
-            value: (r) => r.value_thb,
-          },
-        ],
+        columns: portalStockColumns(),
       },
     });
   } catch (error) {

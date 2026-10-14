@@ -15,7 +15,6 @@ import { carrierLabel, carrierTrackingUrl } from "@/lib/carriers";
 import { formatDateTime } from "@/lib/dates";
 import { publicEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
-import { formatAmount } from "@/lib/money";
 import { isOverdue } from "@/lib/order-sla";
 import type { StatusKey } from "@/lib/status";
 import { uuid } from "@/lib/zod-helpers";
@@ -27,7 +26,6 @@ type Line = {
   sku: string;
   name: string;
   qty: number;
-  price: number | null;
 };
 
 const COLUMNS: Column<Line>[] = [
@@ -37,12 +35,6 @@ const COLUMNS: Column<Line>[] = [
     key: "qty",
     header: "จำนวน",
     cell: (line) => line.qty.toLocaleString("th-TH"),
-    align: "right",
-  },
-  {
-    key: "price",
-    header: "ราคา/ชิ้น",
-    cell: (line) => (line.price === null ? "-" : formatAmount(line.price)),
     align: "right",
   },
 ];
@@ -76,7 +68,7 @@ async function Order({
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, order_no, status, tracking_code, recipient_name, recipient_phone, recipient_address, recipient_postcode, carrier, carrier_other, carrier_tracking_no, note, sla_due_at, created_at, picking_started_at, packed_at, shipped_at, cancelled_at, cancel_reason, order_items(id, qty, unit_price, products(sku, name))",
+      "id, order_no, status, tracking_code, recipient_name, recipient_phone, recipient_address, recipient_postcode, carrier, carrier_other, carrier_tracking_no, note, sla_due_at, created_at, picking_started_at, packed_at, shipped_at, cancelled_at, cancel_reason, order_items(id, qty, products(sku, name))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -88,7 +80,6 @@ async function Order({
     sku: item.products?.sku ?? "",
     name: item.products?.name ?? "",
     qty: item.qty,
-    price: item.unit_price,
   }));
   const trackingUrl = `${publicEnv.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/track/${data.tracking_code}`;
   const carrierUrl = carrierTrackingUrl(data.carrier, data.carrier_tracking_no);
