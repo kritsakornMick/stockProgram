@@ -31,7 +31,7 @@ test("staff search and filter the product list", async ({ page }) => {
   await expect(page.getByText("ไม่พบสินค้าตามเงื่อนไขที่เลือก")).toBeVisible();
 });
 
-test("a brand-owner product without explicit flags follows the customer defaults, then gets a pack size and a label", async ({
+test("a brand-owner product without explicit flags follows the customer defaults, then gets a pack size and a lot", async ({
   page,
 }, testInfo) => {
   const newSku = sku(testInfo.project.name);
@@ -46,11 +46,11 @@ test("a brand-owner product without explicit flags follows the customer defaults
   await page
     .getByLabel("เจ้าของสินค้า")
     .selectOption({ label: brand as string });
-  await page.getByLabel("รหัสสินค้า (Material Code)").fill(newSku);
+  await page.getByLabel("รหัสสินค้า (ใช้เป็นบาร์โค้ด)").fill(newSku);
   await page.getByLabel("ชื่อสินค้า").fill("อาหารแมวทดสอบ (E2E)");
   await page.getByRole("button", { name: "เพิ่มสินค้า" }).click();
 
-  // The product page: lots + expiry on, serial off (customer defaults), QR code shown.
+  // The product page: lots + expiry on, serial off (customer defaults), the code shown.
   await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
   await expect(page.getByText(newSku).first()).toBeVisible();
   const detail = page.locator("dl");
@@ -65,9 +65,8 @@ test("a brand-owner product without explicit flags follows the customer defaults
   await expect(
     detail.getByText("ติดตาม Serial").locator("xpath=following-sibling::dd"),
   ).toHaveText("ปิด");
-  await expect(page.getByTestId("product-qr-code")).toHaveText(
-    /^P-[0-9A-HJKMNP-TV-Z]{8}$/,
-  );
+  // The code is the barcode of the product (no QR code in the simple flow).
+  await expect(page.getByTestId("product-sku")).toHaveText(newSku);
 
   // Add a CS pack size on the edit page; it shows on the product page.
   await page.getByRole("link", { name: "แก้ไข" }).click();
@@ -88,13 +87,6 @@ test("a brand-owner product without explicit flags follows the customer defaults
   await page.getByLabel("BBD / วันหมดอายุ").fill("2027-12-31");
   await page.getByRole("button", { name: "เพิ่มล็อต" }).click();
   await expect(page.getByText("E2E-LOT-1")).toBeVisible();
-
-  // The label page renders the QR as an SVG with the SKU text.
-  await page.getByRole("link", { name: "พิมพ์ฉลาก" }).click();
-  await expect(page).toHaveURL(/\/labels\/products\?ids=/);
-  await expect(page.getByTestId("qr-svg").first().locator("svg")).toBeVisible();
-  await expect(page.getByTestId("label").first()).toContainText(newSku);
-  await expect(page.getByTestId("label-count")).toHaveText(/1 ดวง/);
 });
 
 test("the customer cannot be changed after creation, and duplicate SKUs are refused", async ({
@@ -111,7 +103,7 @@ test("the customer cannot be changed after creation, and duplicate SKUs are refu
   await page
     .getByLabel("เจ้าของสินค้า")
     .selectOption({ label: shop as string });
-  await page.getByLabel("รหัสสินค้า (Material Code)").fill(newSku);
+  await page.getByLabel("รหัสสินค้า (ใช้เป็นบาร์โค้ด)").fill(newSku);
   await page.getByLabel("ชื่อสินค้า").fill("สินค้าทดสอบ (E2E)");
   await page.getByRole("button", { name: "เพิ่มสินค้า" }).click();
   await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
@@ -125,7 +117,7 @@ test("the customer cannot be changed after creation, and duplicate SKUs are refu
   await page
     .getByLabel("เจ้าของสินค้า")
     .selectOption({ label: shop as string });
-  await page.getByLabel("รหัสสินค้า (Material Code)").fill(newSku);
+  await page.getByLabel("รหัสสินค้า (ใช้เป็นบาร์โค้ด)").fill(newSku);
   await page.getByLabel("ชื่อสินค้า").fill("ซ้ำ");
   await page.getByRole("button", { name: "เพิ่มสินค้า" }).click();
   await expect(

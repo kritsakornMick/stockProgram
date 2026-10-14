@@ -510,9 +510,9 @@ test("5. the portal Excel export holds only the customer's own rows", async ({
       expect(code).toMatch(new RegExp(`^E2E-(P\\d|LOW)-${tag}$`));
     }
 
-    // The movement report tab exports too, with the client's field names and no staff columns.
-    await owner.page.getByTestId("portal-tab-movement").click();
-    await expect(owner.page).toHaveURL(/tab=movement/);
+    // The goods-received tab exports too, with the client's field names and no staff columns.
+    await owner.page.getByTestId("portal-tab-received").click();
+    await expect(owner.page).toHaveURL(/tab=received/);
     const [movementDownload] = await Promise.all([
       owner.page.waitForEvent("download"),
       owner.page.getByTestId("export-button").click(),

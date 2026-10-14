@@ -106,7 +106,7 @@ export function parseQty(input: string): QtyParse {
   const text = arabicDigits(input).trim();
   if (text === "") return { ok: false, error: "จำนวน: กรุณากรอก" };
   const match =
-    /^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(\.0+)?(?:\s*([^0-9\s.,+\-].*))?$/.exec(
+    /^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(\.0+)?(?:\s*([^0-9\s.,+\-][^0-9]*))?$/.exec(
       text,
     );
   if (!match?.[1]) {

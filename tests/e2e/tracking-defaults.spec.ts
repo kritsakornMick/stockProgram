@@ -109,7 +109,7 @@ test("new product form: the boxes show the customer's defaults, follow a change 
 
   // Leave every box alone: the saved product has exactly the customer's defaults.
   const sku = `E2E-DEF-${tag}`;
-  await page.getByLabel("รหัสสินค้า (Material Code)").fill(sku);
+  await page.getByLabel("รหัสสินค้า (ใช้เป็นบาร์โค้ด)").fill(sku);
   await page.getByLabel("ชื่อสินค้า").fill("สินค้าตามค่าเริ่มต้น (E2E)");
   await page.getByRole("button", { name: "เพิ่มสินค้า" }).click();
   await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
@@ -142,7 +142,7 @@ test("new product form: a changed box is saved as chosen, and changing the custo
 
   await serial.check();
   const sku = `E2E-CHG-${tag}`;
-  await page.getByLabel("รหัสสินค้า (Material Code)").fill(sku);
+  await page.getByLabel("รหัสสินค้า (ใช้เป็นบาร์โค้ด)").fill(sku);
   await page.getByLabel("ชื่อสินค้า").fill("สินค้าที่แก้ค่า (E2E)");
   await page.getByRole("button", { name: "เพิ่มสินค้า" }).click();
   await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);

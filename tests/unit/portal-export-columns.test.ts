@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   portalMovementColumns,
+  portalReceivedColumns,
   portalStockColumns,
   type PortalMovementExportRow,
   type PortalStockExportRow,
 } from "@/features/portal/export-columns";
+import type { PortalReceivedRow } from "@/features/portal/types";
 import { buildReportWorkbook, type ExcelColumn } from "@/lib/excel";
 
 // Owner decision 2026-10-14: a customer never gets money. These are the columns of the two Excel
@@ -198,5 +200,49 @@ describe("the workbooks built from the portal columns", () => {
     expect(text).not.toContain(String(SENTINEL_VALUE));
     expect(text).not.toMatch(/THB|฿|Unit cost|Value/);
     expect(formats.some((format) => format.includes("0.00"))).toBe(false);
+  });
+});
+
+describe("portalReceivedColumns", () => {
+  const RECEIVED: PortalReceivedRow = {
+    materialCode: "SKU-1",
+    description: "Dog food",
+    bbd: "2026-12-31",
+    qtyEa: 12,
+    receivedDate: "2026-10-01",
+    invoiceNo: "INV-A-1",
+    docNo: "GR-1",
+  };
+
+  it("lists the receipt fields and nothing else", () => {
+    expect(headers(portalReceivedColumns())).toEqual([
+      "Date of receive",
+      "Material Code",
+      "Material Description",
+      "BBD",
+      "Qty in EA",
+      "Invoice number from the brand owner",
+      "Document No.",
+    ]);
+  });
+
+  it("has no money column, header or Thai label", () => {
+    for (const column of portalReceivedColumns()) {
+      expect(column.type).not.toBe("money");
+      expect(column.header).not.toMatch(MONEY);
+      expect(column.thai).not.toMatch(MONEY);
+    }
+  });
+
+  it("reads the fields of a receipt", () => {
+    expect(cells(portalReceivedColumns(), RECEIVED)).toEqual([
+      "2026-10-01",
+      "SKU-1",
+      "Dog food",
+      "2026-12-31",
+      12,
+      "INV-A-1",
+      "GR-1",
+    ]);
   });
 });

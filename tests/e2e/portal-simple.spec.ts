@@ -26,7 +26,7 @@ test("the portal shows four KPIs without money and the stock by product with lot
   page,
 }) => {
   await page.goto("/portal");
-  for (const id of ["total", "skus", "orders", "attention"]) {
+  for (const id of ["total", "skus", "issued", "attention"]) {
     await expect(page.getByTestId(`portal-kpi-${id}`)).toBeVisible();
   }
   for (const id of [
@@ -40,8 +40,8 @@ test("the portal shows four KPIs without money and the stock by product with lot
   ]) {
     await expect(page.getByTestId(`portal-kpi-${id}`)).toHaveCount(0);
   }
-  await expect(page.getByTestId("portal-kpi-orders")).toContainText(
-    "ส่งแล้วสัปดาห์นี้",
+  await expect(page.getByTestId("portal-kpi-issued")).toContainText(
+    "รับเข้าสัปดาห์นี้",
   );
 
   const table = page.getByTestId("portal-stock-table");
@@ -60,7 +60,8 @@ test("the portal has no sales, value or service fee tab and no money column", as
   page,
 }) => {
   await page.goto("/portal");
-  for (const id of ["stock", "documents", "movement", "orders", "returns"]) {
+  // orders and returns are tabs only while the "orders" switch is on (the E2E run pins it on)
+  for (const id of ["stock", "received", "shipments", "orders", "returns"]) {
     await expect(page.getByTestId(`portal-tab-${id}`)).toBeVisible();
   }
   for (const id of ["sales", "value", "invoices"]) {
@@ -86,8 +87,8 @@ test("no portal page holds a baht sign or a money field", async ({ page }) => {
   for (const path of [
     "/portal",
     "/portal?tab=stock",
-    "/portal?tab=documents",
-    "/portal?tab=movement",
+    "/portal?tab=received",
+    "/portal?tab=shipments",
     "/portal/orders",
     "/portal/returns",
   ]) {
@@ -113,10 +114,10 @@ async function workbookText(page: Page, path: string): Promise<string> {
 test("the report tables and the Excel exports have no money column", async ({
   page,
 }) => {
-  await page.goto("/portal?tab=movement");
-  const headers = page.getByTestId("portal-movement-table").locator("thead");
-  await expect(headers).toContainText("Material Code");
-  await expect(headers).not.toContainText(/Unit cost|Value|บาท/);
+  await page.goto("/portal?tab=received");
+  await expect(page.getByTestId("portal-received")).toBeVisible();
+  await page.goto("/portal?tab=shipments");
+  await expect(page.getByTestId("portal-shipments")).toBeVisible();
   await page.goto("/portal");
   const table = page.getByTestId("portal-stock-table");
   await expect(table.locator("thead")).not.toContainText(/Value|บาท|Unit cost/);
@@ -126,13 +127,20 @@ test("the report tables and the Excel exports have no money column", async ({
     .toISOString()
     .slice(0, 10);
   const stock = await workbookText(page, "/api/portal/stock");
-  const movement = await workbookText(
+  const received = await workbookText(
     page,
-    `/api/portal/movements?from=${from}&to=${to}`,
+    `/api/portal/received?from=${from}&to=${to}`,
+  );
+  const shipments = await workbookText(
+    page,
+    `/api/portal/shipments?from=${from}&to=${to}`,
   );
   expect(stock).toContain("Material Code");
-  expect(movement).toContain("Material Code");
-  for (const text of [stock, movement]) {
+  expect(received).toContain("Material Code");
+  expect(shipments).toContain("Shipment No.");
+  for (const text of [stock, received, shipments]) {
     expect(text).not.toMatch(/Unit cost|Value|THB|฿|ต้นทุน|มูลค่า|บาท/);
   }
+  // a customer file has no phone number column
+  expect(shipments).not.toContain("Phone");
 });

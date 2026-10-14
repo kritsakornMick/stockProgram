@@ -18,9 +18,9 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-// Desktop: the three quick actions are in the header of every staff page. Phone: the same three
-// are a bottom bar together with "เมนู" (docs/DESIGN.md v2.4).
-test("the quick actions are on every staff page and lead to scan, quick receive and issue", async ({
+// Desktop: the two quick actions are in the header of every staff page. Phone: they are the
+// bottom bar together with "สต็อก" and "เมนู" (docs/DESIGN.md).
+test("the quick actions are on every staff page and lead to receive and ship out", async ({
   page,
 }, testInfo) => {
   const mobile = testInfo.project.name === "mobile";
@@ -30,20 +30,20 @@ test("the quick actions are on every staff page and lead to scan, quick receive 
 
   for (const path of ["/dashboard", "/products", "/stock", "/reports"]) {
     await page.goto(path);
-    await expect(bar.getByRole("link", { name: "สแกน" })).toBeVisible();
     await expect(bar.getByRole("link", { name: "รับสินค้า" })).toBeVisible();
-    await expect(bar.getByRole("link", { name: "เบิกสินค้า" })).toBeVisible();
+    await expect(bar.getByRole("link", { name: "ส่งของออก" })).toBeVisible();
+    // the old quick actions are gone
+    await expect(bar.getByRole("link", { name: "สแกน" })).toHaveCount(0);
+    await expect(bar.getByRole("link", { name: "เบิกสินค้า" })).toHaveCount(0);
   }
 
-  await bar.getByRole("link", { name: "สแกน" }).click();
-  await expect(page).toHaveURL(/\/scan$/);
   await bar.getByRole("link", { name: "รับสินค้า" }).click();
   await expect(page).toHaveURL(/\/receiving\/quick$/);
-  await bar.getByRole("link", { name: "เบิกสินค้า" }).click();
-  await expect(page).toHaveURL(/\/issues$/);
+  await bar.getByRole("link", { name: "ส่งของออก" }).click();
+  await expect(page).toHaveURL(/\/shipments\/new$/);
 });
 
-test("the phone bottom bar has a menu with the six everyday items and เพิ่มเติม", async ({
+test("the phone bottom bar has a menu with the five everyday items", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "phone only");
@@ -58,8 +58,7 @@ test("the phone bottom bar has a menu with the six everyday items and เพิ�
   for (const label of [
     "สินค้า",
     "รับสินค้า",
-    "เบิก/ขาย",
-    "โอนย้าย",
+    "ส่งของออก",
     "สต็อกคงเหลือ",
     "รายงาน",
   ]) {
@@ -67,7 +66,12 @@ test("the phone bottom bar has a menu with the six everyday items and เพิ�
       menu.getByRole("link", { name: label, exact: true }),
     ).toBeVisible();
   }
-  await expect(menu.getByRole("button", { name: "เพิ่มเติม" })).toBeVisible();
+  // the screens of the hidden features are not in the menu
+  for (const label of ["โอนย้าย", "เบิก/ขาย", "สแกน"]) {
+    await expect(
+      menu.getByRole("link", { name: label, exact: true }),
+    ).toHaveCount(0);
+  }
   await expect(menu.getByRole("button", { name: "ออกจากระบบ" })).toBeVisible();
 
   await menu.getByRole("link", { name: "สต็อกคงเหลือ" }).click();
