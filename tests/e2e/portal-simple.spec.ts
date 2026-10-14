@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 
 import { storageStatePath } from "./auth-state";
+import { bangkokDate } from "./helpers";
 
 test.use({ storageState: storageStatePath("CUSTOMER_BRAND") });
 
@@ -114,10 +115,8 @@ test("the report tables and the Excel exports have no money column", async ({
   const table = page.getByTestId("portal-stock-table");
   await expect(table.locator("thead")).not.toContainText(/Value|บาท|Unit cost/);
 
-  const to = new Date().toISOString().slice(0, 10);
-  const from = new Date(Date.now() - 30 * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
+  const to = bangkokDate();
+  const from = bangkokDate(-30);
   const stock = await workbookText(page, "/api/portal/stock");
   const received = await workbookText(
     page,
