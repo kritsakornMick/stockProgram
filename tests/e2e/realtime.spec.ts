@@ -107,12 +107,6 @@ async function channelCount(page: Page): Promise<number> {
   return present ? Number(await element.getAttribute("data-count")) : 0;
 }
 
-async function bellCount(page: Page): Promise<number> {
-  const element = page.getByTestId("notification-count");
-  await expect(element).toBeVisible({ timeout: 30_000 });
-  return Number(await element.getAttribute("data-count"));
-}
-
 test("1. a stock list shows what another device receives, without a reload", async ({
   browser,
 }) => {
@@ -414,7 +408,9 @@ test("3b. a customer receives no realtime events for another customer's rows", a
   }
 });
 
-test("4. dropping a product below its reorder point raises the bell live for staff and for that product's owner only", async ({
+// The notification bell is not part of the simple flow (no bell in any shell); what stays visible
+// is the "ใกล้หมด" mark on the product list.
+test("4. dropping a product below its reorder point marks it ใกล้หมด in the product list", async ({
   browser,
 }) => {
   const productId = await createPlainProduct(fx, `E2E-LOW-${tag}`);
@@ -423,61 +419,16 @@ test("4. dropping a product below its reorder point raises the bell live for sta
   await receiveEa(staffApi, lowReceipt, productId, fx.s1.id, 100);
 
   const staffCtx = await staffContext(browser);
-  const owner = await portalContext(browser, portalUser);
-  const shopCtx = await browser.newContext({
-    storageState: storageStatePath("CUSTOMER_A"),
-  });
   const staff = await staffCtx.newPage();
-  const shop = await shopCtx.newPage();
   try {
-    await staff.goto("/dashboard");
-    await owner.page.goto("/portal");
-    await shop.goto("/portal");
-    await waitLive(staff);
-    await waitLive(owner.page);
-    const staffBefore = await bellCount(staff);
-    const ownerBefore = await bellCount(owner.page);
-    const shopBefore = await bellCount(shop);
-
+    await staff.goto(`/products?q=E2E-LOW-${tag}`);
+    await expect(staff.locator("table").getByText("ใกล้หมด")).toHaveCount(0);
     // 100 -> 40: a downward crossing of 50
     await issueEa(staffApi, fx, productId, 60);
-
-    await expect
-      .poll(() => bellCount(staff), { timeout: 8_000 })
-      .toBeGreaterThan(staffBefore);
-    await expect
-      .poll(() => bellCount(owner.page), { timeout: 8_000 })
-      .toBe(ownerBefore + 1);
-    await shop.waitForTimeout(3_000);
-    expect(await bellCount(shop)).toBe(shopBefore);
-
-    // The dropdown names the product and links to it; "อ่านทั้งหมด" clears the count.
-    await owner.page.getByTestId("notification-bell").click();
-    const item = owner.page
-      .getByTestId("notification-item")
-      .filter({ hasText: `E2E-LOW-${tag}` });
-    await expect(item).toContainText(`สินค้าใกล้หมด: E2E-LOW-${tag}`);
-    await expect(item).toContainText("40 EA");
-    await owner.page.getByTestId("notification-read-all").click();
-    await expect(owner.page.getByTestId("notification-count")).toHaveAttribute(
-      "data-count",
-      "0",
-    );
-
-    await staff.getByTestId("notification-bell").click();
-    await expect(
-      staff
-        .getByTestId("notification-item")
-        .filter({ hasText: `E2E-LOW-${tag}` }),
-    ).toBeVisible();
-
-    // The product list marks it "ใกล้หมด".
     await staff.goto(`/products?q=E2E-LOW-${tag}`);
     await expect(staff.locator("table").getByText("ใกล้หมด")).toBeVisible();
   } finally {
     await staffCtx.close();
-    await owner.context.close();
-    await shopCtx.close();
   }
 });
 
