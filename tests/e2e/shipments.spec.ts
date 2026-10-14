@@ -69,7 +69,11 @@ test("1. create a shipment without a tracking number (รอส่ง), then sca
   // The tracking box has the focus: a scanner types the code and presses Enter.
   const input = page.getByTestId("shipment-tracking-input");
   await expect(input).toBeFocused();
-  await page.getByLabel("ขนส่ง").selectOption("FLASH");
+  // (scoped: the form of the page we came from can still be on screen during the navigation)
+  await page
+    .getByTestId("shipment-tracking-form")
+    .getByLabel("ขนส่ง")
+    .selectOption("FLASH");
   await input.fill(`th${tag}9`);
   await input.press("Enter");
   await expect(page.getByTestId("shipment-status")).toContainText("ส่งแล้ว");
