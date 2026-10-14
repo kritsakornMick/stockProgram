@@ -1,4 +1,4 @@
-import { PencilIcon, PrinterIcon } from "lucide-react";
+import { PencilIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -6,9 +6,10 @@ import { Suspense } from "react";
 import { LinkButton } from "@/components/link-button";
 import { LiveForProduct } from "@/components/live-for-id";
 import { PageHeader } from "@/components/page-header";
-import { QrSvg } from "@/components/qr-svg";
+import { ProductThumb } from "@/components/product-thumb";
 import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { loadProductImageUrls } from "@/features/products/images";
 import { loadProductPrices, priceOf } from "@/features/products/prices";
 import { ProductCostTab } from "@/features/stock/components/product-cost-tab";
 import { AddLotForm } from "@/features/products/components/add-lot-form";
@@ -19,10 +20,11 @@ import {
   productTabOf,
 } from "@/features/stock/components/product-stock-tabs";
 import { formatBbd } from "@/lib/dates";
+import { getFeatures } from "@/lib/features.server";
 import { formatAmount, formatUnitCost } from "@/lib/money";
 import type { RawParams } from "@/lib/search-params";
 import { logger } from "@/lib/logger";
-import { createGuardedClient, requireRole } from "@/lib/auth";
+import { createGuardedClient } from "@/lib/auth";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = {
@@ -57,7 +59,6 @@ async function ProductDetail({
   const tab = productTabOf(query.tab);
 
   const supabase = await createGuardedClient(["admin", "staff"]);
-  const user = await requireRole(["admin", "staff"]);
   const [product, lots, uoms] = await Promise.all([
     supabase
       .from("products")
@@ -83,6 +84,8 @@ async function ProductDetail({
   if (!row) notFound();
   // The cost and the price have no select grant; staff read them by function.
   const price = priceOf(await loadProductPrices(supabase, [id]), id);
+  const features = await getFeatures();
+  const imageUrl = (await loadProductImageUrls(supabase, [id])).get(id) ?? null;
 
   if (tab !== "info") {
     return (
@@ -96,7 +99,7 @@ async function ProductDetail({
             customerId={row.customer_id}
             standardCost={price.standardCost}
             unit={row.unit}
-            canRevalue={user.adminRights}
+            canRevalue={false}
           />
         ) : (
           <ProductCardTab productId={id} params={query} />
@@ -118,7 +121,7 @@ async function ProductDetail({
 
       <div className="grid gap-6 lg:grid-cols-[1fr_16rem]">
         <dl className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 md:p-5">
-          <Info label="รหัสสินค้า (Material Code)">
+          <Info label="รหัสสินค้า (ใช้เป็นบาร์โค้ด)">
             <span className="font-mono font-semibold">{row.sku}</span>
           </Info>
           <Info label="ชื่อสินค้า">{row.name}</Info>
@@ -146,58 +149,57 @@ async function ProductDetail({
           <Info label="ติดตามวันหมดอายุ (BBD)">
             {row.track_expiry ? "เปิด" : "ปิด"}
           </Info>
-          <Info label="ติดตาม Serial">{row.track_serial ? "เปิด" : "ปิด"}</Info>
+          {features.serials ? (
+            <Info label="ติดตาม Serial">
+              {row.track_serial ? "เปิด" : "ปิด"}
+            </Info>
+          ) : null}
         </dl>
 
         <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-4">
-          <QrSvg
-            value={row.qr_code}
-            label={`QR code ${row.qr_code}`}
-            className="size-44"
+          <ProductThumb
+            url={imageUrl}
+            alt={row.name}
+            className="size-44 rounded-xl"
           />
           <span
-            data-testid="product-qr-code"
+            data-testid="product-sku"
             className="font-mono text-base font-semibold"
           >
-            {row.qr_code}
+            {row.sku}
           </span>
-          <LinkButton
-            href={`/labels/products?ids=${row.id}&copies=1`}
-            className="w-full"
-          >
-            <PrinterIcon aria-hidden="true" />
-            พิมพ์ฉลาก
-          </LinkButton>
         </div>
       </div>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-[22px] font-semibold">ขนาดบรรจุ</h2>
-        {(uoms.data ?? []).length === 0 ? (
-          <p className="text-base text-muted-foreground">
-            ยังไม่มีหน่วยบรรจุ (แก้ไขสินค้าเพื่อเพิ่ม)
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {(uoms.data ?? []).map((uom) => (
-              <li
-                key={uom.id}
-                data-testid="pack-size"
-                className="rounded-md border border-border bg-card p-3 text-base"
-              >
-                <span className="font-mono font-semibold">{uom.uom}</span>{" "}
-                {uom.label} = {uom.qty_per_unit.toLocaleString("th-TH")}{" "}
-                {row.unit}
-                {uom.is_active ? null : (
-                  <span className="ml-2 text-muted-foreground">
-                    (ปิดใช้งาน)
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {features.packSizes ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-[22px] font-semibold">ขนาดบรรจุ</h2>
+          {(uoms.data ?? []).length === 0 ? (
+            <p className="text-base text-muted-foreground">
+              ยังไม่มีหน่วยบรรจุ (แก้ไขสินค้าเพื่อเพิ่ม)
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {(uoms.data ?? []).map((uom) => (
+                <li
+                  key={uom.id}
+                  data-testid="pack-size"
+                  className="rounded-md border border-border bg-card p-3 text-base"
+                >
+                  <span className="font-mono font-semibold">{uom.uom}</span>{" "}
+                  {uom.label} = {uom.qty_per_unit.toLocaleString("th-TH")}{" "}
+                  {row.unit}
+                  {uom.is_active ? null : (
+                    <span className="ml-2 text-muted-foreground">
+                      (ปิดใช้งาน)
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
 
       {row.track_lots ? (
         <section className="flex flex-col gap-3">

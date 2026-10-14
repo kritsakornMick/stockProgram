@@ -30,6 +30,7 @@ export function productTabOf(value: string | string[] | undefined): ProductTab {
     : "info";
 }
 
+// The simple flow shows three tabs; the Stock Card tab (still reachable with ?tab=card) is hidden.
 export function ProductTabs({
   productId,
   current,
@@ -40,7 +41,6 @@ export function ProductTabs({
   const tabs: [ProductTab, string, string][] = [
     ["info", "รายละเอียด", `/products/${productId}`],
     ["stock", "สต็อกตามตำแหน่ง", `/products/${productId}?tab=stock`],
-    ["card", "Stock Card", `/products/${productId}?tab=card`],
     ["cost", "ต้นทุน", `/products/${productId}?tab=cost`],
   ];
   return (

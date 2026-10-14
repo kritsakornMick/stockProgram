@@ -8,6 +8,7 @@ import {
   listCustomerTrackingOptions,
 } from "@/features/customers/queries";
 import { ProductForm } from "@/features/products/components/product-form";
+import { photosEnabled } from "@/lib/r2";
 
 export const metadata: Metadata = { title: "เพิ่มสินค้า · Pinnacle Express" };
 
@@ -21,6 +22,7 @@ async function NewProduct() {
       mode="create"
       customers={customers}
       serialDefault={serialDefault}
+      photo={photosEnabled() ? { currentUrl: null } : null}
     />
   );
 }

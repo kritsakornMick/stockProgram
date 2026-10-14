@@ -18,6 +18,13 @@ export const publicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: requiredString(),
 });
 
+// An optional value: unset or empty counts as missing, and anything set must not be blank.
+const optionalString = () =>
+  z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().trim().min(1).optional(),
+  );
+
 export const serverEnvSchema = z.object({
   APP_ENV: required(
     z.enum(["development", "production"], {
@@ -31,6 +38,12 @@ export const serverEnvSchema = z.object({
       .string({ error: "is required" })
       .regex(/^[0-9a-fA-F]{64}$/, "must be 64 hex characters"),
   ),
+  // Cloudflare R2, the private bucket of product photos. All four, or none: without them the photo
+  // controls are hidden and a placeholder is shown (src/lib/r2.ts).
+  R2_ACCOUNT_ID: optionalString(),
+  R2_ACCESS_KEY_ID: optionalString(),
+  R2_SECRET_ACCESS_KEY: optionalString(),
+  R2_BUCKET: optionalString(),
 });
 
 // Parses `source` and throws a message that names the bad variables but never their values.

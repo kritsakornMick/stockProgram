@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CostField } from "@/components/cost-field";
+import { ProductThumb } from "@/components/product-thumb";
 import { FormField, NativeSelect } from "@/components/form-controls";
 import { ScanInput, useScanCompletion } from "@/components/scan-input";
 import { ResultBand, ScanLayout } from "@/components/scan-layout";
@@ -27,6 +28,7 @@ import {
   UnknownBarcodePanel,
   type CustomerChoice,
 } from "@/features/stock/components/unknown-barcode-panel";
+import { useProductImages } from "@/features/products/use-product-images";
 import { useRequestKey } from "@/features/stock/hooks";
 import type { ProductMatch } from "@/features/stock/types";
 import { formatDateTime } from "@/lib/dates";
@@ -90,6 +92,7 @@ export function QuickReceive({
     null,
   );
   const [product, setProduct] = useState<ProductMatch | null>(null);
+  const images = useProductImages(product ? [product.id] : []);
   const [choices, setChoices] = useState<ProductMatch[] | null>(null);
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
   const [entry, setEntry] = useState<Entry>(EMPTY);
@@ -442,17 +445,24 @@ export function QuickReceive({
 
       {product ? (
         <div className="flex flex-col gap-4" data-testid="quick-form">
-          <div className="rounded-md border border-border bg-card p-3">
-            <p
-              className="font-mono text-base font-semibold"
-              data-testid="product-sku"
-            >
-              {product.sku}
-            </p>
-            <p className="text-base">{product.name}</p>
-            <p className="text-sm text-muted-foreground">
-              {product.customerCode}
-            </p>
+          <div className="flex items-center gap-3 rounded-md border border-border bg-card p-3">
+            <ProductThumb
+              url={images[product.id]}
+              alt={product.name}
+              className="size-16"
+            />
+            <div className="min-w-0">
+              <p
+                className="font-mono text-base font-semibold"
+                data-testid="product-sku"
+              >
+                {product.sku}
+              </p>
+              <p className="text-base">{product.name}</p>
+              <p className="text-sm text-muted-foreground">
+                {product.customerCode}
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -507,7 +517,7 @@ export function QuickReceive({
                 <PlusIcon aria-hidden="true" />
               </Button>
             </div>
-            {product.uoms.length > 0 ? (
+            {features.packSizes && product.uoms.length > 0 ? (
               <div
                 className="flex flex-wrap items-center gap-2"
                 role="group"
@@ -609,7 +619,7 @@ export function QuickReceive({
                 value={entry.cost}
                 uom={entry.costUom}
                 baseUnit={product.unit}
-                options={product.uoms}
+                options={features.packSizes ? product.uoms : []}
                 onChange={(cost) => setEntry((v) => ({ ...v, cost }))}
                 onUomChange={(costUom) => setEntry((v) => ({ ...v, costUom }))}
                 hint="ถ้าไม่กรอก ระบบใช้ต้นทุนมาตรฐานของสินค้า (ถ้ามี)"

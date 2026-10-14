@@ -13,6 +13,9 @@ import {
 import { PackSizes } from "@/features/products/components/pack-sizes";
 import { loadProductPrices, priceOf } from "@/features/products/prices";
 import { ProductForm } from "@/features/products/components/product-form";
+import { loadProductImageUrls } from "@/features/products/images";
+import { getFeatures } from "@/lib/features.server";
+import { photosEnabled } from "@/lib/r2";
 import { logger } from "@/lib/logger";
 import { createGuardedClient } from "@/lib/auth";
 import { uuid } from "@/lib/zod-helpers";
@@ -47,11 +50,19 @@ async function EditProduct({
   if (!row) notFound();
   // The cost and the price have no select grant; staff read them by function.
   const price = priceOf(await loadProductPrices(supabase, [id]), id);
+  const features = await getFeatures();
+  const photo = photosEnabled()
+    ? {
+        currentUrl:
+          (await loadProductImageUrls(supabase, [id])).get(id) ?? null,
+      }
+    : null;
 
   return (
     <div className="flex flex-col gap-8">
       <ProductForm
         mode="edit"
+        photo={photo}
         defaults={{
           id: row.id,
           customerLabel: `${row.customers?.code ?? ""} · ${row.customers?.name ?? ""}`,
@@ -71,14 +82,16 @@ async function EditProduct({
         }}
       />
 
-      <section className="flex max-w-3xl flex-col gap-3 border-t border-border pt-6">
-        <h2 className="text-[22px] font-semibold">ขนาดบรรจุ</h2>
-        <PackSizes
-          productId={row.id}
-          baseUnit={row.unit}
-          rows={uoms.data ?? []}
-        />
-      </section>
+      {features.packSizes ? (
+        <section className="flex max-w-3xl flex-col gap-3 border-t border-border pt-6">
+          <h2 className="text-[22px] font-semibold">ขนาดบรรจุ</h2>
+          <PackSizes
+            productId={row.id}
+            baseUnit={row.unit}
+            rows={uoms.data ?? []}
+          />
+        </section>
+      ) : null}
 
       <section className="flex max-w-2xl flex-col gap-3 border-t border-border pt-6">
         <h2 className="text-[22px] font-semibold">สถานะ</h2>

@@ -2,7 +2,6 @@ import {
   PackageIcon,
   PackagePlusIcon,
   PlusIcon,
-  PrinterIcon,
   SearchIcon,
   UploadIcon,
 } from "lucide-react";
@@ -15,6 +14,7 @@ import { EmptyState } from "@/components/empty-state";
 import { NativeSelect } from "@/components/form-controls";
 import { LinkButton } from "@/components/link-button";
 import { PageHeader } from "@/components/page-header";
+import { ProductThumb } from "@/components/product-thumb";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +27,7 @@ import {
   encodeCursor,
   searchFilter,
 } from "@/features/products/search";
+import { loadProductImageUrls } from "@/features/products/images";
 import { loadProductPrices, priceOf } from "@/features/products/prices";
 import { logger } from "@/lib/logger";
 import { createGuardedClient } from "@/lib/auth";
@@ -54,9 +55,10 @@ type ProductRow = {
   totalEa?: number;
   packUom?: string | null;
   packQty?: number | null;
+  imageUrl?: string | null;
 };
 
-// A catalogue row (docs/phase-3b F4): a thumbnail placeholder (images come in Phase 4), the name
+// A catalogue row (docs/phase-3b F4): the photo (or a placeholder), the name
 // and the material code, the owner as a chip, the stock in EA and packs, the cost and the selling
 // price, and the status. The name opens the product.
 const COLUMNS: Column<ProductRow>[] = [
@@ -65,12 +67,7 @@ const COLUMNS: Column<ProductRow>[] = [
     header: "สินค้า",
     cell: (row) => (
       <span className="flex min-w-0 items-center gap-3 text-left">
-        <span
-          aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
-        >
-          <PackageIcon className="size-5" />
-        </span>
+        <ProductThumb url={row.imageUrl} className="size-11" />
         <span className="min-w-0">
           <Link
             href={`/products/${row.id}`}
@@ -224,6 +221,10 @@ async function ProductList({ params }: { params: Params }) {
   const stockById = new Map(
     (stockResult.data ?? []).map((row) => [row.product_id, row]),
   );
+  const images = await loadProductImageUrls(
+    supabase,
+    page.map((row) => row.id),
+  );
   const rows = page.map((row) => {
     const stock = stockById.get(row.id);
     const price = priceOf(prices, row.id);
@@ -235,6 +236,7 @@ async function ProductList({ params }: { params: Params }) {
       totalEa: Number(stock?.total_ea ?? 0),
       packUom: stock?.pack_uom ?? null,
       packQty: stock?.pack_qty_per_unit ?? null,
+      imageUrl: images.get(row.id) ?? null,
     };
   });
   const last = rows.at(-1);
@@ -276,14 +278,6 @@ async function ProductList({ params }: { params: Params }) {
         getRowKey={(row) => row.id}
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <LinkButton
-          href={`/labels/products?ids=${rows.map((row) => row.id).join(",")}`}
-          variant="secondary"
-          prefetch={false}
-        >
-          <PrinterIcon aria-hidden="true" />
-          พิมพ์ฉลากสินค้าในหน้านี้
-        </LinkButton>
         {cursor ? (
           <LinkButton
             href={`/products?${base}`}

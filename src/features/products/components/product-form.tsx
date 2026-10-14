@@ -3,7 +3,7 @@
 import { ActionForm } from "@/components/action-form";
 import { PackagePlusIcon, SaveIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -23,6 +23,13 @@ import {
   createProductAction,
   updateProductAction,
 } from "@/features/products/actions";
+import {
+  NO_PHOTO_CHANGE,
+  ProductPhotoField,
+  hasPhotoChange,
+  savePhotoDraft,
+  type PhotoDraft,
+} from "@/features/products/components/product-photo";
 import {
   ExplicitTrackingInputs,
   TrackingBoxes,
@@ -77,9 +84,13 @@ export function ProductForm({
   customers = [],
   serialDefault = false,
   defaults = {},
+  photo = null,
 }: {
   mode: "create" | "edit";
   customers?: CustomerTrackingOption[];
+  // The photo controls: null when photos are not set up (R2 keys missing); otherwise the link of the
+  // photo the product has now (null: none).
+  photo?: { currentUrl: string | null } | null;
   // The app setting serial_default_new_products (used when the customer has no serial default)
   serialDefault?: boolean;
   defaults?: ProductDefaults;
@@ -98,13 +109,35 @@ export function ProductForm({
     serialDefault,
   );
 
+  const [draft, setDraft] = useState<PhotoDraft>(NO_PHOTO_CHANGE);
+  const draftRef = useRef(draft);
   useEffect(() => {
-    if (!state?.ok) return;
+    draftRef.current = draft;
+  }, [draft]);
+  // One answer of the server is handled once (the effect can run twice in development).
+  const handled = useRef<unknown>(null);
+
+  useEffect(() => {
+    if (!state?.ok || handled.current === state) return;
+    handled.current = state;
     if (state.message) toast.success(state.message);
-    if (mode === "create" && state.data?.id) {
-      router.replace(`/products/${state.data.id}`);
-    }
-  }, [state, mode, router]);
+    const productId = mode === "create" ? state.data?.id : defaults.id;
+    void (async () => {
+      if (photo && productId && hasPhotoChange(draftRef.current)) {
+        const problem = await savePhotoDraft(productId, draftRef.current);
+        if (problem) {
+          toast.error(`บันทึกสินค้าแล้ว แต่รูปไม่สำเร็จ: ${problem}`);
+        } else {
+          setDraft(NO_PHOTO_CHANGE);
+        }
+      }
+      if (mode === "create" && productId) {
+        router.replace(`/products/${productId}`);
+      } else {
+        router.refresh();
+      }
+    })();
+  }, [state, mode, router, photo, defaults.id]);
 
   const moreHasError = Boolean(
     fieldErrors?.description ||
@@ -129,6 +162,16 @@ export function ProductForm({
       ) : null}
       {mode === "create" ? (
         <ExplicitTrackingInputs explicit={tracking.explicit} />
+      ) : null}
+
+      {photo ? (
+        <FormSection title="รูปสินค้า">
+          <ProductPhotoField
+            currentUrl={photo.currentUrl}
+            draft={draft}
+            onChange={setDraft}
+          />
+        </FormSection>
       ) : null}
 
       <FormSection title="ข้อมูลสินค้า">
@@ -172,7 +215,7 @@ export function ProductForm({
             </FormField>
           )}
           <FormField
-            label="รหัสสินค้า (Material Code)"
+            label="รหัสสินค้า (ใช้เป็นบาร์โค้ด)"
             htmlFor="sku"
             required
             error={fieldErrors?.sku}
@@ -258,7 +301,7 @@ export function ProductForm({
         </FormField>
         <FormGrid>
           <FormField
-            label="บาร์โค้ด (ถ้ามี)"
+            label="บาร์โค้ด (ถ้าไม่ใช่รหัสสินค้า)"
             htmlFor="barcode"
             error={fieldErrors?.barcode}
           >
