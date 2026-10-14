@@ -145,7 +145,7 @@ test("the sales report, the dashboard KPI and the product price", async ({
   }
 });
 
-test("the brand owner sees its sales tab", async ({ browser }) => {
+test("the brand owner sees no sales", async ({ browser }) => {
   const context = await browser.newContext({
     storageState: { cookies: [], origins: [] },
   });
@@ -153,11 +153,17 @@ test("the brand owner sees its sales tab", async ({ browser }) => {
   try {
     await fillLogin(page, portalUser.email, portalUser.password);
     await expect(page).toHaveURL(/\/portal$/, { timeout: 60_000 });
-    await expect(page.getByTestId("portal-kpi-sales-value")).toContainText("฿");
-    await page.getByTestId("portal-tab-sales").click();
-    await expect(page.getByTestId("portal-sales-revenue")).toHaveText(
-      /780\.00/,
-    );
+    // Owner decision 2026-10-14: customers never see money. No sales card, no sales tab.
+    await expect(page.getByTestId("portal-kpi-sales")).toHaveCount(0);
+    await expect(page.getByTestId("portal-tab-sales")).toHaveCount(0);
+    await expect(page.getByText("ยอดขาย")).toHaveCount(0);
+    expect(await page.content()).not.toContain("฿");
+    // the old address shows the stock view, with no sales table
+    await page.goto("/portal?tab=sales");
+    await expect(page.getByTestId("portal-sales")).toHaveCount(0);
+    await expect(page.getByTestId("portal-sales-revenue")).toHaveCount(0);
+    await expect(page.getByTestId("portal-stock")).toBeVisible();
+    expect(await page.content()).not.toContain("฿");
   } finally {
     await context.close();
   }

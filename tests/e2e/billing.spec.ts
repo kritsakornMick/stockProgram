@@ -5,13 +5,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { connectDb } from "../../scripts/lib/db";
 import { storageStatePath } from "./auth-state";
 import { adminApi, fillLogin } from "./helpers";
-import { createPortalUser } from "./realtime-helpers";
+import { createPortalUser, signInApi } from "./realtime-helpers";
 import { createStockFixture, type StockFixture } from "./stock-fixtures";
 
 // Phase 5 billing: the company profile and VAT settings, the rate card with its example, an invoice
 // for last month computed from a backdated ledger and two shipped orders, a manual charge, the
-// finalization, the printable invoice, what the merchant sees in the portal (and what another
-// merchant does not), and void then regenerate. Everything is named E2E-... and removed by the
+// finalization, the printable invoice, what the merchant does NOT see (no invoice, owner decision
+// 2026-10-14), and void then regenerate. Everything is named E2E-... and removed by the
 // global teardown; the two settings the test changes are put back at the end.
 
 test.describe.configure({ mode: "serial" });
@@ -295,10 +295,10 @@ test("4. the invoice is finalized, gets its number and prints as a service state
   await expect(page.getByTestId("print-lines")).toContainText("ค่าฝากสินค้า");
 });
 
-test("5. the merchant sees the finalized invoice and nobody else does", async ({
+test("5. a merchant sees no invoice and no service fee, in the pages or in the data", async ({
   browser,
 }) => {
-  const want = expected(lastMonth().days);
+  // Owner decision 2026-10-14: customers never see money; invoices reach them by other means.
   const user = await createPortalUser(fx, `bill${tag}`);
   const context = await browser.newContext({
     storageState: { cookies: [], origins: [] },
@@ -307,46 +307,52 @@ test("5. the merchant sees the finalized invoice and nobody else does", async ({
   await fillLogin(page, user.email, user.password);
   await expect(page).toHaveURL(/\/portal$/, { timeout: 60_000 });
 
-  await page.goto("/portal/invoices");
-  await expect(page.getByRole("link", { name: invoiceNo })).toBeVisible();
-  await page.getByRole("link", { name: invoiceNo }).click();
-  await expect(page).toHaveURL(new RegExp(`/portal/invoices/${invoiceId}$`));
-  await expect(page.getByTestId("invoice-total")).toHaveText(money(want.total));
-  await expect(page.getByTestId("invoice-line")).toHaveCount(5);
-  await expect(page.getByText("เอกสารนี้ไม่ใช่ใบกำกับภาษี")).toBeVisible();
-  const storage = page.locator('[data-line-type="storage"]');
-  await storage.locator("summary").click();
-  await expect(storage.locator("tbody tr").first()).toBeVisible();
-  // the merchant's view has no manual-charge panel and no admin actions
-  await expect(page.getByTestId("adjustment-panel")).toHaveCount(0);
-  await expect(page.getByTestId("invoice-finalize")).toHaveCount(0);
+  // no tab, no page: the invoice list, the invoice and its print view are gone
+  await expect(page.getByTestId("portal-tab-invoices")).toHaveCount(0);
+  await expect(page.getByText("ค่าบริการ")).toHaveCount(0);
+  for (const path of [
+    "/portal/invoices",
+    `/portal/invoices/${invoiceId}`,
+    `/portal/invoices/${invoiceId}/print`,
+  ]) {
+    await page.goto(path);
+    await expect(page.getByTestId("not-found")).toBeVisible();
+    await expect(page.getByText(invoiceNo)).toHaveCount(0);
+  }
 
-  await page.goto(`/portal/invoices/${invoiceId}/print`);
-  await expect(page.getByTestId("document-no")).toHaveText(invoiceNo);
-  await expect(page.getByTestId("print-total")).toHaveText(money(want.total));
+  // the database gives the merchant nothing either (row-level security, not only the screens)
+  const api = await signInApi(user.email, user.password);
+  for (const table of [
+    "invoices",
+    "invoice_lines",
+    "invoice_adjustments",
+    "rate_cards",
+    "rate_card_lines",
+    "cost_pools",
+  ] as const) {
+    const { data, error } = await api.from(table).select("id").limit(5);
+    expect(error, table).toBeNull();
+    expect(data, table).toHaveLength(0);
+  }
+  const prices = await api.from("products").select("standard_cost").limit(1);
+  expect(prices.error).not.toBeNull();
+  const priceFn = await api.rpc("product_prices", {
+    p_product_ids: [fx.p1.id],
+  });
+  expect(priceFn.error).not.toBeNull();
   await context.close();
 
-  // another merchant gets the 404 page, for the page and for the print view
+  // and a merchant cannot open the admin pages
   const other = await browser.newContext({
     storageState: storageStatePath("CUSTOMER_B"),
   });
   const otherPage = await other.newPage();
-  await otherPage.goto(`/portal/invoices/${invoiceId}`);
-  await expect(otherPage.getByTestId("not-found")).toBeVisible();
-  await otherPage.goto(`/portal/invoices/${invoiceId}/print`);
-  await expect(otherPage.getByTestId("not-found")).toBeVisible();
-  await otherPage.goto("/portal/invoices");
-  await expect(otherPage.getByRole("link", { name: invoiceNo })).toHaveCount(0);
-  // and a merchant cannot open the admin pages
   await otherPage.goto(`/admin/billing/invoices/${invoiceId}`);
   await expect(otherPage).toHaveURL(/\/portal/);
   await other.close();
 });
 
-test("6. voiding takes the invoice away from the merchant; a new draft can be made", async ({
-  page,
-  browser,
-}) => {
+test("6. voiding an invoice; a new draft can be made", async ({ page }) => {
   await page.goto(`/admin/billing/invoices/${invoiceId}`);
   await page.getByTestId("invoice-void").click();
   await page.getByTestId("void-reason").fill("ออกผิดเดือน ต้องออกใหม่");
@@ -354,19 +360,6 @@ test("6. voiding takes the invoice away from the merchant; a new draft can be ma
   await expect(page.getByText("ยกเลิกใบแจ้ง").first()).toBeVisible({
     timeout: 30_000,
   });
-
-  const user = await createPortalUser(fx, `void${tag}`);
-  const context = await browser.newContext({
-    storageState: { cookies: [], origins: [] },
-  });
-  const portal = await context.newPage();
-  await fillLogin(portal, user.email, user.password);
-  await expect(portal).toHaveURL(/\/portal$/, { timeout: 60_000 });
-  await portal.goto("/portal/invoices");
-  await expect(portal.getByRole("link", { name: invoiceNo })).toHaveCount(0);
-  await portal.goto(`/portal/invoices/${invoiceId}`);
-  await expect(portal.getByTestId("not-found")).toBeVisible();
-  await context.close();
 
   // the month can be computed again: a new invoice, not the void one
   const newId = await openDraftFromList(page);

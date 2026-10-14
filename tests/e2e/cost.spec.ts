@@ -216,7 +216,7 @@ test("a pool with a known average: stock value, value by activity and the cost t
   }
 });
 
-test("a brand owner sees the value of its own stock only", async ({
+test("a brand owner sees no value of its own stock, in the page or in the data", async ({
   browser,
 }) => {
   const contexts = await Promise.all([
@@ -228,19 +228,21 @@ test("a brand owner sees the value of its own stock only", async ({
   try {
     await fillLogin(owner, portalUser.email, portalUser.password);
     await expect(owner).toHaveURL(/\/portal$/, { timeout: 60_000 });
-    await expect(owner.getByTestId("portal-kpi-value-value")).toContainText(
+    // Owner decision 2026-10-14: no stock value card and no value tab, not even for its own stock.
+    await expect(owner.getByTestId("portal-kpi-value")).toHaveCount(0);
+    await expect(owner.getByTestId("portal-tab-value")).toHaveCount(0);
+    expect(await owner.content()).not.toContain("฿");
+    expect(await (await owner.request.get("/portal")).text()).not.toContain(
       "฿",
     );
-    await owner.getByTestId("portal-tab-value").click();
-    await expect(owner.getByTestId("portal-value")).toContainText(
-      `E2E-ACT-${tag}`,
-    );
 
-    // customer B never sees customer A's activity or value
-    await other.goto("/portal?tab=value");
-    await expect(other.getByTestId("portal-value")).not.toContainText(
-      `E2E-ACT-${tag}`,
-    );
+    // the old tab address shows the stock view, never the activity values
+    for (const page of [owner, other]) {
+      await page.goto("/portal?tab=value");
+      await expect(page.getByTestId("portal-value")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(`E2E-ACT-${tag}`);
+      expect(await page.content()).not.toContain("฿");
+    }
   } finally {
     await contexts[0].close();
     await contexts[1].close();

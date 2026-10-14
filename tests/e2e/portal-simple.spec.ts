@@ -1,21 +1,48 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import ExcelJS from "exceljs";
 
 import { storageStatePath } from "./auth-state";
 
 test.use({ storageState: storageStatePath("CUSTOMER_BRAND") });
 
-// The brand-owner portal after the simplification (docs/phase-3b F7): four KPIs, then the stock
-// by product with an expandable lot view.
-test("the portal shows four KPIs and the stock by product with lots that open", async ({
+// Owner decision 2026-10-14: a brand owner never sees money. The raw server response (which also
+// carries the data the page hydrates from) and the rendered page must hold no baht sign and no
+// money field.
+const MONEY_IN_HTML =
+  /฿|stock_value|sales_month|gross_profit|value_thb|unit_cost|unit_price|selling_price|standard_cost/;
+
+async function expectNoMoney(page: Page, path: string) {
+  const response = await page.request.get(path);
+  expect(response.status()).toBe(200);
+  expect(await response.text()).not.toMatch(MONEY_IN_HTML);
+  await page.goto(path);
+  await expect(page.getByTestId("portal-tab-orders")).toBeVisible();
+  expect(await page.content()).not.toContain("฿");
+}
+
+// The brand-owner portal after the simplification (docs/phase-3b F7) and the no-money decision:
+// four KPIs without money, then the stock by product with an expandable lot view.
+test("the portal shows four KPIs without money and the stock by product with lots that open", async ({
   page,
 }) => {
   await page.goto("/portal");
-  for (const id of ["total", "value", "sales", "attention"]) {
+  for (const id of ["total", "skus", "orders", "attention"]) {
     await expect(page.getByTestId(`portal-kpi-${id}`)).toBeVisible();
   }
-  for (const id of ["near", "expired", "received", "issued", "open", "skus"]) {
+  for (const id of [
+    "value",
+    "sales",
+    "near",
+    "expired",
+    "received",
+    "issued",
+    "open",
+  ]) {
     await expect(page.getByTestId(`portal-kpi-${id}`)).toHaveCount(0);
   }
+  await expect(page.getByTestId("portal-kpi-orders")).toContainText(
+    "ส่งแล้วสัปดาห์นี้",
+  );
 
   const table = page.getByTestId("portal-stock-table");
   await expect(table).toBeVisible();
@@ -27,4 +54,85 @@ test("the portal shows four KPIs and the stock by product with lots that open", 
   await expect(table.getByText("Lot No.", { exact: false })).toBeVisible();
   await opener.click();
   await expect(opener).toHaveAttribute("aria-expanded", "false");
+});
+
+test("the portal has no sales, value or service fee tab and no money column", async ({
+  page,
+}) => {
+  await page.goto("/portal");
+  for (const id of ["stock", "documents", "movement", "orders", "returns"]) {
+    await expect(page.getByTestId(`portal-tab-${id}`)).toBeVisible();
+  }
+  for (const id of ["sales", "value", "invoices"]) {
+    await expect(page.getByTestId(`portal-tab-${id}`)).toHaveCount(0);
+  }
+  await expect(page.getByText("ยอดขาย")).toHaveCount(0);
+  await expect(page.getByText("ค่าบริการ")).toHaveCount(0);
+  await expect(page.getByText("มูลค่า")).toHaveCount(0);
+
+  // The old tabs fall back to the stock view, and the service fee pages are gone.
+  for (const tab of ["sales", "value"]) {
+    await page.goto(`/portal?tab=${tab}`);
+    await expect(page.getByTestId("portal-stock")).toBeVisible();
+    await expect(page.getByTestId(`portal-${tab}`)).toHaveCount(0);
+  }
+  await page.goto("/portal/invoices");
+  await expect(page.getByTestId("not-found")).toBeVisible();
+  await page.goto("/portal/invoices/00000000-0000-4000-8000-000000000000");
+  await expect(page.getByTestId("not-found")).toBeVisible();
+});
+
+test("no portal page holds a baht sign or a money field", async ({ page }) => {
+  for (const path of [
+    "/portal",
+    "/portal?tab=stock",
+    "/portal?tab=documents",
+    "/portal?tab=movement",
+    "/portal/orders",
+    "/portal/returns",
+  ]) {
+    await expectNoMoney(page, path);
+  }
+});
+
+async function workbookText(page: Page, path: string): Promise<string> {
+  const response = await page.request.get(path);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("spreadsheetml");
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load((await response.body()) as unknown as ArrayBuffer);
+  const texts: string[] = [];
+  workbook.eachSheet((sheet) =>
+    sheet.eachRow((row) =>
+      row.eachCell((cell) => texts.push(String(cell.value ?? ""))),
+    ),
+  );
+  return texts.join(" | ");
+}
+
+test("the report tables and the Excel exports have no money column", async ({
+  page,
+}) => {
+  await page.goto("/portal?tab=movement");
+  const headers = page.getByTestId("portal-movement-table").locator("thead");
+  await expect(headers).toContainText("Material Code");
+  await expect(headers).not.toContainText(/Unit cost|Value|บาท/);
+  await page.goto("/portal");
+  const table = page.getByTestId("portal-stock-table");
+  await expect(table.locator("thead")).not.toContainText(/Value|บาท|Unit cost/);
+
+  const to = new Date().toISOString().slice(0, 10);
+  const from = new Date(Date.now() - 30 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const stock = await workbookText(page, "/api/portal/stock");
+  const movement = await workbookText(
+    page,
+    `/api/portal/movements?from=${from}&to=${to}`,
+  );
+  expect(stock).toContain("Material Code");
+  expect(movement).toContain("Material Code");
+  for (const text of [stock, movement]) {
+    expect(text).not.toMatch(/Unit cost|Value|THB|฿|ต้นทุน|มูลค่า|บาท/);
+  }
 });

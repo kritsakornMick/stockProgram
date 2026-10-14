@@ -217,19 +217,6 @@ async function main() {
     await admin.goto(`${BASE}/admin/billing/invoices/${draft.id}/print`);
     await shot(admin, "invoice-print", "desktop");
 
-    // ---- the merchant's portal ---------------------------------------------------------------------------------
-    const portal = await open(browser, "desktop", "customer_brand");
-    await portal.goto(`${BASE}/portal/invoices`);
-    await shot(portal, "portal-invoices", "desktop");
-    await portal.goto(`${BASE}/portal/invoices/${draft.id}`);
-    await portal.locator("details > summary").first().click();
-    await shot(portal, "portal-invoice", "desktop");
-    const portalPhone = await open(browser, "mobile", "customer_brand");
-    await portalPhone.goto(`${BASE}/portal/invoices`);
-    await shot(portalPhone, "portal-invoices", "mobile");
-    await portalPhone.goto(`${BASE}/portal/invoices/${draft.id}`);
-    await shot(portalPhone, "portal-invoice", "mobile");
-
     // ---- the audit viewer --------------------------------------------------------------------------------------
     await admin.goto(`${BASE}/admin/audit?table=stock_counts&record=${count.id}`);
     await admin.locator("details > summary").first().click();

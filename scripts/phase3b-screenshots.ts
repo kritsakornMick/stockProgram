@@ -47,12 +47,6 @@ const SHOTS: Shot[] = [
     after: true,
   },
   { name: "sales", path: "/reports/sales", session: "staff", after: true },
-  {
-    name: "portal-sales",
-    path: "/portal?tab=sales",
-    session: "customer_brand",
-    after: true,
-  },
 ];
 
 async function open(

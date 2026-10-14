@@ -572,6 +572,14 @@ test.describe("merchant portal", () => {
     await expect(page.getByTestId("tracking-link")).toHaveValue(
       new RegExp(`/track/${mine.trackingCode}$`),
     );
+    // Owner decision 2026-10-14: no price column and no baht sign for the merchant.
+    await expect(page.getByRole("columnheader", { name: /ราคา/ })).toHaveCount(
+      0,
+    );
+    expect(await page.content()).not.toContain("฿");
+    expect(await (await page.request.get(page.url())).text()).not.toMatch(
+      /฿|unit_price/,
+    );
 
     // staff picks and packs it: the merchant's page follows without a reload
     await pickApi(mine.id, fx.s1.id, 1);
