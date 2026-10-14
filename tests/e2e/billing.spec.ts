@@ -330,7 +330,7 @@ test("5. a merchant sees no invoice and no service fee, in the pages or in the d
     "rate_card_lines",
     "cost_pools",
   ] as const) {
-    const { data, error } = await api.from(table).select("id").limit(5);
+    const { data, error } = await api.from(table).select("*").limit(5);
     expect(error, table).toBeNull();
     expect(data, table).toHaveLength(0);
   }
