@@ -60,7 +60,11 @@ test.describe("with the switch off", () => {
   test("the menu and the report hub do not list them", async ({ page }) => {
     await page.goto("/reports");
     await expect(page.getByTestId("reports-index")).toBeVisible();
-    for (const href of ["/reports/sales", "/reports/aging", "/reports/client"]) {
+    for (const href of [
+      "/reports/sales",
+      "/reports/aging",
+      "/reports/client",
+    ]) {
       await expect(page.locator(`a[href="${href}"]`)).toHaveCount(0);
     }
     await expect(page.locator('a[href="/scan/move"]')).toHaveCount(0);
@@ -90,7 +94,11 @@ test.describe("with the switch on", () => {
       await expect(page.getByTestId("not-found"), path).toHaveCount(0);
     }
     await page.goto("/reports");
-    for (const href of ["/reports/sales", "/reports/aging", "/reports/client"]) {
+    for (const href of [
+      "/reports/sales",
+      "/reports/aging",
+      "/reports/client",
+    ]) {
       await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
     }
   });
