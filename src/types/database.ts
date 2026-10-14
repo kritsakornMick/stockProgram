@@ -1082,51 +1082,84 @@ export type Database = {
       outbound_issues: {
         Row: {
           activity_ref: string | null;
+          carrier: string | null;
+          carrier_tracking_no: string | null;
           closed_at: string | null;
           closed_by: string | null;
           created_at: string;
           created_by: string;
           customer_id: string;
+          delivered_at: string | null;
           delivered_date: string | null;
           delivery_doc_no: string | null;
+          delivery_status: string;
           id: string;
           issue_no: string;
           note: string | null;
+          recipient_address: string | null;
+          recipient_name: string | null;
+          recipient_phone: string | null;
+          recipient_postcode: string | null;
           ship_to: string | null;
           status: string;
+          status_changed_at: string | null;
+          status_changed_by: string | null;
+          status_note: string | null;
           warehouse_id: string;
         };
         ComputedFields: never;
         Insert: {
           activity_ref?: string | null;
+          carrier?: string | null;
+          carrier_tracking_no?: string | null;
           closed_at?: string | null;
           closed_by?: string | null;
           created_at?: string;
           created_by: string;
           customer_id: string;
+          delivered_at?: string | null;
           delivered_date?: string | null;
           delivery_doc_no?: string | null;
+          delivery_status?: string;
           id?: string;
           issue_no: string;
           note?: string | null;
+          recipient_address?: string | null;
+          recipient_name?: string | null;
+          recipient_phone?: string | null;
+          recipient_postcode?: string | null;
           ship_to?: string | null;
           status?: string;
+          status_changed_at?: string | null;
+          status_changed_by?: string | null;
+          status_note?: string | null;
           warehouse_id: string;
         };
         Update: {
           activity_ref?: string | null;
+          carrier?: string | null;
+          carrier_tracking_no?: string | null;
           closed_at?: string | null;
           closed_by?: string | null;
           created_at?: string;
           created_by?: string;
           customer_id?: string;
+          delivered_at?: string | null;
           delivered_date?: string | null;
           delivery_doc_no?: string | null;
+          delivery_status?: string;
           id?: string;
           issue_no?: string;
           note?: string | null;
+          recipient_address?: string | null;
+          recipient_name?: string | null;
+          recipient_phone?: string | null;
+          recipient_postcode?: string | null;
           ship_to?: string | null;
           status?: string;
+          status_changed_at?: string | null;
+          status_changed_by?: string | null;
+          status_note?: string | null;
           warehouse_id?: string;
         };
         Relationships: [
@@ -1226,6 +1259,7 @@ export type Database = {
           customer_id: string;
           description: string | null;
           id: string;
+          image_key: string | null;
           is_active: boolean;
           name: string;
           qr_code: string;
@@ -1246,6 +1280,7 @@ export type Database = {
           customer_id: string;
           description?: string | null;
           id?: string;
+          image_key?: string | null;
           is_active?: boolean;
           name: string;
           qr_code?: string;
@@ -1265,6 +1300,7 @@ export type Database = {
           customer_id?: string;
           description?: string | null;
           id?: string;
+          image_key?: string | null;
           is_active?: boolean;
           name?: string;
           qr_code?: string;
@@ -2932,6 +2968,28 @@ export type Database = {
           total_ea_on_hand: number;
         }[];
       };
+      portal_shipments: {
+        Args: {
+          p_cursor?: string;
+          p_from?: string;
+          p_limit?: number;
+          p_search?: string;
+          p_to?: string;
+        };
+        Returns: {
+          carrier: string;
+          carrier_tracking_no: string;
+          created_at: string;
+          delivered_at: string;
+          delivery_status: string;
+          issue_no: string;
+          items: Json;
+          recipient_address: string;
+          recipient_name: string;
+          recipient_postcode: string;
+          sort_key: string;
+        }[];
+      };
       portal_stock: {
         Args: { p_cursor?: string; p_limit?: number; p_search?: string };
         Returns: {
@@ -3433,6 +3491,60 @@ export type Database = {
           p_receipt_id: string;
         };
         Returns: Json;
+      };
+      set_shipment_status: {
+        Args: {
+          p_idempotency_key: string;
+          p_issue_id: string;
+          p_note: string;
+          p_status: string;
+        };
+        Returns: Json;
+      };
+      ship_out: {
+        Args: {
+          p_carrier: string;
+          p_customer_id: string;
+          p_idempotency_key: string;
+          p_lines: Json;
+          p_note: string;
+          p_recipient: Json;
+          p_tracking: string;
+          p_warehouse_id: string;
+        };
+        Returns: Json;
+      };
+      shipments_list: {
+        Args: {
+          p_carrier?: string;
+          p_cursor?: string;
+          p_customer_id?: string;
+          p_from?: string;
+          p_limit?: number;
+          p_search?: string;
+          p_status?: string;
+          p_to?: string;
+        };
+        Returns: {
+          carrier: string;
+          carrier_tracking_no: string;
+          created_at: string;
+          customer_code: string;
+          customer_id: string;
+          customer_name: string;
+          delivered_at: string;
+          delivery_status: string;
+          issue_id: string;
+          issue_no: string;
+          items: Json;
+          recipient_address: string;
+          recipient_name: string;
+          recipient_phone: string;
+          recipient_postcode: string;
+          sort_key: string;
+          status_changed_at: string;
+          status_note: string;
+        }[];
       };
       stock_by_product: {
         Args: {

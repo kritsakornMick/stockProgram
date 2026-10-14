@@ -275,7 +275,16 @@ async function prepare() {
 // The demo needs receiving by invoice and lots. The owner may have switched them off under
 // /admin/settings: they are on while this runs and put back afterwards. The serial switches are
 // never touched (serial numbers are off system-wide, owner decision 2026-10-13).
-const DEMO_SWITCHES = { feature_lots: true, feature_invoice_receiving: true };
+const DEMO_SWITCHES = {
+  feature_lots: true,
+  feature_invoice_receiving: true,
+  // pack sizes (cases) are used by the demo documents; the others are switched on with them so the
+  // demo screens show everything
+  feature_orders: true,
+  feature_counts: true,
+  feature_billing: true,
+  feature_pack_sizes: true,
+};
 
 async function main() {
   const db = await connectDb();

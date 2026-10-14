@@ -137,6 +137,11 @@ export const ERROR_MESSAGES = {
   INVOICE_NEGATIVE: "ยอดรวมค่าบริการติดลบไม่ได้ กรุณาตรวจรายการปรับปรุง",
   RATE_CARD_IN_USE:
     "แก้อัตราของวันที่นี้ไม่ได้ เพราะมีใบแจ้งที่ออกแล้วของเดือนนั้นหรือหลังจากนั้น ให้เพิ่มอัตราใหม่ที่เริ่มวันถัดไปแทน",
+  // shipments: goods out with a recipient and a delivery status (simple flow)
+  SHIPMENT_INVALID_TRANSITION:
+    "เปลี่ยนสถานะการส่งเป็นสถานะนี้ไม่ได้ (อาจมีคนอื่นเปลี่ยนไปแล้ว) กรุณารีเฟรชหน้า",
+  SHIPMENT_UNDO_EXPIRED:
+    "ย้อนสถานะกลับเป็น จัดส่งแล้ว ได้ภายในวันที่เปลี่ยนสถานะเท่านั้น",
   UNKNOWN: "เกิดข้อผิดพลาด กรุณาลองใหม่",
 } as const;
 

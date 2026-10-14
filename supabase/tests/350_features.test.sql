@@ -27,7 +27,8 @@ begin
 
   -- every switch is on by default, and every signed-in user can read them
   perform tests.login_as(v_staff);
-  perform tests.assert_eq(public.app_features(), '{"lots": true, "serials": true, "invoice_receiving": true, "portal": true}'::jsonb, 'all features on by default');
+  -- (the tests run with every switch on, see the end of _helpers.sql; the migrations seed the four simple-flow switches off)
+  perform tests.assert_eq(public.app_features(), '{"lots": true, "serials": true, "invoice_receiving": true, "portal": true, "orders": true, "counts": true, "billing": true, "pack_sizes": true}'::jsonb, 'all features on by default');
   v_r := (public.create_inbound_receipt(v_c, v_w, 'INV-F', null, null, null, gen_random_uuid()) ->> 'id')::uuid;
   perform public.receive_stock(v_r, v_lot, v_recv, 5, null, 'L1', (now() at time zone 'Asia/Bangkok')::date + 100, null, gen_random_uuid());
   perform public.receive_stock(v_r, v_ser, v_recv, 2, null, null, null, null, gen_random_uuid(), array['SN-1', 'SN-2']);

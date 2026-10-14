@@ -547,9 +547,14 @@ update public.app_settings set value = 'true'::jsonb where key = 'admin_mfa_requ
 
 -- Feature switches (owner-editable under /admin/settings). The tests are written for the
 -- defaults (everything on) and must not depend on what the owner switched off while trying the
--- app; 350_features.test.sql sets them explicitly to cover both values.
+-- app; 350_features.test.sql sets them explicitly to cover both values. The four switches of the
+-- simple flow (orders, counts, billing, pack sizes) are OFF in the dev database and in a fresh one,
+-- and the tests of those features need them ON, so they are switched on here too.
 update public.app_settings set value = 'true'::jsonb
- where key in ('feature_lots', 'feature_serials', 'feature_invoice_receiving', 'feature_portal');
+ where key in (
+   'feature_lots', 'feature_serials', 'feature_invoice_receiving', 'feature_portal',
+   'feature_orders', 'feature_counts', 'feature_billing', 'feature_pack_sizes'
+ );
 
 -- The two numeric/boolean settings the owner may edit under /admin/settings are pinned to what
 -- the migrations seed, for the same reason (rolled back with the test).
