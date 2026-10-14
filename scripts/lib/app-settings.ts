@@ -15,7 +15,7 @@ import type pg from "pg";
 // under /admin/settings while trying the app (the same idea as the pinned settings at the end of
 // supabase/tests/_helpers.sql). Serial numbers are NOT in the list: they are off in the dev
 // database (owner decision 2026-10-13) and the tests that need them switch them on themselves.
-// Orders, counts, billing and pack sizes are off in the dev database (simple flow) and ARE in the
+// Orders, counts, billing, pack sizes and the advanced tools are off in the dev database (simple flow) and ARE in the
 // list: the specs and the concurrency tests of those features need them on.
 export const PINNED_FEATURES = {
   feature_lots: true,
@@ -25,6 +25,7 @@ export const PINNED_FEATURES = {
   feature_counts: true,
   feature_billing: true,
   feature_pack_sizes: true,
+  feature_advanced_tools: true,
 };
 
 // Sets the setting and returns the value it had (undefined when the row did not exist).

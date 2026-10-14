@@ -249,14 +249,19 @@ begin
   perform tests.assert_eq((select count(*) from public.portal_shipments(null, null, 'SH-OVR')), 1::bigint, 'search by SKU');
   perform tests.assert_eq((select count(*) from public.portal_shipments(v_today + 1, v_today + 2)), 0::bigint, 'date filter');
   perform tests.assert_eq(
-    (select array_agg(k order by k) from (select jsonb_object_keys(to_jsonb(s)) k from public.portal_shipments(null, null, 'ST0001') s limit 11) x),
-    array['carrier', 'carrier_tracking_no', 'created_at', 'delivered_at', 'delivery_status', 'issue_no', 'items', 'recipient_address', 'recipient_name', 'recipient_postcode', 'sort_key'],
+    (select array_agg(k order by k) from (select jsonb_object_keys(to_jsonb(s)) k from public.portal_shipments(null, null, 'ST0001') s limit 12) x),
+    array['carrier', 'carrier_tracking_no', 'created_at', 'delivered_at', 'delivery_status', 'issue_no', 'items', 'recipient_address', 'recipient_name', 'recipient_phone', 'recipient_postcode', 'sort_key'],
     'the exact shape of a portal shipment');
   perform tests.assert_eq(
     (select (s.items -> 0) - 'sku' - 'name' - 'qty_ea' from public.portal_shipments(null, null, 'ST0001') s), '{}'::jsonb, 'items hold sku, name and qty_ea only');
   perform tests.assert(
-    not exists (select 1 from public.portal_shipments() s where to_jsonb(s)::text ~* '(cost|price|value|revenue|profit|phone)'),
-    'no money and no phone number in the portal list');
+    not exists (select 1 from public.portal_shipments() s where (to_jsonb(s) - 'recipient_phone')::text ~* '(cost|price|value|revenue|profit|phone)'),
+    'no money in the portal list');
+  perform tests.assert(
+    exists (select 1 from public.portal_shipments() s where s.recipient_phone is not null)
+      and not exists (select 1 from public.portal_shipments() s where s.recipient_phone is distinct from
+             (select o.recipient_phone from public.outbound_issues o where o.issue_no = s.issue_no)),
+    'a customer sees the phone number of the recipient of its own shipments');
   perform tests.assert_eq((select count(*) from public.portal_shipments(null, null, null, null, 2)), 2::bigint, 'limit');
   perform tests.assert(
     (select s2.issue_no from public.portal_shipments(null, null, null, (select s.sort_key from public.portal_shipments(null, null, null, null, 1) s), 1) s2)

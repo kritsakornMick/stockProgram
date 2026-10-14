@@ -3003,6 +3003,7 @@ export type Database = {
           items: Json;
           recipient_address: string;
           recipient_name: string;
+          recipient_phone: string;
           recipient_postcode: string;
           sort_key: string;
         }[];
