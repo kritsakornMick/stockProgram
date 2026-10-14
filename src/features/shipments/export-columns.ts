@@ -7,7 +7,7 @@ import { carrierLabel } from "@/lib/carriers";
 import type { ExcelColumn } from "@/lib/excel";
 
 // The columns of the shipments Excel exports (staff report and customer portal). No money: a
-// shipment is goods, a recipient and a carrier. The customer export has no phone number.
+// shipment is goods, a recipient and a carrier. The customer export has the phone number of its own recipients.
 
 // "SKU-1 x 5; SKU-2 x 2": what left in one shipment, as one cell.
 export function itemsText(items: readonly ShipmentItem[]): string {
@@ -94,7 +94,6 @@ export type PortalShipmentRow = Omit<
   | "customerId"
   | "customerCode"
   | "customerName"
-  | "recipientPhone"
   | "statusNote"
   | "statusChangedAt"
 >;
@@ -114,6 +113,7 @@ export function portalShipmentColumns(): ExcelColumn<PortalShipmentRow>[] {
       width: 28,
       value: (r) => r.recipientName,
     },
+    { header: "Phone", thai: "เบอร์โทร", value: (r) => r.recipientPhone },
     {
       header: "Address",
       thai: "ที่อยู่",

@@ -422,6 +422,11 @@ export function PortalView({
                         </td>
                         <td className="px-3 py-2">
                           <span className="block">{row.recipientName}</span>
+                          {row.recipientPhone ? (
+                            <span className="block font-mono text-[13px]">
+                              {row.recipientPhone}
+                            </span>
+                          ) : null}
                           <span className="block text-[13px] text-muted-foreground">
                             {row.recipientAddress}
                             {row.recipientPostcode
