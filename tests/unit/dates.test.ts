@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  bangkokDay,
   formatBbd,
   formatDate,
   formatDateCe,
   formatDateTime,
   formatNumber,
+  isBangkokToday,
 } from "@/lib/dates";
 
 describe("dates", () => {
@@ -54,5 +56,22 @@ describe("Christian-era dates (BBD and client reports)", () => {
     expect(formatBbd("")).toBe("-");
     expect(formatBbd("15/03/2027")).toBe("-");
     expect(formatDateCe("2027-02-30")).toBe("-");
+  });
+});
+
+describe("Bangkok day", () => {
+  it("counts the day in Bangkok time, not UTC", () => {
+    // 17:30Z on 6 Oct is 00:30 on 7 Oct in Bangkok
+    expect(bangkokDay("2026-10-06T17:30:00Z")).toBe("2026-10-07");
+    expect(bangkokDay("2026-10-06T16:59:00Z")).toBe("2026-10-06");
+    expect(bangkokDay(null)).toBeNull();
+    expect(bangkokDay("not a date")).toBeNull();
+  });
+
+  it("knows whether a timestamp is from today in Bangkok", () => {
+    const now = new Date("2026-10-06T18:00:00Z"); // 01:00 on 7 Oct in Bangkok
+    expect(isBangkokToday("2026-10-06T17:10:00Z", now)).toBe(true);
+    expect(isBangkokToday("2026-10-06T16:00:00Z", now)).toBe(false);
+    expect(isBangkokToday(null, now)).toBe(false);
   });
 });

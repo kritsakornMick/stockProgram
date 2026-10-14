@@ -395,6 +395,10 @@ describe("shipment statuses", () => {
       cancel: false,
     });
     expect(shipmentActions("returned").undo).toBe(true);
+    // undo is offered only when the status was set on today's Bangkok day
+    expect(shipmentActions("delivered", false).undo).toBe(false);
+    expect(shipmentActions("returned", false).undo).toBe(false);
+    expect(shipmentActions("shipped", false).markDelivered).toBe(true);
     expect(shipmentActions("cancelled")).toEqual({
       setTracking: false,
       markDelivered: false,
@@ -462,12 +466,13 @@ describe("shipment exports", () => {
     expect(values).toContain(7);
   });
 
-  it("customer columns have no phone, no customer and no money", () => {
+  it("customer columns have the recipient phone, but no customer and no money", () => {
     const portal: PortalShipmentRow = {
       sortKey: ROW.sortKey,
       issueNo: ROW.issueNo,
       createdAt: ROW.createdAt,
       recipientName: ROW.recipientName,
+      recipientPhone: ROW.recipientPhone,
       recipientAddress: ROW.recipientAddress,
       recipientPostcode: ROW.recipientPostcode,
       carrier: ROW.carrier,
@@ -478,9 +483,15 @@ describe("shipment exports", () => {
     };
     const columns = portalShipmentColumns();
     const headers = columns.map((c) => c.header);
-    expect(headers).not.toContain("Phone");
+    expect(headers).toContain("Phone");
     expect(headers).not.toContain("Customer");
-    expect(columns.map((c) => c.value(portal))).not.toContain("0812345678");
+    expect(columns.map((c) => c.value(portal))).toContain("0812345678");
+    for (const column of columns) {
+      expect(column.type).not.toBe("money");
+      expect(`${column.header} ${column.thai}`).not.toMatch(
+        /cost|price|value|amount|ต้นทุน|ราคา|มูลค่า|บาท/i,
+      );
+    }
   });
 
   it("escapes a recipient that starts with = in the workbook", async () => {

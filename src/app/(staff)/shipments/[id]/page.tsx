@@ -17,7 +17,7 @@ import { shipmentStatusKey } from "@/features/shipments/status";
 import type { ShipmentLine } from "@/features/shipments/types";
 import { createGuardedClient } from "@/lib/auth";
 import { carrierLabel, carrierTrackingUrl } from "@/lib/carriers";
-import { formatDateTime } from "@/lib/dates";
+import { formatDateTime, isBangkokToday } from "@/lib/dates";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = {
@@ -161,6 +161,7 @@ async function ShipmentView({
         status={shipment.status}
         carrier={shipment.carrier}
         tracking={shipment.carrierTrackingNo}
+        statusChangedToday={isBangkokToday(shipment.statusChangedAt)}
       />
 
       <section className="flex flex-col gap-3">

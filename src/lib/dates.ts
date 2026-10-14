@@ -19,6 +19,30 @@ const dateFormat = new Intl.DateTimeFormat("th-TH", {
   day: "numeric",
 });
 
+// The Bangkok calendar day (YYYY-MM-DD) of a timestamp: the day a business rule counts in.
+const dayFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function bangkokDay(
+  value: Date | string | null | undefined,
+): string | null {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : dayFormat.format(date);
+}
+
+export function isBangkokToday(
+  iso: string | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  const day = bangkokDay(iso);
+  return day !== null && day === bangkokDay(now);
+}
+
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "-";
   const date = new Date(iso);

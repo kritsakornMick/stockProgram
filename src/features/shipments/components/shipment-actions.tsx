@@ -276,14 +276,17 @@ export function ShipmentActions({
   status,
   carrier,
   tracking,
+  statusChangedToday,
 }: {
   issueId: string;
   status: ShipmentStatus;
   carrier: string | null;
   tracking: string | null;
+  // The status was set on today's Bangkok day: only then can it be undone.
+  statusChangedToday: boolean;
 }) {
   const router = useRouter();
-  const allowed = shipmentActions(status);
+  const allowed = shipmentActions(status, statusChangedToday);
   const [error, setError] = useState<ActionError | null>(null);
   const [busy, setBusy] = useState(false);
   const { keyFor, done } = useRequestKey();
@@ -371,7 +374,7 @@ export function ShipmentActions({
               </>
             }
             title="บันทึกว่าพัสดุถูกตีกลับ?"
-            description="ใส่เหตุผล เช่น ผู้รับไม่รับ หรือที่อยู่ไม่ถูกต้อง สินค้าที่ตีกลับกลับเข้าสต็อกด้วยการรับคืนแยกต่างหาก"
+            description="ใส่เหตุผล เช่น ผู้รับไม่รับ หรือที่อยู่ไม่ถูกต้อง สินค้าที่ตีกลับไม่กลับเข้าสต็อกเอง ให้ไปที่ ปรับยอดสต็อก แล้วเลือกเหตุผล รับคืน"
             label="เหตุผลที่ตีกลับ"
             confirmText="ยืนยันตีกลับ"
             busyText="กำลังบันทึก…"
