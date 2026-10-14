@@ -15,6 +15,7 @@ import {
   type PortalParams,
 } from "@/features/portal/types";
 import { createGuardedClient } from "@/lib/auth";
+import { getFeatures } from "@/lib/features.server";
 import { logger } from "@/lib/logger";
 import { bangkokDateString, formatYmd, parseYmd } from "@/lib/report-dates";
 import {
@@ -45,8 +46,6 @@ function paramsOf(raw: RawParams, today: string): PortalParams | null {
     q: textParam(raw.q, 100),
     from: dateParam(raw.from, daysAgo(today, 30)),
     to: dateParam(raw.to, today),
-    kind: oneOf(raw.kind, ["all", "receive", "issue"] as const, "all"),
-    activity: textParam(raw.activity, 200),
   });
   return parsed.success ? parsed.data : null;
 }
@@ -87,7 +86,14 @@ async function Portal({
       />
     );
   }
-  return <PortalView initialData={loaded.data} nowIso={now.toISOString()} />;
+  const features = await getFeatures();
+  return (
+    <PortalView
+      initialData={loaded.data}
+      nowIso={now.toISOString()}
+      showOrders={features.orders}
+    />
+  );
 }
 
 export default function PortalHomePage(props: PageProps<"/portal">) {

@@ -1,6 +1,12 @@
 "use client";
 
-import { FileSpreadsheetIcon, PackageIcon, SearchIcon } from "lucide-react";
+import {
+  ExternalLinkIcon,
+  FileSpreadsheetIcon,
+  PackageIcon,
+  SearchIcon,
+  TruckIcon,
+} from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -19,23 +25,24 @@ import {
   type PortalParams,
   type PortalTab,
 } from "@/features/portal/types";
+import { itemsText, itemsTotal } from "@/features/shipments/export-columns";
+import { shipmentStatusKey } from "@/features/shipments/status";
 import { PresetLinks } from "@/features/stock/components/preset-links";
-import { formatBbd, formatDateCe, formatNumber } from "@/lib/dates";
+import { carrierLabel, carrierTrackingUrl } from "@/lib/carriers";
+import {
+  formatBbd,
+  formatDateCe,
+  formatDateTime,
+  formatNumber,
+} from "@/lib/dates";
 import { useLiveQuery } from "@/lib/realtime/use-live-query";
 import { cn } from "@/lib/utils";
 
 const TABS: { id: PortalTab; label: string }[] = [
   { id: "stock", label: "สต็อกของฉัน" },
-  { id: "documents", label: "เอกสารรับ/ส่ง" },
-  { id: "movement", label: "Stock Movement Report" },
+  { id: "received", label: "สินค้าที่รับเข้า" },
+  { id: "shipments", label: "รายการส่งของ" },
 ];
-
-const TYPE_LABELS: Record<string, string> = {
-  receive: "รับเข้า",
-  issue: "ส่งออก",
-  adjust: "ปรับยอด",
-  import: "ตั้งต้น",
-};
 
 function tabHref(tab: PortalTab, params: PortalParams): string {
   const query = new URLSearchParams({ tab });
@@ -44,10 +51,7 @@ function tabHref(tab: PortalTab, params: PortalParams): string {
   } else {
     query.set("from", params.from);
     query.set("to", params.to);
-    if (tab === "documents" && params.kind !== "all")
-      query.set("kind", params.kind);
-    if (tab === "movement" && params.activity)
-      query.set("activity", params.activity);
+    if (tab === "shipments" && params.q) query.set("q", params.q);
   }
   return `/portal?${query}`;
 }
@@ -110,9 +114,12 @@ function ShownNote({
 export function PortalView({
   initialData,
   nowIso,
+  showOrders = false,
 }: {
   initialData: PortalData;
   nowIso: string;
+  // The orders and returns tabs belong to the "orders" feature switch.
+  showOrders?: boolean;
 }) {
   const params = initialData.params;
   const live = useLiveQuery<PortalData>({
@@ -135,10 +142,10 @@ export function PortalView({
 
   const exportQuery = new URLSearchParams();
   if (params.tab === "stock" && params.q) exportQuery.set("q", params.q);
-  if (params.tab === "movement") {
+  if (params.tab !== "stock") {
     exportQuery.set("from", params.from);
     exportQuery.set("to", params.to);
-    if (params.activity) exportQuery.set("activity", params.activity);
+    if (params.tab === "shipments" && params.q) exportQuery.set("q", params.q);
   }
 
   return (
@@ -163,10 +170,10 @@ export function PortalView({
           hint="รายการ (รหัสสินค้า) ที่มีของในคลัง"
         />
         <LiveKpiCard
-          testId="portal-kpi-orders"
-          label="ออเดอร์ที่กำลังดำเนินการ"
-          value={formatNumber(k.ordersInProgress)}
-          hint={`ส่งแล้วสัปดาห์นี้ ${formatNumber(k.shippedWeek)} ออเดอร์`}
+          testId="portal-kpi-issued"
+          label="ส่งออกสัปดาห์นี้ (EA)"
+          value={formatNumber(k.issuedWeekEa)}
+          hint={`รับเข้าสัปดาห์นี้ ${formatNumber(k.receivedWeekEa)}`}
         />
         <LiveKpiCard
           testId="portal-kpi-attention"
@@ -195,10 +202,13 @@ export function PortalView({
             {tab.label}
           </Link>
         ))}
-        {[
-          { id: "orders", label: "ออเดอร์", href: "/portal/orders" },
-          { id: "returns", label: "รับคืน", href: "/portal/returns" },
-        ].map((tab) => (
+        {(showOrders
+          ? [
+              { id: "orders", label: "ออเดอร์", href: "/portal/orders" },
+              { id: "returns", label: "รับคืน", href: "/portal/returns" },
+            ]
+          : []
+        ).map((tab) => (
           <Link
             key={tab.id}
             href={tab.href}
@@ -255,7 +265,12 @@ export function PortalView({
         <section className="flex flex-col gap-3">
           <PresetLinks
             basePath="/portal"
-            params={{ tab: params.tab }}
+            params={{
+              tab: params.tab,
+              ...(params.tab === "shipments" && params.q
+                ? { q: params.q }
+                : {}),
+            }}
             from={params.from}
             to={params.to}
             now={now}
@@ -279,15 +294,15 @@ export function PortalView({
               ถึงวันที่
               <Input type="date" name="to" defaultValue={params.to} required />
             </label>
-            {params.tab === "movement" ? (
+            {params.tab === "shipments" ? (
               <label className="flex flex-col gap-1.5 text-base font-semibold">
-                กิจกรรม
+                ค้นหา
                 <Input
-                  name="activity"
-                  defaultValue={params.activity}
-                  placeholder="ชื่อกิจกรรม/แคมเปญ"
+                  name="q"
+                  defaultValue={params.q}
+                  placeholder="เลขที่ ผู้รับ เลขพัสดุ รหัสสินค้า"
                   autoComplete="off"
-                  className="w-56"
+                  className="w-64"
                 />
               </label>
             ) : null}
@@ -295,86 +310,60 @@ export function PortalView({
               <SearchIcon aria-hidden="true" />
               แสดง
             </Button>
-            {params.tab === "movement" ? (
-              <ExportButton href={`/api/portal/movements?${exportQuery}`} />
-            ) : null}
+            <ExportButton
+              href={`/api/portal/${params.tab === "received" ? "received" : "shipments"}?${exportQuery}`}
+            />
           </form>
         </section>
       ) : null}
 
-      {params.tab === "documents" ? (
-        <section className="flex flex-col gap-3" data-testid="portal-documents">
-          {data.documents.length === 0 ? (
+      {params.tab === "received" ? (
+        <section className="flex flex-col gap-3" data-testid="portal-received">
+          {data.received.length === 0 ? (
             <EmptyState
               icon={FileSpreadsheetIcon}
-              title="ไม่มีเอกสารในช่วงวันที่ที่เลือก"
+              title="ไม่มีการรับสินค้าในช่วงวันที่ที่เลือก"
             />
           ) : (
             <>
               <ShownNote
-                count={data.documents.length}
+                count={data.received.length}
                 truncated={data.truncated}
               />
               <TableCard
-                minWidth="min-w-[52rem]"
-                testId="portal-documents-table"
+                minWidth="min-w-[48rem]"
+                testId="portal-received-table"
               >
-                <caption className="sr-only">เอกสารรับและส่งสินค้า</caption>
+                <caption className="sr-only">สินค้าที่รับเข้า</caption>
                 <thead>
                   <tr className="bg-muted">
-                    <Th en="Document No." th="เลขที่เอกสาร" />
-                    <Th en="Type" th="ประเภท" />
-                    <Th
-                      en="Invoice / Delivery document"
-                      th="เลขที่ Invoice / เอกสารการส่ง"
-                    />
-                    <Th en="Activity" th="กิจกรรม" />
-                    <Th en="Date" th="วันที่" />
-                    <Th en="Status" th="สถานะ" />
+                    <Th en="Date of receive" th="วันที่รับ" />
+                    <Th en="Material Code" th="รหัสสินค้า" />
+                    <Th en="Material Description" th="ชื่อสินค้า" />
+                    <Th en="BBD" th="วันหมดอายุ" />
                     <Th en="Qty in EA" th="จำนวน (EA)" right />
+                    <Th
+                      en="Invoice number from the brand owner"
+                      th="เลขที่ Invoice เจ้าของสินค้า"
+                    />
                   </tr>
                 </thead>
                 <tbody>
-                  {data.documents.map((doc) => (
-                    <tr
-                      key={doc.docNo}
-                      className="border-t border-border"
-                      data-doc-type={doc.docType}
-                    >
-                      <td className="px-3 py-2 font-mono font-semibold">
-                        {doc.docNo}
-                      </td>
+                  {data.received.map((row, index) => (
+                    <tr key={index} className="border-t border-border">
                       <td className="px-3 py-2">
-                        {doc.docType === "receive" ? "รับเข้า" : "ส่งออก"}
+                        {formatDateCe(row.receivedDate)}
+                      </td>
+                      <td className="px-3 py-2 font-mono font-semibold">
+                        {row.materialCode}
+                      </td>
+                      <td className="px-3 py-2">{row.description}</td>
+                      <td className="px-3 py-2">{formatBbd(row.bbd)}</td>
+                      <td className="px-3 py-2 text-right font-semibold text-success-soft-foreground tabular-nums">
+                        +{formatNumber(Math.abs(row.qtyEa))}
                       </td>
                       <td className="px-3 py-2 font-mono">
-                        {doc.referenceNo ?? "-"}
-                      </td>
-                      <td className="px-3 py-2">{doc.activity ?? "-"}</td>
-                      <td className="px-3 py-2">{formatDateCe(doc.docDate)}</td>
-                      <td className="px-3 py-2">
-                        <StatusBadge
-                          status={
-                            doc.docType === "receive"
-                              ? doc.status === "open"
-                                ? "receipt.open"
-                                : "receipt.closed"
-                              : doc.status === "open"
-                                ? "issue.open"
-                                : "issue.closed"
-                          }
-                        />
-                      </td>
-                      <td
-                        className={cn(
-                          "px-3 py-2 text-right font-semibold tabular-nums",
-                          doc.docType === "issue"
-                            ? "text-danger-soft-foreground"
-                            : "text-success-soft-foreground",
-                        )}
-                      >
-                        {doc.docType === "issue" ? "−" : "+"}
-                        {formatNumber(Math.abs(doc.totalEa))}
+                        {row.invoiceNo ?? "-"}
                       </td>
                     </tr>
                   ))}
@@ -385,86 +374,97 @@ export function PortalView({
         </section>
       ) : null}
 
-      {params.tab === "movement" ? (
-        <section className="flex flex-col gap-3" data-testid="portal-movement">
-          {data.movements.length === 0 ? (
+      {params.tab === "shipments" ? (
+        <section className="flex flex-col gap-3" data-testid="portal-shipments">
+          {data.shipments.length === 0 ? (
             <EmptyState
-              icon={FileSpreadsheetIcon}
-              title="ไม่มีรายการในช่วงวันที่ที่เลือก"
+              icon={TruckIcon}
+              title="ไม่มีรายการส่งของในช่วงวันที่ที่เลือก"
             />
           ) : (
             <>
               <ShownNote
-                count={data.movements.length}
+                count={data.shipments.length}
                 truncated={data.truncated}
               />
               <TableCard
-                minWidth="min-w-[64rem]"
-                testId="portal-movement-table"
+                minWidth="min-w-[60rem]"
+                testId="portal-shipments-table"
               >
-                <caption className="sr-only">Stock Movement Report</caption>
+                <caption className="sr-only">รายการส่งของ</caption>
                 <thead>
                   <tr className="bg-muted">
-                    <Th en="Material Code" th="รหัสสินค้า" />
-                    <Th en="Material Description" th="ชื่อสินค้า" />
-                    <Th en="BBD" th="วันหมดอายุ" />
-                    <Th en="Qty in EA" th="จำนวน (EA)" right />
-                    <Th en="Activity" th="กิจกรรม" />
-                    <Th en="Date of receive" th="วันที่รับ" />
-                    <Th
-                      en="Invoice number from the brand owner"
-                      th="เลขที่ Invoice เจ้าของสินค้า"
-                    />
-                    <Th en="Date of delivery" th="วันที่ส่ง" />
-                    <Th en="Delivery document" th="เอกสารการส่ง" />
-                    <Th en="Document No." th="เลขที่เอกสาร" />
-                    <Th en="Type" th="ประเภท" />
+                    <Th en="Shipment No." th="เลขที่" />
+                    <Th en="Created" th="วันที่สร้าง" />
+                    <Th en="Recipient" th="ผู้รับ" />
+                    <Th en="Items" th="สินค้า" />
+                    <Th en="Carrier / Tracking" th="ขนส่ง / เลขพัสดุ" />
+                    <Th en="Status" th="สถานะ" />
                   </tr>
                 </thead>
                 <tbody>
-                  {data.movements.map((row, index) => (
-                    <tr
-                      key={index}
-                      className="border-t border-border"
-                      data-doc-type={row.docType}
-                    >
-                      <td className="px-3 py-2 font-mono font-semibold">
-                        {row.materialCode}
-                      </td>
-                      <td className="px-3 py-2">{row.description}</td>
-                      <td className="px-3 py-2">{formatBbd(row.bbd)}</td>
-                      <td
-                        className={cn(
-                          "px-3 py-2 text-right font-semibold tabular-nums",
-                          row.qtyEa < 0
-                            ? "text-danger-soft-foreground"
-                            : "text-success-soft-foreground",
-                        )}
+                  {data.shipments.map((row) => {
+                    const link = carrierTrackingUrl(
+                      row.carrier,
+                      row.carrierTrackingNo,
+                    );
+                    return (
+                      <tr
+                        key={row.issueNo}
+                        className="border-t border-border align-top"
+                        data-shipment-status={row.status}
                       >
-                        {row.qtyEa > 0 ? "+" : "−"}
-                        {formatNumber(Math.abs(row.qtyEa))}
-                      </td>
-                      <td className="px-3 py-2">{row.activity ?? "-"}</td>
-                      <td className="px-3 py-2">
-                        {formatDateCe(row.receivedDate)}
-                      </td>
-                      <td className="px-3 py-2 font-mono">
-                        {row.invoiceNo ?? "-"}
-                      </td>
-                      <td className="px-3 py-2">
-                        {formatDateCe(row.deliveredDate)}
-                      </td>
-                      <td className="px-3 py-2 font-mono">
-                        {row.deliveryDocNo ?? "-"}
-                      </td>
-                      <td className="px-3 py-2 font-mono">
-                        {row.docNo ?? "-"}
-                      </td>
-                      <td className="px-3 py-2">
-                        {TYPE_LABELS[row.docType] ?? row.docType}
-                      </td>
-                    </tr>
-                  ))}
+                        <td className="px-3 py-2 font-mono font-semibold">
+                          {row.issueNo}
+                        </td>
+                        <td className="px-3 py-2">
+                          {formatDateTime(row.createdAt)}
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="block">{row.recipientName}</span>
+                          <span className="block text-[13px] text-muted-foreground">
+                            {row.recipientAddress}
+                            {row.recipientPostcode
+                              ? ` ${row.recipientPostcode}`
+                              : ""}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="block">{itemsText(row.items)}</span>
+                          <span className="block text-[13px] text-muted-foreground">
+                            รวม {formatNumber(itemsTotal(row.items))} ชิ้น
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">
+                          {row.carrier ? carrierLabel(row.carrier) : "-"}
+                          {row.carrierTrackingNo ? (
+                            link ? (
+                              <a
+                                href={link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex min-h-8 items-center gap-1 font-mono text-[13px] text-info hover:underline"
+                                data-testid="portal-track-link"
+                              >
+                                {row.carrierTrackingNo}
+                                <ExternalLinkIcon
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              </a>
+                            ) : (
+                              <span className="block font-mono text-[13px]">
+                                {row.carrierTrackingNo}
+                              </span>
+                            )
+                          ) : null}
+                        </td>
+                        <td className="px-3 py-2">
+                          <StatusBadge status={shipmentStatusKey(row.status)} />
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </TableCard>
             </>

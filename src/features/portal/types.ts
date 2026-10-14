@@ -1,13 +1,14 @@
 import { z } from "zod";
 
+import type { PortalShipmentRow } from "@/features/shipments/export-columns";
 import { daysBetween } from "@/lib/report-dates";
 
 // The brand-owner dashboard (docs/phase-3 B4). The caller never sends a customer id: the
 // database functions take the customer from the signed-in user's own profile.
 
-// The brand owner sees quantities, documents and orders, never money (owner decision 2026-10-14),
+// The brand owner sees quantities, receipts and shipments, never money (owner decision 2026-10-14),
 // so there is no sales tab and no value tab.
-export const PORTAL_TABS = ["stock", "documents", "movement"] as const;
+export const PORTAL_TABS = ["stock", "received", "shipments"] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number];
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -18,8 +19,6 @@ export const portalParamsSchema = z
     q: z.string().trim().max(100),
     from: ymd,
     to: ymd,
-    kind: z.enum(["all", "receive", "issue"]),
-    activity: z.string().trim().max(200),
   })
   .refine(
     (value) => {
@@ -55,28 +54,14 @@ export type PortalStockRow = {
   packDisplay: string;
 };
 
-export type PortalDocumentRow = {
-  docNo: string;
-  docType: "receive" | "issue";
-  referenceNo: string | null;
-  activity: string | null;
-  docDate: string;
-  deliveredDate: string | null;
-  status: "open" | "closed";
-  totalEa: number;
-};
-
-export type PortalMovementRow = {
-  docType: string;
+// A receipt line: what came in, when, under which document of the brand owner.
+export type PortalReceivedRow = {
   materialCode: string;
   description: string;
   bbd: string | null;
   qtyEa: number;
-  activity: string | null;
   receivedDate: string | null;
   invoiceNo: string | null;
-  deliveredDate: string | null;
-  deliveryDocNo: string | null;
   docNo: string | null;
 };
 
@@ -84,8 +69,8 @@ export type PortalData = {
   params: PortalParams;
   kpis: PortalKpis;
   stock: PortalStockRow[];
-  documents: PortalDocumentRow[];
-  movements: PortalMovementRow[];
+  received: PortalReceivedRow[];
+  shipments: PortalShipmentRow[];
   // True when more rows exist than are shown (the Excel export has them all).
   truncated: boolean;
 };

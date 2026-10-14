@@ -1,12 +1,10 @@
 import "server-only";
 
-import { z } from "zod";
-
+import { parseItems } from "@/features/shipments/items";
 import { isShipmentStatus } from "@/features/shipments/status";
 import type {
   ShipmentDetail,
   ShipmentFilter,
-  ShipmentItem,
   ShipmentRow,
 } from "@/features/shipments/types";
 import { createGuardedClient } from "@/lib/auth";
@@ -14,21 +12,7 @@ import { rpc } from "@/lib/db/rpc";
 import { logger } from "@/lib/logger";
 
 export const SHIPMENT_PAGE_SIZE = 50;
-
-const itemsSchema = z.array(
-  z.object({ sku: z.string(), name: z.string(), qty_ea: z.number() }),
-);
-
-export function parseItems(value: unknown): ShipmentItem[] {
-  const parsed = itemsSchema.safeParse(value);
-  return parsed.success
-    ? parsed.data.map((item) => ({
-        sku: item.sku,
-        name: item.name,
-        qtyEa: item.qty_ea,
-      }))
-    : [];
-}
+export const SHIPMENT_REPORT_PAGE = 199;
 
 type ListRow = {
   sort_key: string;
@@ -80,6 +64,7 @@ export function toShipmentRow(row: ListRow): ShipmentRow {
 // asks for one row more than the page, to know whether another page exists.
 export async function loadShipmentList(
   filter: ShipmentFilter,
+  pageSize: number = SHIPMENT_PAGE_SIZE,
 ): Promise<{ rows: ShipmentRow[]; nextCursor: string | null } | null> {
   const supabase = await createGuardedClient(["admin", "staff"]);
   const { data, error } = await rpc(supabase, "shipments_list", {
@@ -87,19 +72,20 @@ export async function loadShipmentList(
     p_status: filter.status,
     p_carrier: filter.carrier,
     p_search: filter.q,
+    p_from: filter.from ?? null,
+    p_to: filter.to ?? null,
     p_cursor: filter.cursor,
-    p_limit: SHIPMENT_PAGE_SIZE + 1,
+    p_limit: pageSize + 1,
   });
   if (error) {
     logger.error("shipments.list_failed", error);
     return null;
   }
   const rows = (data ?? []).map(toShipmentRow);
-  const page = rows.slice(0, SHIPMENT_PAGE_SIZE);
+  const page = rows.slice(0, pageSize);
   return {
     rows: page,
-    nextCursor:
-      rows.length > SHIPMENT_PAGE_SIZE ? (page.at(-1)?.sortKey ?? null) : null,
+    nextCursor: rows.length > pageSize ? (page.at(-1)?.sortKey ?? null) : null,
   };
 }
 

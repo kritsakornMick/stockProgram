@@ -14,8 +14,6 @@ const PARAMS: PortalParams = {
   q: "",
   from: "2026-10-01",
   to: "2026-10-08",
-  kind: "all",
-  activity: "",
 };
 
 function clientFailingWith(message: string): SupabaseClient<Database> {

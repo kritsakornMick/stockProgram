@@ -5,10 +5,16 @@ import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdjustForm } from "@/features/stock/components/adjust-form";
 import { createGuardedClient, requireRole } from "@/lib/auth";
+import { textParam } from "@/lib/search-params";
 
 export const metadata: Metadata = { title: "ปรับยอดสต็อก · Pinnacle Express" };
 
-async function Adjust() {
+async function Adjust({
+  searchParams,
+}: {
+  searchParams: PageProps<"/stock/adjust">["searchParams"];
+}) {
+  const params = await searchParams;
   const user = await requireRole(["admin", "staff"]);
   const supabase = await createGuardedClient(["admin", "staff"]);
   const { data } = await supabase
@@ -18,11 +24,15 @@ async function Adjust() {
     .maybeSingle();
   const threshold = typeof data?.value === "number" ? data.value : 10;
   return (
-    <AdjustForm threshold={threshold} canExceedThreshold={user.adminRights} />
+    <AdjustForm
+      threshold={threshold}
+      canExceedThreshold={user.adminRights}
+      initialCode={textParam(params.code, 64)}
+    />
   );
 }
 
-export default function AdjustPage() {
+export default function AdjustPage(props: PageProps<"/stock/adjust">) {
   return (
     <>
       <PageHeader
@@ -32,7 +42,7 @@ export default function AdjustPage() {
         description="ทุกการปรับถูกบันทึกในประวัติและแก้ย้อนหลังไม่ได้"
       />
       <Suspense fallback={<Skeleton className="h-96 w-full max-w-2xl" />}>
-        <Adjust />
+        <Adjust searchParams={props.searchParams} />
       </Suspense>
     </>
   );

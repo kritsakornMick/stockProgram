@@ -54,9 +54,12 @@ function describeError(error: ActionError): Band {
 export function AdjustForm({
   threshold,
   canExceedThreshold,
+  initialCode = "",
 }: {
   threshold: number;
   canExceedThreshold: boolean;
+  // A product code to open straight away (the "ปรับยอด" link of a stock row).
+  initialCode?: string;
 }) {
   const [product, setProduct] = useState<ProductMatch | null>(null);
   const online = useOnline();
@@ -179,6 +182,13 @@ export function AdjustForm({
     },
     [product, show, loadProduct],
   );
+
+  const openedInitial = useRef(false);
+  useEffect(() => {
+    if (openedInitial.current || initialCode === "") return;
+    openedInitial.current = true;
+    void handleScan(initialCode);
+  }, [initialCode, handleScan]);
 
   const qtyNumber = /^[0-9]{1,7}$/.test(qty) ? Number(qty) : 0;
   const change = sign * qtyNumber;

@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { id: "stock", label: "สต็อกของฉัน", href: "/portal?tab=stock" },
-  { id: "documents", label: "เอกสารรับ/ส่ง", href: "/portal?tab=documents" },
+  { id: "received", label: "สินค้าที่รับเข้า", href: "/portal?tab=received" },
+  { id: "shipments", label: "รายการส่งของ", href: "/portal?tab=shipments" },
   { id: "orders", label: "ออเดอร์", href: "/portal/orders" },
   { id: "returns", label: "รับคืน", href: "/portal/returns" },
 ] as const;

@@ -1,4 +1,4 @@
-import { BoxesIcon, SearchIcon } from "lucide-react";
+import { BoxesIcon, ScaleIcon, SearchIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -6,7 +6,8 @@ import { Suspense } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ExportButton } from "@/components/export-button";
 import { NativeSelect } from "@/components/form-controls";
-import { HubTabs, STOCK_HUB_TABS } from "@/components/hub-tabs";
+import { FeatureHubTabs } from "@/components/feature-hub-tabs";
+import { STOCK_HUB_TABS } from "@/components/hub-tabs";
 import { LinkButton } from "@/components/link-button";
 import { LiveRefresh } from "@/components/live-refresh";
 import { PageHeader } from "@/components/page-header";
@@ -628,8 +629,27 @@ async function ListFromParams({
 export default function StockPage(props: PageProps<"/stock">) {
   return (
     <>
-      <PageHeader title="สต็อกคงเหลือ" />
-      <HubTabs tabs={STOCK_HUB_TABS} active="stock" label="หมวดสต็อก" />
+      <PageHeader
+        title="สต็อกคงเหลือ"
+        actions={
+          <LinkButton
+            href="/stock/adjust"
+            variant="secondary"
+            data-testid="stock-adjust"
+          >
+            <ScaleIcon aria-hidden="true" />
+            ปรับยอด
+          </LinkButton>
+        }
+      />
+      <Suspense fallback={null}>
+        <FeatureHubTabs
+          tabs={STOCK_HUB_TABS}
+          gates={{ counts: "counts" }}
+          active="stock"
+          label="หมวดสต็อก"
+        />
+      </Suspense>
       <LiveRefresh
         liveKey="stock-list"
         subscriptions={[{ table: "stock_levels" }]}

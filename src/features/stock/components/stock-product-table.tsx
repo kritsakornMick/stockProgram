@@ -180,6 +180,13 @@ function ProductRow({
           <span className="block truncate" title={row.name}>
             {row.name}
           </span>
+          <Link
+            href={`/stock/adjust?code=${encodeURIComponent(row.sku)}`}
+            className="mt-1 inline-flex min-h-8 items-center text-[13px] font-medium text-info hover:underline"
+            data-testid="stock-row-adjust"
+          >
+            ปรับยอด
+          </Link>
           <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 md:hidden">
             <OwnerChip code={row.customerCode} />
             <span className="font-semibold tabular-nums">

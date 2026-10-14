@@ -19,7 +19,7 @@ import { bangkokDateString } from "@/lib/report-dates";
 import { dateParam, uuidParam, type RawParams } from "@/lib/search-params";
 
 export const metadata: Metadata = {
-  title: "มูลค่าสต็อก · Pinnacle Express",
+  title: "สต็อกคงเหลือ · Pinnacle Express",
 };
 
 async function Valuation({ params }: { params: RawParams }) {
@@ -178,7 +178,7 @@ function ValuationTable({
 export default function ValuationPage(props: PageProps<"/reports/valuation">) {
   return (
     <>
-      <PageHeader title="มูลค่าสต็อก" backHref="/reports" backLabel="รายงาน" />
+      <PageHeader title="สต็อกคงเหลือ" backHref="/reports" backLabel="รายงาน" />
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <ValuationFromParams searchParams={props.searchParams} />
       </Suspense>

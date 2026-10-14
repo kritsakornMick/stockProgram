@@ -44,5 +44,8 @@ export type ShipmentFilter = {
   status: ShipmentStatus | null;
   carrier: string | null;
   q: string | null;
+  // Bangkok dates (YYYY-MM-DD) on the creation time; null = no limit.
+  from?: string | null;
+  to?: string | null;
   cursor: string | null;
 };

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { HubTabs, RECEIVING_HUB_TABS } from "@/components/hub-tabs";
+import { FeatureHubTabs } from "@/components/feature-hub-tabs";
+import { RECEIVING_HUB_TABS } from "@/components/hub-tabs";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listCustomerOptions } from "@/features/customers/queries";
@@ -39,7 +40,14 @@ export default function QuickReceivePage(props: PageProps<"/receiving/quick">) {
   return (
     <>
       <PageHeader title="รับสินค้า" />
-      <HubTabs tabs={RECEIVING_HUB_TABS} active="receive" label="รับสินค้า" />
+      <Suspense fallback={null}>
+        <FeatureHubTabs
+          tabs={RECEIVING_HUB_TABS}
+          gates={{ returns: "orders" }}
+          active="receive"
+          label="รับสินค้า"
+        />
+      </Suspense>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <QuickFromParams searchParams={props.searchParams} />
       </Suspense>

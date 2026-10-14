@@ -40,20 +40,24 @@ const STOCK_ROW = {
   value_thb: SENTINEL,
 };
 
-const DOCUMENT_ROW = {
+const SHIPMENT_ROW = {
   sort_key: "k",
-  doc_type: "issue",
-  doc_no: "GI-1",
-  reference_no: "DO-1",
-  activity: null,
-  doc_date: "2026-10-01",
-  delivered_date: null,
-  status: "open",
-  total_ea: 7,
+  issue_no: "GI-1",
+  created_at: "2026-10-01T03:00:00Z",
+  recipient_name: "Somchai",
+  recipient_address: "1 Main Rd",
+  recipient_postcode: "10110",
+  carrier: "FLASH",
+  carrier_tracking_no: "TH123456",
+  delivery_status: "shipped",
+  delivered_at: null,
+  items: [{ sku: "SKU-1", name: "Dog food", qty_ea: 7 }],
+  unit_cost: SENTINEL,
+  value_thb: SENTINEL,
 };
 
 const MOVEMENT_ROW = {
-  doc_type: "issue",
+  doc_type: "receive",
   movement_date: "2026-10-01",
   material_code: "SKU-1",
   material_description: "Dog food",
@@ -75,8 +79,8 @@ function client(): SupabaseClient<Database> {
   const answer = (name: string) => {
     if (name === "portal_kpis") return { data: [KPI_ROW], error: null };
     if (name === "portal_stock") return { data: [STOCK_ROW], error: null };
-    if (name === "portal_documents")
-      return { data: [DOCUMENT_ROW], error: null };
+    if (name === "portal_shipments")
+      return { data: [SHIPMENT_ROW], error: null };
     return { data: [MOVEMENT_ROW], error: null };
   };
   return {
@@ -95,14 +99,12 @@ function paramsOf(tab: PortalParams["tab"]): PortalParams {
     q: "",
     from: "2026-10-01",
     to: "2026-10-08",
-    kind: "all",
-    activity: "",
   };
 }
 
 describe("loadPortalData", () => {
   it("has no sales and no value tab", () => {
-    expect([...PORTAL_TABS]).toEqual(["stock", "documents", "movement"]);
+    expect([...PORTAL_TABS]).toEqual(["stock", "received", "shipments"]);
   });
 
   it.each(PORTAL_TABS)(
@@ -115,6 +117,25 @@ describe("loadPortalData", () => {
       expect(json).not.toMatch(/cost|value|sales|profit|revenue|price|thb/i);
     },
   );
+
+  it("keeps only the receipts on the received tab", async () => {
+    const loaded = await loadPortalData(client(), paramsOf("received"));
+    if (!loaded.ok) throw new Error("expected data");
+    expect(loaded.data.received).toHaveLength(1);
+    expect(loaded.data.received[0]).toMatchObject({ materialCode: "SKU-1" });
+  });
+
+  it("reads a shipment with its items and tracking number", async () => {
+    const loaded = await loadPortalData(client(), paramsOf("shipments"));
+    if (!loaded.ok) throw new Error("expected data");
+    expect(loaded.data.shipments[0]).toMatchObject({
+      issueNo: "GI-1",
+      carrier: "FLASH",
+      carrierTrackingNo: "TH123456",
+      status: "shipped",
+      items: [{ sku: "SKU-1", name: "Dog food", qtyEa: 7 }],
+    });
+  });
 
   it("keeps the quantities and the two order numbers", async () => {
     const loaded = await loadPortalData(client(), paramsOf("stock"));

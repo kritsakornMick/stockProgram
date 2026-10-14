@@ -1,3 +1,4 @@
+import type { PortalReceivedRow } from "@/features/portal/types";
 import type { ExcelColumn } from "@/lib/excel";
 import type { Database } from "@/types/database";
 
@@ -107,6 +108,47 @@ export function portalMovementColumns(): ExcelColumn<PortalMovementExportRow>[] 
       header: "Type",
       thai: "ประเภท",
       value: (r) => TYPE_LABELS[r.doc_type] ?? r.doc_type,
+    },
+  ];
+}
+
+// Goods received: the receipt lines of the movement function, without locations, staff names and
+// money. The brand owner's invoice number is a document number, not an amount.
+export function portalReceivedColumns(): ExcelColumn<PortalReceivedRow>[] {
+  return [
+    {
+      header: "Date of receive",
+      thai: "วันที่รับ",
+      type: "date",
+      value: (r) => r.receivedDate,
+    },
+    {
+      header: "Material Code",
+      thai: "รหัสสินค้า",
+      value: (r) => r.materialCode,
+    },
+    {
+      header: "Material Description",
+      thai: "ชื่อสินค้า",
+      width: 44,
+      value: (r) => r.description,
+    },
+    { header: "BBD", thai: "วันหมดอายุ", type: "date", value: (r) => r.bbd },
+    {
+      header: "Qty in EA",
+      thai: "จำนวน (EA)",
+      type: "integer",
+      value: (r) => r.qtyEa,
+    },
+    {
+      header: "Invoice number from the brand owner",
+      thai: "เลขที่ Invoice เจ้าของสินค้า",
+      value: (r) => r.invoiceNo,
+    },
+    {
+      header: "Document No.",
+      thai: "เลขที่เอกสาร",
+      value: (r) => r.docNo,
     },
   ];
 }

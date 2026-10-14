@@ -2,27 +2,24 @@ import { PlusIcon, SearchIcon, TruckIcon, UploadIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { NativeSelect } from "@/components/form-controls";
 import { LinkButton } from "@/components/link-button";
 import { LiveRefresh } from "@/components/live-refresh";
 import { PageHeader } from "@/components/page-header";
-import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listCustomerOptions } from "@/features/customers/queries";
+import { SHIPMENT_COLUMNS } from "@/features/shipments/components/shipment-columns";
 import { loadShipmentList } from "@/features/shipments/queries";
 import {
   SHIPMENT_STATUSES,
   SHIPMENT_STATUS_LABELS,
   isShipmentStatus,
-  shipmentStatusKey,
 } from "@/features/shipments/status";
-import type { ShipmentRow } from "@/features/shipments/types";
-import { CARRIERS, carrierLabel, carrierTrackingUrl } from "@/lib/carriers";
-import { formatDateTime } from "@/lib/dates";
+import { CARRIERS } from "@/lib/carriers";
 import { textParam, uuidParam, type RawParams } from "@/lib/search-params";
 
 export const metadata: Metadata = { title: "ส่งของออก · Pinnacle Express" };
@@ -37,102 +34,6 @@ function filterFrom(params: RawParams) {
     cursor: textParam(params.after, 600) || null,
   };
 }
-
-function TrackingCell({ row }: { row: ShipmentRow }) {
-  if (!row.carrier && !row.carrierTrackingNo) {
-    return <span className="text-muted-foreground">ยังไม่ใส่เลขพัสดุ</span>;
-  }
-  const url = carrierTrackingUrl(row.carrier, row.carrierTrackingNo);
-  return (
-    <span className="flex flex-col items-end md:items-start">
-      <span>{carrierLabel(row.carrier)}</span>
-      {row.carrierTrackingNo ? (
-        url ? (
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-mono text-[13px] text-info hover:underline"
-          >
-            {row.carrierTrackingNo}
-          </a>
-        ) : (
-          <span className="font-mono text-[13px]">{row.carrierTrackingNo}</span>
-        )
-      ) : null}
-    </span>
-  );
-}
-
-const COLUMNS: Column<ShipmentRow>[] = [
-  {
-    key: "no",
-    header: "เลขที่",
-    cell: (row) => (
-      <LinkButton
-        href={`/shipments/${row.issueId}`}
-        variant="secondary"
-        size="sm"
-      >
-        {row.issueNo}
-      </LinkButton>
-    ),
-  },
-  {
-    key: "date",
-    header: "วันที่สร้าง",
-    cell: (row) => formatDateTime(row.createdAt),
-  },
-  {
-    key: "customer",
-    header: "เจ้าของสินค้า",
-    cell: (row) => row.customerCode,
-    mono: true,
-  },
-  {
-    key: "recipient",
-    header: "ผู้รับ",
-    cell: (row) => (
-      <span className="flex flex-col items-end md:items-start">
-        <span>{row.recipientName}</span>
-        {row.recipientPhone ? (
-          <span className="text-[13px] text-muted-foreground">
-            {row.recipientPhone}
-          </span>
-        ) : null}
-      </span>
-    ),
-  },
-  {
-    key: "items",
-    header: "สินค้า",
-    cell: (row) => {
-      const total = row.items.reduce((sum, item) => sum + item.qtyEa, 0);
-      const first = row.items[0];
-      return (
-        <span className="flex flex-col items-end md:items-start">
-          <span>
-            {first ? `${first.sku}` : "-"}
-            {row.items.length > 1 ? ` +${row.items.length - 1}` : ""}
-          </span>
-          <span className="text-[13px] text-muted-foreground">
-            รวม {total.toLocaleString("th-TH")} ชิ้น
-          </span>
-        </span>
-      );
-    },
-  },
-  {
-    key: "tracking",
-    header: "ขนส่ง / เลขพัสดุ",
-    cell: (row) => <TrackingCell row={row} />,
-  },
-  {
-    key: "status",
-    header: "สถานะ",
-    cell: (row) => <StatusBadge status={shipmentStatusKey(row.status)} />,
-  },
-];
 
 async function ShipmentList({ params }: { params: RawParams }) {
   const filter = filterFrom(params);
@@ -179,7 +80,7 @@ async function ShipmentList({ params }: { params: RawParams }) {
     <div className="flex flex-col gap-4">
       <DataTable
         caption="รายการส่งของออก"
-        columns={COLUMNS}
+        columns={SHIPMENT_COLUMNS}
         rows={page.rows}
         getRowKey={(row) => row.issueId}
       />
