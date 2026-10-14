@@ -268,37 +268,14 @@ test("1. create an order (available stock shown), pick with a wrong-product scan
   await buyer.close();
 });
 
-test("2. a staff order list and the dashboard follow the database live", async ({
-  page,
-  browser,
-}) => {
-  const dashboard = await (
-    await browser.newContext({ storageState: storageStatePath("STAFF") })
-  ).newPage();
-  await dashboard.goto(`/dashboard?warehouse=${fx.warehouse.id}`);
-  // the warehouse selector only shows when there are several; the strip is on the page anyway
-  const pending = dashboard.getByTestId("order-strip-pending");
-  await expect(pending).toBeVisible();
-  const before = Number(await pending.getAttribute("data-count"));
-
+// The simple dashboard (owner decision, simple flow) shows stock and shipments, no order strip: only
+// the staff order list is live here. The dashboard's own live behaviour is covered in realtime.spec.ts.
+test("2. a staff order list follows the database live", async ({ page }) => {
   await page.goto("/orders");
   const created = await newOrderApi(fx.p1.id, 1);
   await expect(page.getByRole("link", { name: created.orderNo })).toBeVisible({
     timeout: 30_000,
   });
-  // the unfiltered dashboard counts every warehouse: it must have gone up by at least our order
-  await expect
-    .poll(async () => Number(await pending.getAttribute("data-count")), {
-      timeout: 30_000,
-    })
-    .toBeGreaterThanOrEqual(before);
-  await expect(dashboard.getByTestId("section-todo")).toContainText(
-    created.orderNo,
-    {
-      timeout: 30_000,
-    },
-  );
-  await dashboard.context().close();
 });
 
 test("3. pack and ship stations by typed scans", async ({ page }) => {
