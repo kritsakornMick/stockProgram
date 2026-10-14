@@ -1,0 +1,253 @@
+# Simple flow: database contracts
+
+For the screens of the simple SKU-centred stock flow. Everything here is applied to the dev database
+(migrations `20261014100001` to `20261014110001`) and typed in `src/types/database.ts`.
+
+Conventions (as everywhere): every function is called with the user's own client (RLS applies);
+errors come back as a Postgres error whose `message` is the error code and whose `details` holds an
+optional context string; every error code is registered in `src/lib/errors.ts` with a Thai message.
+Every mutating function takes `p_idempotency_key uuid`: create it once when the form starts and send
+the same key on a retry (the answer of the first call is returned, a different request with the same
+key gives `IDEMPOTENCY_CONFLICT`). Quantities are integers in the base unit unless a `uom` is given.
+No function in this document returns money.
+
+## Shipment statuses
+
+`delivery_status` on `outbound_issues`:
+
+| value       | Thai    | meaning                                                              |
+| ----------- | ------- | -------------------------------------------------------------------- |
+| `pending`   | รอส่ง   | goods are out of stock, no carrier or tracking number yet            |
+| `shipped`   | ส่งแล้ว | carrier and tracking number set                                      |
+| `delivered` | ถึงแล้ว | delivered (`delivered_at` set)                                       |
+| `returned`  | ตีกลับ  | came back (needs a note); the stock is NOT put back (use receiving)  |
+| `cancelled` | ยกเลิก  | cancelled while pending; the stock went back where it came from      |
+
+Transitions:
+
+```
+pending   -> shipped    set_shipment_tracking
+pending   -> cancelled  cancel_shipment
+shipped   -> shipped    set_shipment_tracking (correct the carrier / tracking number)
+shipped   -> delivered | returned     set_shipment_status
+delivered -> returned                 set_shipment_status
+delivered | returned -> shipped       set_shipment_status (undo, only on the Bangkok day it was set)
+```
+
+Stock is deducted when the shipment is created (`ship_out`, `import_shipments`), so at `pending`.
+A shipment is an `outbound_issues` row with a recipient. Older issues (no recipient) are not shipments:
+they are not listed and the shipment functions answer `NOT_FOUND` for them. The issue is closed at once
+(`status = 'closed'`), `delivered_date` is today (Bangkok) and `delivery_doc_no` is the tracking number,
+or the issue number while there is none.
+
+## Feature switches
+
+`app_settings` keys (boolean, `feature_` prefix). Dev database values now:
+
+| key                         | dev | what it controls                                                                                 |
+| --------------------------- | --- | ------------------------------------------------------------------------------------------------ |
+| `feature_lots`              | on  | lots and BBD                                                                                     |
+| `feature_portal`            | on  | brand-owner portal                                                                               |
+| `feature_serials`           | off | serial numbers                                                                                   |
+| `feature_invoice_receiving` | off | receiving by invoice                                                                             |
+| `feature_orders`            | off | `create_order`, `import_orders`, `pick_item`, `unpick_item`, `mark_packed`, `mark_shipped`, `cancel_order` |
+| `feature_counts`            | off | `create_stock_count`, `submit_count_line`, `submit_stock_count`, `approve_stock_count`           |
+| `feature_billing`           | off | `generate_invoice_draft`, `finalize_invoice`, `void_invoice`, `add_invoice_adjustment`, `remove_invoice_adjustment`, `save_rate_card` |
+| `feature_pack_sizes`        | off | creating or changing a pack size (`product_uoms` insert / update, so also quick create and import) and any quantity or price typed in a pack unit (`uom` other than the base unit) |
+
+With a switch off these functions raise `FEATURE_DISABLED` (the check is their first statement).
+Existing data is kept. The four new switches have no `FEATURE_IN_USE` guard. The shipment functions
+do not depend on any switch. A missing setting row counts as ON (`private.feature_enabled`); the
+migration inserts the four rows as off.
+
+`public.app_features()` (any signed-in user) returns:
+
+```json
+{
+  "lots": true, "serials": false, "invoice_receiving": false, "portal": true,
+  "orders": false, "counts": false, "billing": false, "pack_sizes": false
+}
+```
+
+`src/lib/features.ts` (`Features`, `FEATURE_DEFINITIONS`, `parseFeatures`) still knows only the first
+four keys and must be extended by the screens (its zod schema ignores the new keys).
+
+## ship_out (staff)
+
+```
+public.ship_out(
+  p_customer_id uuid, p_warehouse_id uuid, p_recipient jsonb, p_carrier text, p_tracking text,
+  p_lines jsonb, p_note text, p_idempotency_key uuid) returns jsonb
+```
+
+- `p_recipient`: `{ "name": text (required, 1-200), "phone": text (<= 30), "address": text (required, 1-500), "postcode": text (<= 10) }`
+- `p_carrier`: free text up to 60 characters, or null. The carrier codes of `src/lib/carriers.ts` (`FLASH`, `KERRY`, ...) are the expected values.
+- `p_tracking`: null, or letters, digits and dashes, 3 to 40 characters (stored in upper case).
+- `p_lines`: 1 to 100 of `{ "product_id": uuid, "qty": integer >= 1, "uom"?: text, "allocations"?: [{location_id, lot_id, qty}], "override_reason"?: text }`.
+  Without `allocations` the server picks by FEFO. The same product may appear on several lines. Serial products are not supported here.
+- `p_note`: up to 1000 characters.
+- Status: `shipped` when `p_carrier` AND `p_tracking` are both given, otherwise `pending`.
+
+Returns:
+
+```json
+{
+  "issue_id": "uuid", "issue_no": "GI-20261014-0001",
+  "lines": [ { "index": 1, "product_id": "uuid", "sku": "text", "qty_ea": 8, "override": false,
+               "allocations": [ { "movement_id": 1, "location_id": "uuid", "lot_id": "uuid|null", "qty": 5, "balance_after": 0 } ] } ]
+}
+```
+
+All lines run in one transaction through `issue_stock` (FEFO, expired lots refused unless an admin
+with aal2 gives a reason, reservations of open orders respected, FEFO override needs a reason of 5+
+characters). Any error rolls everything back. Locks are taken in the global order (reservation locks by
+product id, then stock rows by product, location, lot).
+
+Errors: `FORBIDDEN` (not staff), `VALIDATION_FAILED` (detail names the field, e.g. `line 2: qty`),
+`NOT_FOUND` (customer, warehouse, product; detail says which), `CUSTOMER_INACTIVE`, `WAREHOUSE_INACTIVE`,
+`WRONG_CUSTOMER` (a product of another customer; detail = SKU), `INSUFFICIENT_STOCK` (detail JSON
+`{product_id, requested, on_hand}`), `INSUFFICIENT_AVAILABLE` (open orders hold the rest; detail JSON list
+of `{sku, requested, available}`), `LOT_EXPIRED`, `FEFO_OVERRIDE_REASON_REQUIRED`, `ALLOCATION_MISMATCH`,
+`UOM_NOT_FOUND`, `INVALID_QUANTITY`, `FEATURE_DISABLED` (a pack unit while `feature_pack_sizes` is off),
+`IDEMPOTENCY_CONFLICT`.
+
+## set_shipment_tracking (staff)
+
+```
+public.set_shipment_tracking(p_issue_id uuid, p_carrier text, p_tracking text, p_idempotency_key uuid) returns jsonb
+```
+
+Both carrier and tracking number are required (same format as `ship_out`). `pending` becomes `shipped`;
+on a `shipped` shipment it corrects them. `delivery_doc_no` becomes the tracking number.
+Returns `{ issue_id, issue_no, delivery_status: "shipped", carrier, carrier_tracking_no }`.
+Errors: `FORBIDDEN`, `VALIDATION_FAILED`, `NOT_FOUND` (also for an issue that is not a shipment),
+`SHIPMENT_INVALID_TRANSITION` (delivered, returned or cancelled), `IDEMPOTENCY_CONFLICT`.
+
+## cancel_shipment (staff)
+
+```
+public.cancel_shipment(p_issue_id uuid, p_reason text, p_idempotency_key uuid) returns jsonb
+```
+
+Only while `pending`; the reason needs 5 or more characters (max 500). For every movement of the
+shipment one positive movement of type **`unpick`** (reference type `outbound_issue`, reference id = the
+issue) puts the units back into the SAME location and lot, at the price of the original movement. The
+`unpick` type was chosen because it already means "goods come back to where they were taken" for
+orders, so the ledger, the cost pools (a positive movement is valued at the pool cost) and the sales
+and dashboard reports (an unpick takes the sale back) need no change. The shipment becomes `cancelled`
+with `status_note = reason`.
+Returns `{ issue_id, issue_no, delivery_status: "cancelled", qty_returned_ea }`.
+Errors: `FORBIDDEN`, `REASON_REQUIRED`, `VALIDATION_FAILED`, `NOT_FOUND`, `SHIPMENT_NOT_PENDING`
+(detail = current status), `PRODUCT_INACTIVE` / `LOCATION_INACTIVE` (a product or location was switched
+off since), `IDEMPOTENCY_CONFLICT`.
+
+## set_shipment_status (staff)
+
+```
+public.set_shipment_status(p_issue_id uuid, p_status text, p_note text, p_idempotency_key uuid) returns jsonb
+```
+
+`p_status` is `shipped` (undo only), `delivered` or `returned`. See the transitions above. `returned`
+needs `p_note` of 5+ characters (max 500). `delivered` sets `delivered_at`; undo clears it. The change
+is audited by the audit trigger of `outbound_issues` (old and new row in `audit_log`).
+Returns `{ issue_id, issue_no, delivery_status, delivered_at, status_note }`.
+Errors: `FORBIDDEN`, `VALIDATION_FAILED`, `NOT_FOUND`, `SHIPMENT_INVALID_TRANSITION` (includes
+`pending` and `cancelled`, and a repeat of the same status), `SHIPMENT_UNDO_EXPIRED` (undo on a later day),
+`REASON_REQUIRED`, `IDEMPOTENCY_CONFLICT`.
+
+## import_shipments (staff)
+
+```
+public.import_shipments(p_customer_id uuid, p_warehouse_id uuid, p_rows jsonb, p_idempotency_key uuid) returns jsonb
+```
+
+`p_rows`: 1 to 2000 of `{ "ref"?: text (<= 60), "name": text, "phone"?: text, "address": text,
+"postcode"?: text, "sku": text, "qty": integer >= 1 (base unit), "note"?: text (<= 500) }`.
+
+- Rows with the same `ref` are ONE shipment with several lines; all rows of a ref must name the same
+  recipient (name, address, phone, postcode). Rows without a `ref` that have the same `name` and
+  `address` are grouped into one shipment. Shipments are created in the order of their first row.
+- The SKU is looked up within the customer (exact match). The shipment note is `ref: <ref>` followed by
+  the distinct row notes joined with `; `.
+- Every shipment is `pending` (no carrier, no tracking number); stock is deducted by FEFO with the
+  same rules and lock order as `ship_out`. All or nothing; the stock is checked across the whole file.
+- A "row N" in an error is the position in `p_rows`, counting from 1. The screen maps it to the file line.
+
+Returns `{ "count": 3, "shipments": [ { "ref": "R1"|null, "issue_id": "uuid", "issue_no": "GI-...", "rows": [1, 2] } ] }`.
+
+Errors (detail starts with `row N: ` where it belongs): `FORBIDDEN`, `VALIDATION_FAILED`
+(`row 3: name is required...`, `row 2: qty must be a whole number of at least 1`, a ref with two
+different recipients, more than 2000 rows), `SKU_NOT_FOUND` (`row 2: <sku>`), `INSUFFICIENT_STOCK`
+(`row 3: <sku> needs 6, in stock 5`: the first row where the running total of a SKU passes what FEFO can
+take; expired lots do not count), `INSUFFICIENT_AVAILABLE` (open orders hold stock; no row number),
+`NOT_FOUND`, `CUSTOMER_INACTIVE`, `WAREHOUSE_INACTIVE`, `IDEMPOTENCY_CONFLICT`.
+
+### Upload template (no customer file format yet)
+
+A sheet with a header row and these columns (the screen maps them to the JSON keys):
+
+| column (Thai)  | JSON key   | required |
+| -------------- | ---------- | -------- |
+| เลขอ้างอิง      | `ref`      | no       |
+| ชื่อผู้รับ      | `name`     | yes      |
+| เบอร์โทร       | `phone`    | no       |
+| ที่อยู่         | `address`  | yes      |
+| รหัสไปรษณีย์    | `postcode` | no       |
+| รหัสสินค้า      | `sku`      | yes      |
+| จำนวน          | `qty`      | yes      |
+| หมายเหตุ       | `note`     | no       |
+
+## portal_shipments (customers only)
+
+```
+public.portal_shipments(p_from date default null, p_to date default null, p_search text default null,
+                        p_cursor text default null, p_limit integer default 50)
+returns table (sort_key text, issue_no text, created_at timestamptz, recipient_name text,
+               recipient_address text, recipient_postcode text, carrier text, carrier_tracking_no text,
+               delivery_status text, delivered_at timestamptz, items jsonb)
+```
+
+The caller's own shipments (the customer comes from the session), newest first, all five statuses.
+`items` = `[{ "sku": text, "name": text, "qty_ea": integer }]` (quantities taken out; a cancelled shipment
+shows the original quantities). No phone number, no money, no internal id: `issue_no` identifies a row.
+`p_from` / `p_to` are Bangkok dates on the creation time. `p_search` (<= 100 characters) matches issue
+number, recipient name, tracking number, SKU or product name. Pagination is keyset: pass the `sort_key`
+of the last row as `p_cursor`; `p_limit` 1 to 200.
+Errors: `FORBIDDEN` (anyone who is not a customer; anon has no execute right), `VALIDATION_FAILED`.
+
+## shipments_list (staff)
+
+```
+public.shipments_list(p_customer_id uuid default null, p_status text default null, p_carrier text default null,
+                      p_search text default null, p_from date default null, p_to date default null,
+                      p_cursor text default null, p_limit integer default 50)
+returns table (sort_key text, issue_id uuid, issue_no text, created_at timestamptz, customer_id uuid,
+               customer_code text, customer_name text, recipient_name text, recipient_phone text,
+               recipient_address text, recipient_postcode text, carrier text, carrier_tracking_no text,
+               delivery_status text, delivered_at timestamptz, status_note text, status_changed_at timestamptz,
+               items jsonb)
+```
+
+Same rules and shape as `portal_shipments` plus the issue id (the argument of the three status
+functions), the customer, the phone, the note of the last status change. `p_status` is one of the five
+statuses (else `VALIDATION_FAILED`); `p_carrier` matches case-insensitively. Errors: `FORBIDDEN`, `VALIDATION_FAILED`.
+
+## Customers and the table
+
+A customer can read its own rows of `outbound_issues` (RLS unchanged) including the recipient columns,
+`status_note` and the carrier; it cannot write. The table has no money column. Customers should use
+`portal_shipments`.
+
+## Product photo
+
+`products.image_key text null`, format `products/<36 hex or dash chars>/<36 hex or dash chars>.webp|.jpg`
+(check constraint `products_image_key_format`). Staff write it with the normal product insert/update
+(a bad format fails with SQLSTATE 23514, which `toActionError` maps to `VALIDATION_FAILED`). Customers can read it for
+their own products (column grant). The stock and portal list functions do not return it: read it with
+`from("products").select("id, sku, image_key").in("id", ids)` (or by SKU for the portal).
+
+## Test pins
+
+DB tests switch all four new switches on (end of `supabase/tests/_helpers.sql`); the E2E global setup
+and the concurrency runner pin them through `PINNED_FEATURES` in `scripts/lib/app-settings.ts`; the seed and
+demo scripts switch them on while they run and restore the owner's values.
