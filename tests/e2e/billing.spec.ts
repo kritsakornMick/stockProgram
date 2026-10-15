@@ -139,7 +139,10 @@ test.afterAll(async () => {
 
 async function openDraftFromList(page: Page) {
   await page.goto("/admin/billing");
-  await page.getByTestId(`generate-${fx.customerA.code}`).click();
+  // the list streams in behind a skeleton; after a void the first render can take longer than the 15 s action timeout
+  await page
+    .getByTestId(`generate-${fx.customerA.code}`)
+    .click({ timeout: 60_000 });
   await expect(page).toHaveURL(/\/admin\/billing\/invoices\/[0-9a-f-]{36}$/, {
     timeout: 60_000,
   });
