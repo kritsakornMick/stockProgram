@@ -132,7 +132,7 @@ export function PortalShipmentsTable({
             <td
               className={cn(
                 CELL,
-                "col-span-2",
+                "col-start-1 self-center",
                 !row.activityRef && "max-md:hidden",
               )}
             >
@@ -145,7 +145,8 @@ export function PortalShipmentsTable({
             <td
               className={cn(
                 CELL,
-                "col-span-2",
+                // On a phone the proofs link sits at the right of the card, next to the activity.
+                "col-start-2 self-center text-right md:text-left",
                 row.proofCount === 0 && "max-md:hidden",
               )}
             >
