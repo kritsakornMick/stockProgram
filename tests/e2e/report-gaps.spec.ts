@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import ExcelJS from "exceljs";
 import sharp from "sharp";
-import { devices, expect, test } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 import { connectDb } from "../../scripts/lib/db";
 import { storageStatePath } from "./auth-state";
 import { bangkokDate, fillLogin } from "./helpers";
@@ -69,15 +69,11 @@ test.beforeAll(async ({}, testInfo) => {
 
 test("1. staff ships a lot product with an activity", async ({ page }) => {
   await page.goto("/shipments/new");
-  await page
-    .getByLabel("เจ้าของสินค้า", { exact: true })
-    .selectOption(fx.customerA.id);
+  await page.getByLabel("เจ้าของสินค้า").selectOption(fx.customerA.id);
   await page.getByLabel("คลังที่ส่งออก").selectOption(fx.warehouse.id);
-  await page.getByLabel("ชื่อผู้รับ", { exact: true }).fill("ผู้รับทดสอบ 1");
+  await page.getByLabel("ชื่อผู้รับ").fill("ผู้รับทดสอบ 1");
   await page.getByLabel("เบอร์โทร", { exact: true }).fill("0800000001");
-  await page
-    .getByLabel("ที่อยู่จัดส่ง", { exact: true })
-    .fill("1 ถนนทดสอบ กรุงเทพฯ");
+  await page.getByLabel("ที่อยู่จัดส่ง").fill("1 ถนนทดสอบ กรุงเทพฯ");
   await page.getByLabel("รหัสไปรษณีย์", { exact: true }).fill("10110");
   await page.getByLabel("กิจกรรม / แคมเปญ", { exact: true }).fill(activity);
   await page.getByTestId("shipment-search").fill(fx.p2.sku);
@@ -88,10 +84,16 @@ test("1. staff ships a lot product with an activity", async ({ page }) => {
   await expect(page).toHaveURL(/\/shipments\/[0-9a-f-]{36}$/);
   issueId = page.url().split("/").at(-1)!;
   issueNo = await page.getByTestId("shipment-no").innerText();
-  await expect(
-    page.getByLabel("กิจกรรม / แคมเปญ", { exact: true }),
-  ).toHaveValue(activity);
+  await expect(page.locator("#edit-shipment-activity")).toHaveValue(activity);
 });
+
+async function expectProofImage(page: Page) {
+  const image = page.getByTestId("shipment-proof").getByRole("img");
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() => image.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+}
 
 test("2. staff attaches a photo proof", async ({ page }, testInfo) => {
   test.skip(
@@ -120,6 +122,25 @@ test("2. staff attaches a photo proof", async ({ page }, testInfo) => {
   })
     .jpeg()
     .toBuffer();
+  // Observe the real form key before browser debugging APIs omit multipart file data.
+  // Requests still use the original fetch implementation and the live server/R2.
+  await page.evaluate(() => {
+    const send = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (
+        typeof input === "string" &&
+        input.startsWith("/api/shipments/") &&
+        input.endsWith("/proofs") &&
+        init?.body instanceof FormData
+      ) {
+        sessionStorage.setItem(
+          "e2e-proof-key",
+          String(init.body.get("idempotencyKey") ?? ""),
+        );
+      }
+      return send(input, init);
+    };
+  });
   const uploaded = page.waitForResponse(
     (response) =>
       response.url().endsWith(`/api/shipments/${issueId}/proofs`) &&
@@ -133,12 +154,28 @@ test("2. staff attaches a photo proof", async ({ page }, testInfo) => {
   await expect(page.getByTestId("shipment-proof")).toHaveCount(1, {
     timeout: 60000,
   });
+  await expectProofImage(page);
   const href = await page.getByTestId("proof-open").getAttribute("href");
   proofId = href!.split("/").at(-1)!;
-  const original = (await uploaded).request();
+  expect((await uploaded).status()).toBe(200);
+  const retryKey = await page.evaluate(() =>
+    sessionStorage.getItem("e2e-proof-key"),
+  );
+  expect(retryKey).toBeTruthy();
+  // Chromium omits file bytes from captured multipart request bodies. Download the exact
+  // saved compressed file and rebuild multipart with the original key to test a real retry.
+  const savedFile = await page.request.get(href!);
+  expect(savedFile.status()).toBe(200);
   const replay = await page.request.post(`/api/shipments/${issueId}/proofs`, {
-    headers: { "Content-Type": original.headers()["content-type"]! },
-    data: original.postDataBuffer()!,
+    multipart: {
+      idempotencyKey: retryKey!,
+      note: "",
+      file: {
+        name: "proof.webp",
+        mimeType: savedFile.headers()["content-type"]!,
+        buffer: await savedFile.body(),
+      },
+    },
   });
   expect(replay.status()).toBe(200);
   expect(((await replay.json()) as { proofId: string }).proofId).toBe(proofId);
@@ -214,8 +251,17 @@ test("4. the owner sees the report and proofs with no money", async ({
     await fillLogin(page, portal.email, portal.password);
     await expect(page).toHaveURL(/\/portal$/);
     await page.getByTestId("portal-tab-shipment-lines").click();
-    await page.getByLabel("ค้นหา", { exact: true }).fill(activity);
-    await page.getByRole("button", { name: "แสดงรายงาน" }).click();
+    const report = page.getByTestId("shipment-lines-report");
+    await expect(report).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await report
+      .getByRole("textbox", { name: "ค้นหา", exact: true })
+      .fill(activity);
+    await report.getByRole("button", { name: "แสดงรายงาน" }).click();
+    await page.waitForURL((url) => url.searchParams.get("q") === activity);
+    await expect(
+      page.getByRole("textbox", { name: "ค้นหา", exact: true }),
+    ).toHaveValue(activity);
     await expect(
       page
         .getByTestId("shipment-lines-report")
@@ -251,6 +297,7 @@ test("4. the owner sees the report and proofs with no money", async ({
         .getByRole("link", { name: "หลักฐาน (1)", exact: true })
         .click();
       await expect(page.getByTestId("shipment-proof")).toHaveCount(1);
+      await expectProofImage(page);
       const href = await page.getByTestId("proof-open").getAttribute("href");
       expect(
         (await page.request.get(href!, { maxRedirects: 0 })).status(),
@@ -271,7 +318,9 @@ test("5. proofs reject anonymous and another customer; staff can remove with con
   page,
 }) => {
   const url = `/api/shipments/${issueId}/proofs/${proofId || randomUUID()}`;
-  const anonymous = await browser.newContext();
+  const anonymous = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
   const other = await browser.newContext({
     storageState: storageStatePath("CUSTOMER_B"),
   });
