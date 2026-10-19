@@ -3,6 +3,7 @@ import { logger } from "@/lib/logger";
 // Registry of application error codes (docs/STANDARDS.md §5.11). Every code a database
 // function raises (`raise exception ... message = 'CODE'`) must be listed here with a Thai message.
 export const ERROR_MESSAGES = {
+  PROOF_LIMIT: "แนบหลักฐานได้สูงสุด 5 ไฟล์ต่อรายการส่ง",
   FORBIDDEN: "คุณไม่มีสิทธิ์ทำรายการนี้",
   IDEMPOTENCY_CONFLICT:
     "รายการนี้ถูกส่งซ้ำด้วยข้อมูลที่ต่างกัน กรุณารีเฟรชหน้าแล้วลองใหม่",

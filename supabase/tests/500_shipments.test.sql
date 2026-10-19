@@ -249,8 +249,8 @@ begin
   perform tests.assert_eq((select count(*) from public.portal_shipments(null, null, 'SH-OVR')), 1::bigint, 'search by SKU');
   perform tests.assert_eq((select count(*) from public.portal_shipments(v_today + 1, v_today + 2)), 0::bigint, 'date filter');
   perform tests.assert_eq(
-    (select array_agg(k order by k) from (select jsonb_object_keys(to_jsonb(s)) k from public.portal_shipments(null, null, 'ST0001') s limit 12) x),
-    array['carrier', 'carrier_tracking_no', 'created_at', 'delivered_at', 'delivery_status', 'issue_no', 'items', 'recipient_address', 'recipient_name', 'recipient_phone', 'recipient_postcode', 'sort_key'],
+    (select array_agg(k order by k) from (select jsonb_object_keys(to_jsonb(s)) k from public.portal_shipments(null, null, 'ST0001') s limit 14) x),
+    array['activity_ref', 'carrier', 'carrier_tracking_no', 'created_at', 'delivered_at', 'delivery_status', 'issue_no', 'items', 'proof_count', 'recipient_address', 'recipient_name', 'recipient_phone', 'recipient_postcode', 'sort_key'],
     'the exact shape of a portal shipment');
   perform tests.assert_eq(
     (select (s.items -> 0) - 'sku' - 'name' - 'qty_ea' from public.portal_shipments(null, null, 'ST0001') s), '{}'::jsonb, 'items hold sku, name and qty_ea only');

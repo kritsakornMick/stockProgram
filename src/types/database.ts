@@ -1818,6 +1818,65 @@ export type Database = {
           },
         ];
       };
+      shipment_proofs: {
+        Row: {
+          content_type: string;
+          created_at: string;
+          created_by: string;
+          customer_id: string;
+          file_key: string;
+          id: string;
+          issue_id: string;
+          note: string | null;
+          size_bytes: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          content_type: string;
+          created_at?: string;
+          created_by?: string;
+          customer_id: string;
+          file_key: string;
+          id?: string;
+          issue_id: string;
+          note?: string | null;
+          size_bytes: number;
+        };
+        Update: {
+          content_type?: string;
+          created_at?: string;
+          created_by?: string;
+          customer_id?: string;
+          file_key?: string;
+          id?: string;
+          issue_id?: string;
+          note?: string | null;
+          size_bytes?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "shipment_proofs_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shipment_proofs_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+          {
+            foreignKeyName: "shipment_proofs_issue_id_fkey";
+            columns: ["issue_id"];
+            isOneToOne: false;
+            referencedRelation: "outbound_issues";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       stock_count_lines: {
         Row: {
           applied_delta: number | null;
@@ -2472,6 +2531,17 @@ export type Database = {
         };
         Returns: Json;
       };
+      add_shipment_proof: {
+        Args: {
+          p_content_type: string;
+          p_file_key: string;
+          p_idempotency_key: string;
+          p_issue_id: string;
+          p_note: string;
+          p_size_bytes: number;
+        };
+        Returns: Json;
+      };
       adjust_stock: {
         Args: {
           p_idempotency_key: string;
@@ -2985,6 +3055,40 @@ export type Database = {
           total_ea_on_hand: number;
         }[];
       };
+      portal_shipment_lines: {
+        Args: {
+          p_cursor?: string;
+          p_from?: string;
+          p_limit?: number;
+          p_search?: string;
+          p_status?: string;
+          p_to?: string;
+        };
+        Returns: {
+          activity_ref: string;
+          carrier: string;
+          carrier_tracking_no: string;
+          delivered_at: string;
+          delivery_doc_no: string;
+          delivery_status: string;
+          expiry_date: string;
+          issue_no: string;
+          lot_no: string;
+          note: string;
+          product_description: string;
+          product_name: string;
+          proof_count: number;
+          qty_ea: number;
+          received_date: string;
+          recipient_address: string;
+          recipient_name: string;
+          recipient_phone: string;
+          recipient_postcode: string;
+          shipped_date: string;
+          sku: string;
+          sort_key: string;
+        }[];
+      };
       portal_shipments: {
         Args: {
           p_cursor?: string;
@@ -2994,6 +3098,7 @@ export type Database = {
           p_to?: string;
         };
         Returns: {
+          activity_ref: string;
           carrier: string;
           carrier_tracking_no: string;
           created_at: string;
@@ -3001,6 +3106,7 @@ export type Database = {
           delivery_status: string;
           issue_no: string;
           items: Json;
+          proof_count: number;
           recipient_address: string;
           recipient_name: string;
           recipient_phone: string;
@@ -3132,6 +3238,10 @@ export type Database = {
       };
       remove_invoice_adjustment: {
         Args: { p_adjustment_id: string; p_idempotency_key: string };
+        Returns: Json;
+      };
+      remove_shipment_proof: {
+        Args: { p_idempotency_key: string; p_proof_id: string };
         Returns: Json;
       };
       report_aging: {
@@ -3367,6 +3477,42 @@ export type Database = {
           revenue_thb: number;
         }[];
       };
+      report_shipment_lines: {
+        Args: {
+          p_cursor?: string;
+          p_customer_id?: string;
+          p_from?: string;
+          p_limit?: number;
+          p_search?: string;
+          p_status?: string;
+          p_to?: string;
+        };
+        Returns: {
+          activity_ref: string;
+          carrier: string;
+          carrier_tracking_no: string;
+          customer_code: string;
+          delivered_at: string;
+          delivery_doc_no: string;
+          delivery_status: string;
+          expiry_date: string;
+          issue_no: string;
+          lot_no: string;
+          note: string;
+          product_description: string;
+          product_name: string;
+          proof_count: number;
+          qty_ea: number;
+          received_date: string;
+          recipient_address: string;
+          recipient_name: string;
+          recipient_phone: string;
+          recipient_postcode: string;
+          shipped_date: string;
+          sku: string;
+          sort_key: string;
+        }[];
+      };
       report_sla: {
         Args: { p_customer_id?: string; p_from: string; p_to: string };
         Returns: {
@@ -3510,6 +3656,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      set_shipment_activity: {
+        Args: {
+          p_activity_ref: string;
+          p_idempotency_key: string;
+          p_issue_id: string;
+        };
+        Returns: Json;
+      };
       set_shipment_status: {
         Args: {
           p_idempotency_key: string;
@@ -3530,6 +3684,7 @@ export type Database = {
       };
       ship_out: {
         Args: {
+          p_activity_ref?: string;
           p_carrier: string;
           p_customer_id: string;
           p_idempotency_key: string;
@@ -3553,6 +3708,7 @@ export type Database = {
           p_to?: string;
         };
         Returns: {
+          activity_ref: string;
           carrier: string;
           carrier_tracking_no: string;
           created_at: string;
@@ -3564,6 +3720,7 @@ export type Database = {
           issue_id: string;
           issue_no: string;
           items: Json;
+          proof_count: number;
           recipient_address: string;
           recipient_name: string;
           recipient_phone: string;
