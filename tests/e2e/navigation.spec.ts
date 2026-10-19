@@ -43,7 +43,7 @@ test("the quick actions are on every staff page and lead to receive and ship out
   await expect(page).toHaveURL(/\/shipments\/new$/);
 });
 
-test("the phone bottom bar has a menu with the five everyday items", async ({
+test("the phone bottom bar has a menu with the six everyday items", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "phone only");
@@ -56,6 +56,7 @@ test("the phone bottom bar has a menu with the five everyday items", async ({
 
   const menu = page.locator("#mobile-menu");
   for (const label of [
+    "Dashboard",
     "สินค้า",
     "รับสินค้า",
     "ส่งของออก",
