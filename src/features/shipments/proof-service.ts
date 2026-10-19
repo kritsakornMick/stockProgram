@@ -7,7 +7,7 @@ import { z } from "zod";
 import { authorizeFileRequest } from "@/lib/auth";
 import { rpc } from "@/lib/db/rpc";
 import { createUserDb } from "@/lib/db/server";
-import { toActionError } from "@/lib/errors";
+import { ERROR_MESSAGES, toActionError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { deleteImage, photosEnabled, presignImage, putFile } from "@/lib/r2";
 import {
@@ -38,6 +38,8 @@ export function refreshProofs(id: string) {
 export async function uploadProof(request: Request, id: string) {
   const auth = await authorizeFileRequest(["admin", "staff"]);
   if (!auth.ok) return proofFailure(auth.status, auth.error.message);
+  // A demo account is read-only: refuse before the file is stored in R2, so no object is left behind.
+  if (auth.user.isDemo) return proofFailure(403, ERROR_MESSAGES.DEMO_READ_ONLY);
   if (!z.uuid().safeParse(id).success)
     return proofFailure(404, "ไม่พบรายการส่ง");
   if (!photosEnabled())
@@ -179,6 +181,7 @@ export async function removeProof(
 ) {
   const auth = await authorizeFileRequest(["admin", "staff"]);
   if (!auth.ok) return proofFailure(auth.status, auth.error.message);
+  if (auth.user.isDemo) return proofFailure(403, ERROR_MESSAGES.DEMO_READ_ONLY);
   const key = request.headers.get("idempotency-key");
   if (
     !z.uuid().safeParse(id).success ||

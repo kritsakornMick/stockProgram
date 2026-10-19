@@ -11,6 +11,9 @@ export type CurrentUser = {
   customerId: string | null;
   fullName: string;
   mustChangePassword: boolean;
+  // A read-only demo account (profiles.is_demo). The database refuses its writes; screens and file
+  // endpoints use this to say so before doing any work.
+  isDemo: boolean;
   aal: AssuranceLevel;
   // True when the database treats this user as admin right now: an admin, and an aal2 session
   // when the switch admin_mfa_required is on. Mirrors private.is_admin(); screens use it to

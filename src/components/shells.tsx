@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BrandLockup } from "@/components/brand-mark";
+import { DemoBanner } from "@/components/demo-banner";
 import { FeaturesProvider } from "@/components/features-provider";
 import { BottomNav, SidebarNav } from "@/components/nav-links";
 import { SubmitButton } from "@/components/submit-button";
@@ -108,6 +109,7 @@ export function StaffShell({
       >
         ข้ามไปที่เนื้อหา
       </a>
+      {user.isDemo ? <DemoBanner /> : null}
       <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
         {/* The grid cell is as tall as the page, so the teal fills the sidebar from top to bottom;
             the aside inside sticks to the viewport (DESIGN v2.1.4). */}
@@ -178,6 +180,7 @@ export function PortalShell({
 }) {
   return (
     <div className="min-h-dvh">
+      {user.isDemo ? <DemoBanner /> : null}
       <header className="bg-sidebar text-background">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 md:px-6">
           <div className="flex min-w-0 items-center gap-4">
