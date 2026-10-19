@@ -102,14 +102,14 @@ function pagesOf<T>(items: T[], size: number): T[][] {
 export function SlipSheet({ slips }: { slips: SlipShipment[] }) {
   return (
     <div
-      className="slip-preview flex flex-col items-center gap-4 bg-muted p-4"
+      className="slip-preview flex flex-col gap-4 overflow-x-auto bg-muted p-4"
       data-testid="slip-sheet"
     >
       <style>{SLIP_CSS}</style>
       {pagesOf(slips, 4).map((page) => (
         <div
           key={page[0]?.issueId}
-          className="slip-page shadow-sm"
+          className="slip-page mx-auto shrink-0 shadow-sm"
           data-testid="slip-page"
         >
           {page.map((slip) => (

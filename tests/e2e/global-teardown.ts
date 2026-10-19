@@ -114,6 +114,9 @@ async function removeE2eData() {
       `delete from public.inbound_receipts where customer_id in ${customers} or warehouse_id in ${warehouses}`,
     );
     await db.query(
+      `delete from public.shipment_events where issue_id in (select id from public.outbound_issues where customer_id in ${customers} or warehouse_id in ${warehouses})`,
+    );
+    await db.query(
       `delete from public.shipment_proofs where issue_id in (select id from public.outbound_issues where customer_id in ${customers} or warehouse_id in ${warehouses})`,
     );
     await db.query(
