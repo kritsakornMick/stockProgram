@@ -1,7 +1,14 @@
 import "server-only";
 
+import { toPortalShipment } from "@/features/portal/queries";
 import { createGuardedClient, type AppRole } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import {
+  shipmentLineExtras,
+  toShipmentDetailLines,
+  type PortalShipmentLine,
+} from "./detail";
+import type { PortalShipmentRow } from "./export-columns";
 import type { ProofItem } from "./proof-file";
 
 export async function loadShipmentProofs(
@@ -27,7 +34,27 @@ export async function loadShipmentProofs(
   }));
 }
 
-export async function loadPortalShipmentProofs(issueNo: string) {
+export type PortalShipmentDetail = {
+  id: string;
+  issueNo: string;
+  activityRef: string | null;
+  // The row the shipments tab shows (recipient, carrier, status, items); null if it could not be
+  // read, in which case the page still shows the proofs.
+  shipment: PortalShipmentRow | null;
+  // The lines with their lot and BBD; null if they could not be read.
+  lines: PortalShipmentLine[] | null;
+  note: string | null;
+  deliveryDocNo: string | null;
+  proofs: ProofItem[] | null;
+};
+
+// One shipment of the signed-in customer for the portal shipment page. Everything comes through the
+// customer's own client: row-level security on outbound_issues and the portal functions (which take
+// the customer from the session) return only this customer's shipments, and the same fields the
+// shipments tab and the shipment report already show. Another customer's number is "not found".
+export async function loadPortalShipmentDetail(
+  issueNo: string,
+): Promise<PortalShipmentDetail | null> {
   const db = await createGuardedClient(["customer"]);
   const { data, error } = await db
     .from("outbound_issues")
@@ -40,5 +67,42 @@ export async function loadPortalShipmentProofs(issueNo: string) {
     throw new Error("อ่านรายการส่งไม่สำเร็จ");
   }
   if (!data) return null;
-  return { ...data, proofs: await loadShipmentProofs(data.id, ["customer"]) };
+
+  const [found, proofs] = await Promise.all([
+    db.rpc("portal_shipments", { p_search: issueNo, p_limit: 50 }),
+    loadShipmentProofs(data.id, ["customer"]),
+  ]);
+  if (found.error) logger.error("portal.shipment_read_failed", found.error);
+  const row = found.data?.find((item) => item.issue_no === issueNo);
+  const shipment = row ? toPortalShipment(row) : null;
+
+  let lines: PortalShipmentLine[] | null = null;
+  let extras: { note: string | null; deliveryDocNo: string | null } = {
+    note: null,
+    deliveryDocNo: null,
+  };
+  if (shipment) {
+    // The report leaves out cancelled shipments unless that status is asked for.
+    const result = await db.rpc("portal_shipment_lines", {
+      p_search: issueNo,
+      p_status: shipment.status,
+      p_limit: 200,
+    });
+    if (result.error) {
+      logger.error("portal.shipment_lines_read_failed", result.error);
+    } else {
+      lines = toShipmentDetailLines(result.data, issueNo);
+      extras = shipmentLineExtras(result.data, issueNo);
+    }
+  }
+  return {
+    id: data.id,
+    issueNo: data.issue_no,
+    activityRef: data.activity_ref,
+    shipment,
+    lines,
+    note: extras.note,
+    deliveryDocNo: extras.deliveryDocNo,
+    proofs,
+  };
 }
