@@ -101,3 +101,7 @@ export type ReconciliationRow = {
   receivedExpiry: string | null;
   status: ReconciliationStatus;
 };
+
+// A product shown in the suggestion list of the quick receive screen: the full match (so picking
+// it needs no second lookup) and the stock on hand outside damaged locations, in base units.
+export type ProductSuggestion = ProductMatch & { onHand: number };
