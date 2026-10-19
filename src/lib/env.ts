@@ -44,6 +44,12 @@ export const serverEnvSchema = z.object({
   R2_ACCESS_KEY_ID: optionalString(),
   R2_SECRET_ACCESS_KEY: optionalString(),
   R2_BUCKET: optionalString(),
+  // The one-click, read-only demo sign-in (src/features/auth/demo-login.ts). Only the exact value
+  // "true" turns it on; anything else, or unset, keeps it off. Kept as the raw string on purpose.
+  DEMO_LOGIN_ENABLED: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().optional(),
+  ),
 });
 
 // Parses `source` and throws a message that names the bad variables but never their values.
