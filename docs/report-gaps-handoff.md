@@ -4,15 +4,30 @@ Date: 2026-10-19 (Asia/Bangkok). Branch: `report-gaps`; base `main` at `a2c0c1a`
 
 ## Needs owner action / decisions
 
-From this repository, install the Chromium runtime required by the installed Playwright version:
+Restore network access from this machine to the configured Supabase dev database, then resume on
+the same branch. The resumed preflight failed with `ENOTFOUND`; the Windows DNS query and Node's
+`dns.resolve4` could resolve the pooler hostname, but Node's system `dns.lookup` could not. A
+temporary process-only fallback using that hostname's current DNS A records then failed to connect
+with `ENETUNREACH`. No fixed IP, database URL, TLS setting or repository configuration was changed.
+The temporary helper was removed. Do not send credentials in chat.
 
-```powershell
-npx playwright install chromium
-```
+Chromium is now installed: `npx playwright install chromium` completed successfully, including
+Chromium v1243, headless shell v1243 and FFmpeg. No npm package was added or upgraded.
+Standalone headless Chromium launch and close: **PASS**.
 
-Then resume this task on the same branch. No npm dependency upgrade is needed. E2E setup could not find `chromium_headless_shell-1243/chrome-headless-shell-win64/chrome-headless-shell.exe`.
+**INCOMPLETE: stopped at database environment failure. This branch is not ready.** The hard rule in
+`prompts/simple-flow-report-gaps.md` section 1 says: “If the database or a test cannot run in your
+environment, STOP and say so in the report.” The test results below describe the earlier resumed
+implementation run, when database connectivity worked; they are not new results from this retry.
 
-**INCOMPLETE: stopped at E2E environment failure. This branch is not ready.** The hard rule in `prompts/simple-flow-report-gaps.md` section 1 says: “If the database or a test cannot run in your environment, STOP and say so in the report.” DNS now works; dev connection preflight passed and R2 is configured. The earlier DNS stop is preserved in commit `072265e`.
+### Latest continuation attempt
+
+- Continued on `report-gaps` at the user's request; installed the previously missing browser runtime.
+- Exact allowed project ref and existing dev guard passed before connection attempts.
+- Database preflight: failed twice with `ENOTFOUND`; temporary DNS-resolution fallback failed with
+  `ENETUNREACH`. No query, SQL regression, migration or feature change executed in this attempt.
+- All earlier known unfinished work, including the portal report's feature-switch defect, remains.
+- Handoff-only commit for this attempt: `docs(report-gaps): record installed browser and unreachable dev database`.
 
 ## Implemented
 
@@ -26,14 +41,14 @@ Then resume this task on the same branch. No npm dependency upgrade is needed. E
 
 `public.portal_shipment_lines` calls existing `private.portal_customer()`, which checks `feature_portal`. This violates the requirement that both new report functions have no feature switch. Existing portal functions should retain their switch behavior.
 
-A regression assertion was added at the END of `540_report_gaps.test.sql` AFTER the successful 48-file SQL run. It turns all features off inside the rollback transaction and checks both new reports. **That last assertion has not run**; inspection shows the portal assertion will currently raise `FEATURE_DISABLED`. After the browser environment is repaired, run the regression to capture failure, then fix only the new portal report with a NEW migration using explicit active-customer authorization without that feature-gated helper. Do not edit applied migrations.
+A regression assertion was added at the END of `540_report_gaps.test.sql` AFTER the successful 48-file SQL run. It turns all features off inside the rollback transaction and checks both new reports. **That last assertion has not run**; inspection shows the portal assertion will currently raise `FEATURE_DISABLED`. After database connectivity is restored, run the regression to capture failure, then fix only the new portal report with a NEW migration using explicit active-customer authorization without that feature-gated helper. Do not edit applied migrations.
 
 ## Commits
 
 - `072265e`: `docs(report-gaps): record blocked dev database preflight` (previous run).
 - `e5d84de`: `feat(shipments): add activity, proof and allocation report RPCs`.
 - `1bfd94e`: `feat(shipments): expose activities, delivery proofs and combined reports`.
-- Final report/test commit: `test(shipments): document verification and blocked browser runtime` (resolve its hash with `git log -1 --oneline` after saving this report).
+- `f17c633`: `test(shipments): document verification and blocked browser runtime`.
 
 No push, remote changes or npm package changes. Owner's untracked files excluded: `assets/slide_pipeline_pdpa.png`, `prompts/simple-flow-report-gaps.md`, and `prompts/consumer-database.md` (the latter appeared during this run and was not read). No `docs/private/` or real-person spreadsheet was read; no secret value was printed or committed.
 
@@ -117,7 +132,7 @@ R2 is configured, but actual photo upload/view/delete and all other E2E assertio
 
 ## Remaining work / request risks
 
-1. Install Chromium, resume, run the new failing switch regression, add a new migration for the portal report, regenerate types and rerun required verification on final code.
+1. Restore dev database connectivity (Chromium is installed), resume, run the new failing switch regression, add a new migration for the portal report, regenerate types and rerun required verification on final code.
 2. Complete browser/R2/portal isolation/Excel tests, inspect desktop/mobile screenshots, fix actual failures and run advisors if access becomes available.
 3. Update this report and mark the PLAN verification checkbox complete only after the work actually passes.
 
@@ -125,10 +140,11 @@ The request's heading suggests one product/lot/shipment row, while its explicit 
 
 ## สรุปภาษาไทย
 
-- เรื่องที่ต้องทำก่อน: `npx playwright install chromium` แล้วให้ทำต่อบน branch เดิม
+- เรื่องที่ต้องทำก่อน: ให้เครื่องเชื่อมต่อฐานข้อมูล Supabase dev ได้ แล้วให้ทำต่อบน branch เดิม
+- ติดตั้ง Chromium สำหรับ Playwright สำเร็จแล้วในรอบล่าสุด โดยไม่เปลี่ยน npm packages
 - เพิ่มโค้ดกิจกรรม หลักฐานการส่งมอบ รายงานแยกล็อต/BBD และรายละเอียดสินค้าแล้ว
 - migration สองไฟล์ขึ้นเฉพาะ dev แล้ว และสร้าง types จากฐานข้อมูลจริง
 - lint, TypeScript, Unit 1,199 เทสต์ และ build ผ่าน; SQL เคยผ่าน 48 ไฟล์ก่อนเพิ่ม assertion ล่าสุด
-- E2E ยังไม่ได้เริ่มแม้แต่เทสต์เดียว เพราะ Playwright ขาด Chromium
+- E2E ยังไม่ได้เริ่มเทสต์ใหม่ รอบล่าสุดติดการเชื่อมต่อฐานข้อมูล (`ENOTFOUND` / `ENETUNREACH`)
 - มีบั๊กค้าง: รายงานลูกค้ายังพึ่งสวิตช์ Portal ต้องแก้ด้วย migration ใหม่และทดสอบซ้ำ
 - งานยังไม่ครบตาม prompt; ไม่ได้ push หรือแก้ข้อมูลเดิมของผู้ใช้
