@@ -3,11 +3,14 @@
 import { createClient as createVerifierClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 
+import { isDemoLoginEnabled, signInAsDemo } from "@/features/auth/demo-login";
 import { changePasswordSchema, loginSchema } from "@/features/auth/schemas";
 import { requireUser } from "@/lib/auth";
 import { actionError } from "@/lib/errors";
 import { publicEnv } from "@/lib/env";
+import { serverEnv } from "@/lib/env.server";
 import {
+  failureFrom,
   fieldErrorsFrom,
   formDataToObject,
   type FormState,
@@ -65,6 +68,58 @@ export async function loginAction(
   return signedInResult();
 }
 
+// One-click read-only demo sign-in (the two buttons under the login form, shown only while
+// DEMO_LOGIN_ENABLED is "true"). The form sends just a kind; the email comes from a fixed map in
+// demo-login.ts. Nothing about the one-time token is returned to the browser.
+export async function demoSignInAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const result = await signInAsDemo(formData.get("kind"), {
+    enabled: isDemoLoginEnabled(serverEnv.DEMO_LOGIN_ENABLED),
+    // The secret-key client is needed here and only here: a passwordless sign-in token can be
+    // issued only by the Auth admin API, and the profile is read before any session exists. The
+    // email is one of the two fixed demo addresses, never a value from the request.
+    createToken: async (email) => {
+      const { data, error } = await createAdminClient().auth.admin.generateLink(
+        { type: "magiclink", email },
+      );
+      if (error || !data.properties?.hashed_token || !data.user?.id) {
+        logger.error("auth.demo_link_failed", error);
+        return null;
+      }
+      return { tokenHash: data.properties.hashed_token, userId: data.user.id };
+    },
+    readProfile: async (userId) => {
+      const { data, error } = await createAdminClient()
+        .from("profiles")
+        .select("role, is_active, is_demo")
+        .eq("id", userId)
+        .maybeSingle();
+      if (error || !data) {
+        logger.error("auth.demo_profile_failed", error);
+        return null;
+      }
+      return {
+        role: data.role,
+        isActive: data.is_active,
+        isDemo: data.is_demo,
+      };
+    },
+    redeemToken: async (tokenHash) => {
+      const supabase = await createClient();
+      const { error } = await supabase.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: "magiclink",
+      });
+      if (error) logger.error("auth.demo_verify_failed", error);
+      return !error;
+    },
+  });
+  if (!result.ok) return failureFrom(result.error);
+  return { ok: true, data: { redirectTo: result.redirectTo } };
+}
+
 // Sets a new password for the signed-in user and clears must_change_password.
 export async function changePasswordAction(
   _previous: FormState,
@@ -74,6 +129,10 @@ export async function changePasswordAction(
     allowPasswordChange: true,
     allowAal1: true,
   });
+  // The demo accounts are shared and sign in without a password: nobody may change their password.
+  if (user.isDemo) {
+    return { ok: false, error: actionError("DEMO_READ_ONLY").message };
+  }
 
   const parsed = changePasswordSchema.safeParse(formDataToObject(formData));
   if (!parsed.success) {
