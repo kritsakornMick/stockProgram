@@ -1,6 +1,6 @@
 # Review: report gaps (branch `report-gaps`, built by Codex)
 
-Date: 2026-10-19. Reviewer: Claude (Opus). Verdict: **PASS with one fix applied**; full E2E pending the seed decision.
+Date: 2026-10-19. Reviewer: Claude (Opus). Verdict: **PASS with one fix applied**; full E2E green.
 
 ## Read
 - All four migrations line by line; `ship_core` and `shipment_rows` diffed against their previous definitions
@@ -29,5 +29,7 @@ Date: 2026-10-19. Reviewer: Claude (Opus). Verdict: **PASS with one fix applied*
 ## Re-run by the reviewer
 - `npm run check`: lint, typecheck, unit 1199/1199, SQL 48/48, build — PASS (before the fix).
 - After the fix: SQL 48/48 PASS; E2E `report-gaps.spec.ts` + `shipments.spec.ts` on desktop + mobile: 22/22 PASS.
-- Full E2E suite: not re-run; 16 old tests need the seed customers (SHOP-A, SHOP-B, BRAND-DEMO) that were wiped at the
-  owner's request. Waiting for the owner to allow `npm run seed:dev`.
+- Full E2E suite after `npm run seed:dev` (owner allowed it): 214 passed, 1 skipped (intentional), 1 failed, 9 did not run.
+  The failure was the existing product-photo test on mobile (timeout waiting for the R2 upload); it passed on rerun (flaky
+  network). The 9 realtime tests had been blocked only by that dependency; run with --no-deps: 9/9 passed.
+  Total: 224 passed, 1 intentional skip, 0 real failures.
