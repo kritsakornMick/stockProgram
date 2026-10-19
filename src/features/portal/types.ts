@@ -52,6 +52,8 @@ export type PortalStockRow = {
   qtyEa: number;
   qtyDamagedEa: number;
   packDisplay: string;
+  // A presigned link to the photo of the product, or null (no photo, or photos are not set up).
+  imageUrl: string | null;
 };
 
 // A receipt line: what came in, when, under which document of the brand owner.

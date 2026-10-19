@@ -3,6 +3,7 @@
 import { ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 
+import { ProductThumb } from "@/components/product-thumb";
 import { StatusBadge } from "@/components/status-badge";
 import type { PortalStockRow } from "@/features/portal/types";
 import { formatBbd, formatNumber } from "@/lib/dates";
@@ -12,6 +13,7 @@ import { cn } from "@/lib/utils";
 type ProductGroup = {
   materialCode: string;
   description: string;
+  imageUrl: string | null;
   rows: PortalStockRow[];
   totalEa: number;
   damagedEa: number;
@@ -28,6 +30,7 @@ function groupByProduct(rows: PortalStockRow[]): ProductGroup[] {
       group = {
         materialCode: row.materialCode,
         description: row.description,
+        imageUrl: row.imageUrl,
         rows: [],
         totalEa: 0,
         damagedEa: 0,
@@ -159,38 +162,48 @@ function GroupRows({
           state === "soon" && "bg-warning-soft",
         )}
       >
-        <td className="max-w-[12rem] px-3 py-2">
-          {expandable ? (
-            <button
-              type="button"
-              onClick={onToggle}
-              aria-expanded={isOpen}
-              aria-controls={panelId}
-              aria-label={`${isOpen ? "ซ่อน" : "ดู"}ล็อตของ ${group.materialCode}`}
-              className="flex min-h-11 w-full items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ChevronRightIcon
-                className={cn(
-                  "size-5 shrink-0 transition-transform",
-                  isOpen && "rotate-90",
-                )}
-                aria-hidden="true"
-              />
-              <span
-                className="truncate font-mono font-semibold"
-                title={group.materialCode}
-              >
-                {group.materialCode}
-              </span>
-            </button>
-          ) : (
-            <span
-              className="block truncate font-mono font-semibold"
-              title={group.materialCode}
-            >
-              {group.materialCode}
-            </span>
-          )}
+        <td className="max-w-[16rem] px-3 py-2">
+          <div className="flex items-center gap-2">
+            <ProductThumb
+              url={group.imageUrl}
+              alt={group.description}
+              zoomable
+              className="size-12"
+            />
+            <div className="min-w-0 flex-1">
+              {expandable ? (
+                <button
+                  type="button"
+                  onClick={onToggle}
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  aria-label={`${isOpen ? "ซ่อน" : "ดู"}ล็อตของ ${group.materialCode}`}
+                  className="flex min-h-11 w-full items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <ChevronRightIcon
+                    className={cn(
+                      "size-5 shrink-0 transition-transform",
+                      isOpen && "rotate-90",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className="truncate font-mono font-semibold"
+                    title={group.materialCode}
+                  >
+                    {group.materialCode}
+                  </span>
+                </button>
+              ) : (
+                <span
+                  className="block truncate font-mono font-semibold"
+                  title={group.materialCode}
+                >
+                  {group.materialCode}
+                </span>
+              )}
+            </div>
+          </div>
         </td>
         <td className="px-3 py-2">{group.description}</td>
         <td className="px-3 py-2 text-right font-semibold tabular-nums">

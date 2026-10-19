@@ -7,7 +7,9 @@ import {
   fitWithin,
   imageExtension,
   isProductImageKey,
+  isSameImage,
   keyBelongsToProduct,
+  nextShownUrl,
   productImageKey,
   sniffImageType,
 } from "@/lib/product-image";
@@ -171,5 +173,44 @@ describe("fitWithin", () => {
 
   it("never makes a side smaller than one pixel", () => {
     expect(fitWithin(100_000, 1)).toEqual({ width: 1600, height: 1 });
+  });
+});
+
+const LINK = (file: string, stamp: string) =>
+  `https://acct.r2.example/bucket/products/${PRODUCT}/${file}.webp?X-Amz-Date=${stamp}&X-Amz-Signature=abc`;
+
+describe("isSameImage", () => {
+  it("ignores the signature and the date of a presigned link", () => {
+    expect(isSameImage(LINK(FILE, "1"), LINK(FILE, "2"))).toBe(true);
+  });
+
+  it("tells two photos apart by their path", () => {
+    expect(
+      isSameImage(
+        LINK(FILE, "1"),
+        LINK("11111111-2222-4333-8444-555555555555", "1"),
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("nextShownUrl", () => {
+  const first = LINK(FILE, "1");
+  const refreshed = LINK(FILE, "2");
+  const other = LINK("11111111-2222-4333-8444-555555555555", "2");
+
+  it("keeps the link that is shown when a refresh brings another link of the same photo", () => {
+    expect(nextShownUrl(first, refreshed, null)).toBe(first);
+  });
+
+  it("takes the new link when the shown one failed to load (it expired)", () => {
+    expect(nextShownUrl(first, refreshed, first)).toBe(refreshed);
+  });
+
+  it("follows a photo that was replaced, added or removed", () => {
+    expect(nextShownUrl(first, other, null)).toBe(other);
+    expect(nextShownUrl(null, first, null)).toBe(first);
+    expect(nextShownUrl(first, null, null)).toBeNull();
+    expect(nextShownUrl(null, null, null)).toBeNull();
   });
 });
