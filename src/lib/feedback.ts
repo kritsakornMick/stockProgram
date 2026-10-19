@@ -44,17 +44,24 @@ function vibrate(pattern: number | number[]) {
   }
 }
 
-export function feedback(kind: FeedbackKind): void {
+// `sound: false` keeps the vibration and drops the beep (a screen with a mute button).
+export function feedback(
+  kind: FeedbackKind,
+  options: { sound?: boolean } = {},
+): void {
+  const sound = options.sound !== false;
   try {
     if (kind === "success") {
-      tone(1760, 0, 90);
+      if (sound) tone(1760, 0, 90);
       vibrate(60);
     } else if (kind === "warning") {
-      tone(880, 0, 120);
+      if (sound) tone(880, 0, 120);
       vibrate([60, 40, 60]);
     } else {
-      tone(220, 0, 140);
-      tone(196, 190, 200);
+      if (sound) {
+        tone(220, 0, 140);
+        tone(196, 190, 200);
+      }
       vibrate([80, 60, 80]);
     }
   } catch {

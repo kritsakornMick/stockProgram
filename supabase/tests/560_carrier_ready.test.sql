@@ -107,6 +107,15 @@ begin
   perform public.set_shipment_status(v_i2, 'shipped', null, gen_random_uuid());
   perform tests.logout();
 
+  -- the shipment search finds the recipient phone number (dispatch scan: name, phone or issue number)
+  perform tests.login_as(v_staff);
+  perform tests.assert((select count(*) >= 1 from public.shipments_list(v_a, null, null, '0812345', null, null, null, 50) l where l.issue_id = v_i1), 'shipments_list searches the phone');
+  perform tests.assert((select count(*) = 0 from public.shipments_list(v_a, null, null, '0999999999', null, null, null, 50)), 'and finds nothing for another phone');
+  perform tests.logout();
+  perform tests.login_as(v_ua);
+  perform tests.assert((select count(*) >= 1 from public.portal_shipments(null, null, '0812345', null, 50) l where l.issue_no = v_i1_no), 'the portal search finds the phone of an own shipment');
+  perform tests.logout();
+
   -- 2. the list for staff, in order ----------------------------------------------------------------------
   perform tests.login_as(v_staff);
   perform tests.assert_eq((select string_agg(e.code, ',' order by e.ord) from (select e.code, row_number() over () as ord from public.shipment_events_list(v_i1) e) e),

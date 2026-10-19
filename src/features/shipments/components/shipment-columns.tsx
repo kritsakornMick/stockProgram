@@ -33,7 +33,27 @@ function TrackingCell({ row }: { row: ShipmentRow }) {
   );
 }
 
+// The id of the print form on the list page (form="..."): a checkbox is submitted with that form
+// wherever it sits, so the table needs no client code to select shipments for printing.
+export const SLIP_FORM_ID = "slip-form";
+
 export const SHIPMENT_COLUMNS: Column<ShipmentRow>[] = [
+  {
+    key: "select",
+    header: "เลือกพิมพ์",
+    cell: (row) =>
+      row.status === "pending" || row.status === "shipped" ? (
+        <input
+          type="checkbox"
+          name="id"
+          value={row.issueId}
+          form={SLIP_FORM_ID}
+          aria-label={`เลือกพิมพ์ใบปะหน้า ${row.issueNo}`}
+          data-testid="slip-select"
+          className="size-6 accent-primary"
+        />
+      ) : null,
+  },
   {
     key: "no",
     header: "เลขที่",

@@ -345,3 +345,140 @@ their own products (column grant). The stock and portal list functions do not re
 DB tests switch all five new switches on (end of `supabase/tests/_helpers.sql`); the E2E global setup
 and the concurrency runner pin them through `PINNED_FEATURES` in `scripts/lib/app-settings.ts`; the seed and
 demo scripts switch them on while they run and restore the owner's values.
+
+## Carrier-ready: events, duplicate guard, tracking import (2026-10-20)
+
+Migrations: `20261020090001_shipment_events.sql`, `20261020090002_tracking_guard_and_events.sql`,
+`20261020090003_import_shipment_tracking.sql`, `20261020090004_shipment_search_phone.sql`.
+SQL tests: `supabase/tests/560_carrier_ready.test.sql`. Prepared for a carrier API that does not exist yet;
+`docs/carrier-integration.md` says how to add one.
+
+### TRACKING_ALREADY_USED
+
+`set_shipment_tracking`, `ship_out` (when a tracking number is given) and `import_shipment_tracking`
+refuse a tracking number that another shipment already has, when that shipment is not `cancelled`
+(a delivered or returned parcel keeps its number). Error `TRACKING_ALREADY_USED`, detail = the issue number of
+the other shipment. A shipment may save its own number again. The number is compared in upper case. The check
+takes an advisory lock on the number first, so two people saving the same number at once cannot both win. The
+partial index `outbound_issues_live_tracking_idx` makes it fast. Signatures and answers are unchanged.
+`import_shipments` makes only pending shipments, so it never sets a number.
+`shipments_list` and `portal_shipments` also search the recipient phone.
+
+### shipment_events
+
+One row per thing that happened to a shipment. Written by the database functions, by the file import and by carrier
+ingestion; never by a client.
+
+| column        | note                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| `id`          | uuid                                                                                              |
+| `issue_id`    | the shipment (`outbound_issues.id`)                                                               |
+| `customer_id` | copied from the shipment (RLS)                                                                    |
+| `occurred_at` | when it happened (the carrier's time for carrier events)                                          |
+| `code`        | `created`, `shipped`, `in_transit`, `out_for_delivery`, `delivered`, `returned`, `cancelled`, `exception`, `note` |
+| `source`      | `system` (backfill), `staff`, `import`, `carrier`                                                 |
+| `carrier`     | carrier code or null                                                                              |
+| `location`    | place text or null                                                                                |
+| `message`     | text shown to people (Thai or English)                                                            |
+| `raw`         | the carrier's payload. **Staff only, through `shipment_events_list`.** No client column grant     |
+| `created_by`  | the user who caused it, null for system, carrier, backfill. **No client column grant**            |
+
+Unique key (makes ingestion idempotent): `(issue_id, code, occurred_at, coalesce(message, ''))`. RLS: staff read all,
+a customer reads own rows (`customer_id`); `authenticated` has `select` on every column except `raw` and
+`created_by` and no write grant at all; anon nothing. Audit trigger on the table. Customers should use
+`portal_shipment_events`.
+
+Who writes which event (source `staff`, or `import` for the file imports; times use `clock_timestamp()`):
+
+| function                  | events                                                                                         |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `ship_out`                | `created`, and `shipped` (with the carrier) when carrier and tracking are given                |
+| `import_shipments`        | `created` (source `import`)                                                                    |
+| `set_shipment_tracking`   | `shipped` on a pending shipment; `note` "แก้เลขพัสดุ" when the carrier or number changed (nothing when unchanged) |
+| `import_shipment_tracking`| the same two, source `import`                                                                  |
+| `set_shipment_status`     | `delivered`, `returned`; the undo writes a `note`                                              |
+| `cancel_shipment`         | `cancelled`                                                                                    |
+| `ingest_carrier_events`   | whatever the carrier reports, source `carrier`                                                 |
+
+The migration backfilled events for existing shipments from their fields: `created` (created_at), `shipped` (the
+first audit-log time with a tracking number, else created_at), `delivered` (delivered_at), `returned` and
+`cancelled` (status_changed_at), all with source `system`. Messages: สร้างรายการส่ง, ส่งให้ขนส่งแล้ว, ถึงผู้รับแล้ว,
+พัสดุถูกส่งกลับ, ยกเลิกรายการส่ง. The returned reason and the cancel reason are NOT in the event message (they stay in
+`status_note`, staff only).
+
+### shipment_events_list (staff)
+
+`public.shipment_events_list(p_issue_id uuid)` returns `id, occurred_at, code, source, carrier, location, message,
+raw, created_at, created_by`, oldest first (ties in the order of the codes above). Errors: `FORBIDDEN`.
+
+### portal_shipment_events (customers only)
+
+`public.portal_shipment_events(p_issue_no text)` returns `occurred_at, code, carrier, location, message` of an own
+shipment (the customer comes from the session; another customer's number gives no rows). No `raw`, no `source`, no
+actor. Follows `feature_portal` like every portal function (`FORBIDDEN` for anyone who is not a customer).
+
+### import_shipment_tracking (staff)
+
+```
+public.preview_shipment_tracking(p_rows jsonb) returns jsonb                       -- read only
+public.import_shipment_tracking(p_rows jsonb, p_idempotency_key uuid) returns jsonb
+```
+
+`p_rows`: 1 to 2000 of `{ "issue_no": "GI-...", "carrier": text (<= 60), "tracking": text }`. Same rules as
+`set_shipment_tracking` per row: carrier required, tracking 3 to 40 letters, digits and dashes (upper-cased), the
+shipment must be `pending` or `shipped`, the number must not belong to another live shipment. In the file itself the
+same shipment twice, or the same number on two shipments, is an error on the later row.
+
+All or nothing. When **any** row is bad nothing is saved and the answer lists every row; when every row is good all
+are saved. The answer (stored and replayable like every idempotent call):
+
+```json
+{ "applied": true, "count": 5, "errors": 0, "shipped": 3, "corrected": 1, "unchanged": 1,
+  "rows": [ { "row": 1, "issue_no": "GI-...", "carrier": "FLASH", "tracking": "TH1",
+              "status": "ok", "action": "shipped" },
+            { "row": 2, "status": "error", "error": "TRACKING_ALREADY_USED", "detail": "GI-..." } ] }
+```
+
+`applied: false` carries `errors > 0` and no `shipped/corrected/unchanged`. Row errors use the codes `VALIDATION_FAILED`
+(`issue_no`, `carrier ...`, `tracking number ...`, `issue_no is repeated in the file`), `NOT_FOUND`,
+`SHIPMENT_INVALID_TRANSITION` (detail `delivered -> shipped`, also returned and cancelled), `TRACKING_ALREADY_USED`.
+`action`: `shipped` (a pending shipment gets its number), `corrected` (the number or carrier changed), `unchanged`.
+Locks are taken in a fixed order (tracking numbers, then shipments by id). Errors of the call itself: `FORBIDDEN`,
+`VALIDATION_FAILED` (not 1 to 2000 rows), `IDEMPOTENCY_CONFLICT`, `DEMO_READ_ONLY`.
+`preview_shipment_tracking` gives the same answer with `applied: false` and writes nothing.
+
+The screen (`/shipments/import-tracking`) reads an .xlsx or .csv with the columns เลขที่รายการ (required),
+ขนส่ง (a code such as FLASH or a name such as "แฟลช", "Kerry", "ไปรษณีย์ไทย"; may be empty when a default carrier is
+chosen on the screen) and เลขพัสดุ (required); a template is downloadable. Routes:
+`POST /api/shipments/import-tracking/preview`, `.../commit`, `GET .../template`.
+
+### ingest_carrier_events (service role only)
+
+```
+public.ingest_carrier_events(p_events jsonb) returns jsonb
+```
+
+**Executable by `service_role` only** (revoked from `public`, `anon`, `authenticated`; a second guard raises
+`FORBIDDEN` when the token has a user id). `p_events`: at most 5000 of
+`{ carrier, tracking_no, occurred_at, code, message?, location?, raw? }`, where `code` is one of `shipped`, `in_transit`,
+`out_for_delivery`, `delivered`, `returned`, `exception`, `note` (`created` and `cancelled` are ours alone).
+
+Each event is matched by carrier + tracking number (case-insensitive) to a shipment that is `shipped`, `delivered`
+or `returned`; a pending or cancelled shipment is never matched. It is stored once (the unique key above), and moves
+`delivery_status` forward only:
+
+```
+shipped             -> delivered   on "delivered"  (delivered_at = the event time, not later than now)
+shipped / delivered -> returned    on "returned"   (status_note = the message, or "ขนส่งแจ้งตีกลับ")
+```
+
+Everything else (a late "in transit", a "delivered" after a return, a repeat) only adds history. A bad event does not
+stop the batch. The answer: `{ received, inserted, duplicates, unmatched, invalid, delivered, returned }`.
+`src/features/carriers/events.ts` (`nextDeliveryStatus`) is the same rule in TypeScript.
+
+### Polling route
+
+`POST /api/carriers/poll`, header `Authorization: Bearer <CRON_SECRET>`. `CRON_SECRET` unset: 404. Wrong token: 401.
+For every registered provider (`src/features/carriers/providers`, empty today) it reads the `shipped` shipments of that
+carrier, asks `track()`, and sends the events to `ingest_carrier_events` with the secret-key client. No providers:
+`{ "providers": 0 }`.
