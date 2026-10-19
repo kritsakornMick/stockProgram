@@ -52,4 +52,5 @@ The browser compresses the picture (long edge ≤ 1600 px, WebP/JPEG), a staff-o
   Product detail and the combined report display it too.
 - The public tracking page does not change.
 
-Verification and any remaining limitations: `docs/report-gaps-handoff.md`.
+Desktop/mobile proof and report screenshots: `docs/screenshots/report-gaps/`.
+Verification and remaining seed-data/advisor limitations: `docs/report-gaps-handoff.md`.
