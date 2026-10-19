@@ -158,8 +158,11 @@ begin
   perform tests.assert_ledger_consistent();
   perform tests.assert_cost_consistent();
 
-  -- The new report functions explicitly have no feature switch, including feature_portal.
-  update public.app_settings set value='false'::jsonb where key like 'feature_%';
+  -- Neither report needs portal/advanced-tools or any optional workflow switch. Lots/serials
+  -- cannot be disabled while stock uses them (FEATURE_IN_USE), so retain those stock invariants.
+  update public.app_settings s set value='false'::jsonb
+    where s.key in ('feature_portal','feature_advanced_tools','feature_orders','feature_counts',
+      'feature_billing','feature_pack_sizes','feature_invoice_receiving');
   perform tests.login_as(staff);
   perform tests.assert_eq((select count(*) from public.report_shipment_lines(a,null,null,null,'กิจกรรมทดสอบ')),2::bigint,'staff report independent of switches');
   perform tests.logout();
