@@ -13,6 +13,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { loadProductImageUrls } from "@/features/products/images";
 import { ShipmentActions } from "@/features/shipments/components/shipment-actions";
 import { ShipmentActivity } from "@/features/shipments/components/shipment-activity";
+import { ShipmentEventsTimeline } from "@/features/shipments/components/shipment-events-timeline";
+import { loadShipmentEvents } from "@/features/shipments/events";
 import { ShipmentProofs } from "@/features/shipments/components/shipment-proofs";
 import { loadShipmentProofs } from "@/features/shipments/proof-queries";
 import { photosEnabled } from "@/lib/r2";
@@ -53,7 +55,10 @@ async function ShipmentView({
   if (!uuid.safeParse(id).success) notFound();
   const shipment = await loadShipment(id);
   if (!shipment) notFound();
-  const proofs = await loadShipmentProofs(id);
+  const [proofs, events] = await Promise.all([
+    loadShipmentProofs(id),
+    loadShipmentEvents(id),
+  ]);
   const supabase = await createGuardedClient(["admin", "staff"]);
   const images = await loadProductImageUrls(
     supabase,
@@ -175,6 +180,21 @@ async function ShipmentView({
         tracking={shipment.carrierTrackingNo}
         statusChangedToday={isBangkokToday(shipment.statusChangedAt)}
       />
+
+      <section className="flex flex-col gap-3" data-testid="shipment-history">
+        <h2 className="text-[22px] font-semibold">ประวัติรายการส่ง</h2>
+        {events ? (
+          <ShipmentEventsTimeline
+            events={events}
+            status={shipment.status}
+            withSource
+          />
+        ) : (
+          <p className="text-muted-foreground">
+            อ่านประวัติไม่สำเร็จ กรุณาโหลดหน้านี้ใหม่
+          </p>
+        )}
+      </section>
 
       <ShipmentProofs
         issueId={id}

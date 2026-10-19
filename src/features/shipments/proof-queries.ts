@@ -1,6 +1,8 @@
 import "server-only";
 
 import { toPortalShipment } from "@/features/portal/queries";
+import { loadPortalShipmentEvents } from "@/features/shipments/events";
+import type { ShipmentEventView } from "@/features/shipments/timeline";
 import { createGuardedClient, type AppRole } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import {
@@ -46,6 +48,8 @@ export type PortalShipmentDetail = {
   note: string | null;
   deliveryDocNo: string | null;
   proofs: ProofItem[] | null;
+  // The shipment history (shipment_events) for the timeline; null if it could not be read.
+  events: ShipmentEventView[] | null;
 };
 
 // One shipment of the signed-in customer for the portal shipment page. Everything comes through the
@@ -68,9 +72,10 @@ export async function loadPortalShipmentDetail(
   }
   if (!data) return null;
 
-  const [found, proofs] = await Promise.all([
+  const [found, proofs, events] = await Promise.all([
     db.rpc("portal_shipments", { p_search: issueNo, p_limit: 50 }),
     loadShipmentProofs(data.id, ["customer"]),
+    loadPortalShipmentEvents(issueNo),
   ]);
   if (found.error) logger.error("portal.shipment_read_failed", found.error);
   const row = found.data?.find((item) => item.issue_no === issueNo);
@@ -104,5 +109,6 @@ export async function loadPortalShipmentDetail(
     note: extras.note,
     deliveryDocNo: extras.deliveryDocNo,
     proofs,
+    events,
   };
 }

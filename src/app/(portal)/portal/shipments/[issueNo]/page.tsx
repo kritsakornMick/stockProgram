@@ -18,6 +18,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Timeline } from "@/components/timeline";
 import { ShipmentDetailSkeleton } from "@/features/portal/components/portal-skeleton";
 import { ActivityTag } from "@/features/shipments/components/activity-tag";
+import { ShipmentEventsTimeline } from "@/features/shipments/components/shipment-events-timeline";
 import { ShipmentProofs } from "@/features/shipments/components/shipment-proofs";
 import type { PortalShipmentLine } from "@/features/shipments/detail";
 import { itemsTotal } from "@/features/shipments/export-columns";
@@ -242,7 +243,12 @@ function Detail({ data }: { data: PortalShipmentDetail }) {
       <div className="grid gap-4 md:gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="flex flex-col gap-4 md:gap-5 lg:col-start-2 lg:row-start-1">
           <Card title="สถานะการจัดส่ง" icon={TruckIcon}>
-            {shipment ? (
+            {shipment && data.events && data.events.length > 0 ? (
+              <ShipmentEventsTimeline
+                events={data.events}
+                status={shipment.status}
+              />
+            ) : shipment ? (
               <Timeline
                 testId="shipment-timeline"
                 steps={shipmentTimelineSteps({
