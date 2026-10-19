@@ -86,7 +86,9 @@ export function BrandLockup({
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <BrandMark variant={variant} />
-      <span className="text-lg leading-none font-bold">Pinnacle Express</span>
+      <span className="text-lg leading-none font-bold tracking-tight whitespace-nowrap">
+        Pinnacle Express
+      </span>
     </span>
   );
 }

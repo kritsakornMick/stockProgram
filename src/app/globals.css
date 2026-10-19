@@ -9,11 +9,11 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-plex-sans-thai), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-sarabun), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
-  /* Headings use the body font (IBM Plex Sans Thai) at semibold/bold (docs/DESIGN.md v2.1.3). */
+  /* Headings use the body fonts (Inter for Latin, Sarabun for Thai) at semibold/bold. */
   --font-heading:
-    var(--font-plex-sans-thai), ui-sans-serif, system-ui, sans-serif;
+    var(--font-inter), var(--font-sarabun), ui-sans-serif, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
