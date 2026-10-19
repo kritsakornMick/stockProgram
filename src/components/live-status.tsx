@@ -13,6 +13,15 @@ const timeFormat = new Intl.DateTimeFormat("th-TH", {
   hour12: false,
 });
 
+// The small dot in front of the time: green while the screen follows the database, grey while it
+// connects, yellow while it reconnects, red when the last refresh failed. The states that need
+// attention are also said in words (the badges below), so the dot is never the only signal.
+const DOT: Record<Status, string> = {
+  live: "bg-success",
+  connecting: "bg-muted-foreground",
+  reconnecting: "bg-warning",
+};
+
 // "อัปเดตล่าสุด HH:mm:ss" plus a Thai badge while the live connection is being rebuilt
 // (docs/phase-3 B1). A number on screen is never presented as live while the connection is down:
 // the badge says so until the screen has fetched again after reconnecting.
@@ -55,8 +64,26 @@ export function LiveStatus({
         </span>
       ) : null}
       {lastUpdatedAt ? (
-        <span data-testid="live-updated" className="tabular-nums">
+        <span
+          data-testid="live-updated"
+          className="inline-flex items-center gap-1.5 tabular-nums"
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-2 shrink-0 rounded-full",
+              failed ? "bg-danger" : DOT[status],
+            )}
+          />
           อัปเดตล่าสุด {timeFormat.format(lastUpdatedAt)}
+        </span>
+      ) : status === "connecting" && !failed ? (
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="size-2 shrink-0 rounded-full bg-muted-foreground"
+          />
+          กำลังเชื่อมต่อ…
         </span>
       ) : null}
     </div>
