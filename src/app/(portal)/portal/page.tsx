@@ -1,23 +1,24 @@
-import { PackageIcon } from "lucide-react";
+import { CalendarXIcon, CloudOffIcon, RotateCcwIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinkButton } from "@/components/link-button";
+import { PortalHomeSkeleton } from "@/features/portal/components/portal-skeleton";
 import { PortalView } from "@/features/portal/components/portal-view";
+import { loadPortalCustomerName } from "@/features/portal/customer";
+import { portalDefaultRange } from "@/features/portal/dates";
 import { loadPortalData } from "@/features/portal/queries";
 import {
   PORTAL_TABS,
   portalParamsSchema,
   type PortalParams,
 } from "@/features/portal/types";
-import { createGuardedClient } from "@/lib/auth";
+import { createGuardedClient, requireRole } from "@/lib/auth";
 import { getFeatures } from "@/lib/features.server";
 import { logger } from "@/lib/logger";
-import { bangkokDateString, formatYmd, parseYmd } from "@/lib/report-dates";
 import {
   dateParam,
   oneOf,
@@ -29,25 +30,27 @@ export const metadata: Metadata = {
   title: "ภาพรวมของฉัน · Pinnacle Express",
 };
 
-function daysAgo(today: string, days: number): string {
-  const ymd = parseYmd(today);
-  if (!ymd) return today;
-  const date = new Date(Date.UTC(ymd.year, ymd.month - 1, ymd.day - days));
-  return formatYmd({
-    year: date.getUTCFullYear(),
-    month: date.getUTCMonth() + 1,
-    day: date.getUTCDate(),
-  });
-}
-
-function paramsOf(raw: RawParams, today: string): PortalParams | null {
+function paramsOf(raw: RawParams, now: Date): PortalParams | null {
+  const defaults = portalDefaultRange(now);
   const parsed = portalParamsSchema.safeParse({
     tab: oneOf(raw.tab, PORTAL_TABS, "stock"),
     q: textParam(raw.q, 100),
-    from: dateParam(raw.from, daysAgo(today, 30)),
-    to: dateParam(raw.to, today),
+    from: dateParam(raw.from, defaults.from),
+    to: dateParam(raw.to, defaults.to),
   });
   return parsed.success ? parsed.data : null;
+}
+
+// The heading stays on screen when the page can only show a problem.
+function PortalProblem({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <h1 className="text-[24px] leading-tight font-bold md:text-[30px]">
+        ภาพรวมสต็อกของฉัน
+      </h1>
+      {children}
+    </div>
+  );
 }
 
 // The brand owner's own live dashboard (docs/phase-3 B4). Read only. Row-level security and the
@@ -61,13 +64,27 @@ async function Portal({
   await connection();
   const raw = await searchParams;
   const now = new Date();
-  const params = paramsOf(raw, bangkokDateString(now));
+  const params = paramsOf(raw, now);
   if (!params) {
+    const tab = oneOf(raw.tab, PORTAL_TABS, "stock");
     return (
-      <EmptyState
-        icon={PackageIcon}
-        title="ช่วงวันที่ไม่ถูกต้อง (ต้องไม่เกิน 366 วัน และวันเริ่มต้องไม่เกินวันสิ้นสุด)"
-      />
+      <PortalProblem>
+        <EmptyState
+          icon={CalendarXIcon}
+          title="ช่วงวันที่ไม่ถูกต้อง"
+          description="วันเริ่มต้องไม่เกินวันสิ้นสุด และช่วงวันที่ต้องไม่เกิน 366 วัน"
+          action={
+            <LinkButton
+              href={`/portal?tab=${tab}`}
+              variant="secondary"
+              prefetch={false}
+            >
+              <RotateCcwIcon aria-hidden="true" />
+              กลับไปช่วง 30 วันล่าสุด
+            </LinkButton>
+          }
+        />
+      </PortalProblem>
     );
   }
   const supabase = await createGuardedClient(["customer"]);
@@ -79,30 +96,49 @@ async function Portal({
   }
   if (!loaded.ok) {
     logger.error("portal.page_failed", new Error("a portal function failed"));
+    const query = new URLSearchParams({
+      tab: params.tab,
+      ...(params.q ? { q: params.q } : {}),
+      ...(params.tab !== "stock" ? { from: params.from, to: params.to } : {}),
+    });
     return (
-      <EmptyState
-        icon={PackageIcon}
-        title="โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
-      />
+      <PortalProblem>
+        <EmptyState
+          icon={CloudOffIcon}
+          tone="error"
+          title="โหลดข้อมูลไม่สำเร็จ"
+          description="อาจเป็นเพราะการเชื่อมต่อขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้ง หากยังไม่ได้ กรุณาติดต่อ Pinnacle Express"
+          action={
+            <LinkButton href={`/portal?${query}`} prefetch={false}>
+              <RotateCcwIcon aria-hidden="true" />
+              ลองใหม่
+            </LinkButton>
+          }
+        />
+      </PortalProblem>
     );
   }
-  const features = await getFeatures();
+  const [features, user, customerName] = await Promise.all([
+    getFeatures(),
+    requireRole(["customer"]),
+    loadPortalCustomerName(),
+  ]);
   return (
     <PortalView
       initialData={loaded.data}
       nowIso={now.toISOString()}
       showOrders={features.orders}
+      customerName={customerName}
+      userName={user.fullName}
+      attentionOnly={params.tab === "stock" && raw.expiry === "soon"}
     />
   );
 }
 
 export default function PortalHomePage(props: PageProps<"/portal">) {
   return (
-    <>
-      <PageHeader title="ภาพรวมสต็อกของฉัน" />
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Portal searchParams={props.searchParams} />
-      </Suspense>
-    </>
+    <Suspense fallback={<PortalHomeSkeleton />}>
+      <Portal searchParams={props.searchParams} />
+    </Suspense>
   );
 }
