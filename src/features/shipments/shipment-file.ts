@@ -8,7 +8,7 @@ import {
 import { readTableFile } from "@/lib/table-file";
 
 // The shipment list file: one product line per row. Rows with the same reference (เลขอ้างอิง) are one
-// shipment with several lines; rows without a reference that have the same name and address are
+// shipment with several lines; rows without a reference with the same name, address and activity are
 // grouped too (docs/simple-flow-contracts.md, import_shipments). The server parses the file on every
 // request and the database validates again: import_shipments is all or nothing.
 

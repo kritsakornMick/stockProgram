@@ -32,7 +32,8 @@ const NO_MONEY =
   /฿|unit_cost|unit_price|selling_price|standard_cost|value_thb|gross_profit|ต้นทุน|ราคาขาย|มูลค่า|ค่าบริการ/;
 
 test.beforeAll(async ({}, testInfo) => {
-  const tag = `GAPS-${testInfo.project.name === "mobile" ? "M" : "D"}-${Date.now().toString(36)}`;
+  // Customer/warehouse codes have a 20-character limit, including fixture prefixes.
+  const tag = `RG${testInfo.project.name === "mobile" ? "M" : "D"}-${Date.now().toString(36)}`;
   mkdirSync("docs/screenshots/report-gaps", { recursive: true });
   activity = `กิจกรรมทดสอบ ${tag}`;
   fx = await createStockFixture(tag);
@@ -255,6 +256,10 @@ test("4. the owner sees the report and proofs with no money", async ({
         (await page.request.get(href!, { maxRedirects: 0 })).status(),
       ).toBe(307);
       expect(await page.content()).not.toMatch(NO_MONEY);
+      await page.screenshot({
+        path: `docs/screenshots/report-gaps/portal-proofs-${testInfo.project.name}.png`,
+        fullPage: true,
+      });
     }
   } finally {
     await context.close();

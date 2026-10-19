@@ -242,7 +242,8 @@ statuses (else `VALIDATION_FAILED`); `p_carrier` matches case-insensitively. Err
 
 ## Shipment activity and delivery proofs (2026-10-19)
 
-Migrations: `20261019090001_report_gaps.sql`, `20261019090002_report_reader_guards.sql`.
+Migrations: `20261019090001_report_gaps.sql`, `20261019090002_report_reader_guards.sql`,
+`20261019090003_portal_report_without_feature_gate.sql`.
 
 `set_shipment_activity(p_issue_id uuid, p_activity_ref text, p_idempotency_key uuid) returns jsonb`:
 staff only, any shipment status except cancelled (`SHIPMENT_INVALID_TRANSITION`). Trimmed activity,
@@ -287,9 +288,10 @@ The public `/track` lookup and its response are unchanged and contain none of th
 
 ## Combined allocation report
 
-**Pending fix/verification:** the initial portal report still calls the existing feature-gated
-`private.portal_customer()` helper. This contradicts the intended no-switch contract below;
-see `docs/report-gaps-handoff.md` for the unfinished regression and required new migration.
+The portal allocation report checks the active customer directly, independently of feature switches.
+Other portal RPCs retain their existing `feature_portal` gate. The SQL regression covers both new
+reports with portal, advanced tools and optional workflow switches off; lot/serial stock invariants
+are retained because those switches cannot be disabled while stock uses them.
 
 `report_shipment_lines(p_customer_id uuid default null, p_from date default null, p_to date default null,
 p_status text default null, p_search text default null, p_cursor text default null, p_limit integer default 200)`:
