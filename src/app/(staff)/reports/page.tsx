@@ -42,6 +42,12 @@ type Card = {
 // switch is on; with it off their pages answer 404.
 const MAIN: Card[] = [
   {
+    href: "/reports/shipment-lines",
+    title: "รายงานรับ-ส่งสินค้า",
+    icon: FileSpreadsheetIcon,
+    hint: "สินค้า ล็อต BBD วันที่รับ กิจกรรม และหลักฐานการส่งมอบ",
+  },
+  {
     href: "/reports/valuation",
     title: "สต็อกคงเหลือ",
     icon: BoxesIcon,

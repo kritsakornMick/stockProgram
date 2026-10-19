@@ -13,7 +13,15 @@ import { readTableFile } from "@/lib/table-file";
 // request and the database validates again: import_shipments is all or nothing.
 
 type FieldKey =
-  "ref" | "name" | "phone" | "address" | "postcode" | "sku" | "qty" | "note";
+  | "ref"
+  | "name"
+  | "phone"
+  | "address"
+  | "postcode"
+  | "sku"
+  | "qty"
+  | "note"
+  | "activity";
 
 const ALL_KEYS: readonly FieldKey[] = [
   "ref",
@@ -24,6 +32,7 @@ const ALL_KEYS: readonly FieldKey[] = [
   "sku",
   "qty",
   "note",
+  "activity",
 ];
 
 // The Thai columns of the template (docs/simple-flow-contracts.md) and what else a header may say.
@@ -57,6 +66,8 @@ const ALIASES: Record<string, FieldKey> = {
   quantity: "qty",
   หมายเหตุ: "note",
   note: "note",
+  กิจกรรม: "activity",
+  activity: "activity",
 };
 
 export const SHIPMENT_TEMPLATE_COLUMNS: {
@@ -72,6 +83,7 @@ export const SHIPMENT_TEMPLATE_COLUMNS: {
   { key: "sku", title: "รหัสสินค้า", width: 20 },
   { key: "qty", title: "จำนวน", width: 12 },
   { key: "note", title: "หมายเหตุ", width: 28 },
+  { key: "activity", title: "กิจกรรม", width: 28 },
 ];
 
 const REQUIRED: [FieldKey, string][] = [
@@ -131,6 +143,7 @@ export type ShipmentFileLine = {
   sku: string;
   qty: number;
   note: string | null;
+  activity: string | null;
 };
 
 export type ParsedShipmentRow = {
@@ -180,13 +193,14 @@ const rowSchema = z.object({
     return parsed.qty;
   }),
   note: optional("หมายเหตุ", 500),
+  activity: optional("กิจกรรม", 200),
 });
 
 // The key that makes rows one shipment: the reference, or (without one) the recipient.
 export function shipmentGroupKey(line: ShipmentFileLine): string {
   return line.ref
     ? `ref\u0000${line.ref}`
-    : `who\u0000${line.name}\u0000${line.address}`;
+    : `who\u0000${JSON.stringify([line.name, line.address, line.activity])}`;
 }
 
 export function parseShipmentTable(table: string[][]): ShipmentParseOutcome {
@@ -246,6 +260,11 @@ export function parseShipmentTable(table: string[][]): ShipmentParseOutcome {
       continue;
     }
     const a = first.values;
+    if (a.activity !== line.activity) {
+      item.errors.push(
+        `กิจกรรมไม่ตรงกับแถว ${first.row} ของเลขอ้างอิง ${line.ref} เดียวกัน`,
+      );
+    }
     if (
       a.name !== line.name ||
       a.address !== line.address ||
@@ -298,6 +317,7 @@ export function toImportRows(rows: ParsedShipmentRow[]): {
       sku: line.sku,
       qty: line.qty,
       ...(line.note ? { note: line.note } : {}),
+      ...(line.activity ? { activity: line.activity } : {}),
     });
     fileRows.push(item.row);
   }
@@ -329,6 +349,7 @@ export async function buildShipmentTemplate(): Promise<Buffer> {
     sku: "90010001",
     qty: 2,
     note: "",
+    activity: "กิจกรรมทดสอบ",
   };
   sheet.addRow(SHIPMENT_TEMPLATE_COLUMNS.map((column) => example[column.key]));
   sheet.getRow(1).font = { bold: true };

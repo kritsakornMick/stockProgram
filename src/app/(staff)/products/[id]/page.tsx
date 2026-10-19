@@ -126,7 +126,7 @@ async function ProductDetail({
             <span className="font-mono font-semibold">{row.sku}</span>
           </Info>
           <Info label="ชื่อสินค้า">{row.name}</Info>
-          <Info label="คำอธิบาย">{row.description ?? "-"}</Info>
+          <Info label="รายละเอียดสินค้า">{row.description ?? "-"}</Info>
           <Info label="หน่วยนับ (หน่วยฐาน)">{row.unit}</Info>
           <Info label="บาร์โค้ด">
             <span className="font-mono">{row.barcode ?? "-"}</span>

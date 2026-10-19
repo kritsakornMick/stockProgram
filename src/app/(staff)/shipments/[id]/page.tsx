@@ -12,6 +12,10 @@ import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadProductImageUrls } from "@/features/products/images";
 import { ShipmentActions } from "@/features/shipments/components/shipment-actions";
+import { ShipmentActivity } from "@/features/shipments/components/shipment-activity";
+import { ShipmentProofs } from "@/features/shipments/components/shipment-proofs";
+import { loadShipmentProofs } from "@/features/shipments/proof-queries";
+import { photosEnabled } from "@/lib/r2";
 import { loadShipment } from "@/features/shipments/queries";
 import { shipmentStatusKey } from "@/features/shipments/status";
 import type { ShipmentLine } from "@/features/shipments/types";
@@ -49,6 +53,7 @@ async function ShipmentView({
   if (!uuid.safeParse(id).success) notFound();
   const shipment = await loadShipment(id);
   if (!shipment) notFound();
+  const proofs = await loadShipmentProofs(id);
   const supabase = await createGuardedClient(["admin", "staff"]);
   const images = await loadProductImageUrls(
     supabase,
@@ -156,12 +161,27 @@ async function ShipmentView({
         ) : null}
       </dl>
 
+      <ShipmentActivity
+        key={shipment.activityRef}
+        issueId={id}
+        activityRef={shipment.activityRef}
+        cancelled={shipment.status === "cancelled"}
+      />
+
       <ShipmentActions
         issueId={shipment.issueId}
         status={shipment.status}
         carrier={shipment.carrier}
         tracking={shipment.carrierTrackingNo}
         statusChangedToday={isBangkokToday(shipment.statusChangedAt)}
+      />
+
+      <ShipmentProofs
+        issueId={id}
+        proofs={proofs}
+        editable
+        uploadEnabled={photosEnabled()}
+        cancelled={shipment.status === "cancelled"}
       />
 
       <section className="flex flex-col gap-3">

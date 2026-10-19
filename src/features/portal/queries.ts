@@ -47,6 +47,8 @@ export function toPortalShipment(row: ShipmentApiRow): PortalShipmentRow {
     sortKey: row.sort_key,
     issueNo: row.issue_no,
     createdAt: row.created_at,
+    activityRef: row.activity_ref,
+    proofCount: row.proof_count,
     recipientName: row.recipient_name,
     recipientPhone: row.recipient_phone,
     recipientAddress: row.recipient_address,

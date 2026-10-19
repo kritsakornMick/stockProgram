@@ -1,3 +1,4 @@
+import { PaperclipIcon } from "lucide-react";
 import type { Column } from "@/components/data-table";
 import { LinkButton } from "@/components/link-button";
 import { StatusBadge } from "@/components/status-badge";
@@ -89,6 +90,24 @@ export const SHIPMENT_COLUMNS: Column<ShipmentRow>[] = [
         </span>
       );
     },
+  },
+  { key: "activity", header: "กิจกรรม", cell: (row) => row.activityRef ?? "-" },
+  {
+    key: "proofs",
+    header: "หลักฐาน",
+    cell: (row) =>
+      row.proofCount > 0 ? (
+        <LinkButton
+          href={`/shipments/${row.issueId}#proofs`}
+          variant="secondary"
+          size="sm"
+        >
+          <PaperclipIcon aria-hidden="true" />
+          {row.proofCount} ไฟล์
+        </LinkButton>
+      ) : (
+        "-"
+      ),
   },
   {
     key: "tracking",

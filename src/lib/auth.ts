@@ -147,6 +147,18 @@ export async function authorizeAction(
   return { ok: true, data: outcome.user };
 }
 
+// File endpoints distinguish an anonymous visitor (401) from an authenticated user without access (403).
+export async function authorizeFileRequest(roles: readonly AppRole[]) {
+  const { outcome } = await evaluate({ roles });
+  if (outcome.ok) return { ok: true as const, user: outcome.user };
+  const facts = await readAccessFacts();
+  return {
+    ok: false as const,
+    status: facts.status === "anonymous" ? 401 : 403,
+    error: actionError("FORBIDDEN"),
+  };
+}
+
 // A user-scoped client that exists only after the role check passed. Pages render their data
 // components in parallel with the layout's guard, so a signed-out visitor would otherwise
 // trigger anonymous queries (permission denied, 42501) before the redirect happens. Page-level

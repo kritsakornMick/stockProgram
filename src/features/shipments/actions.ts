@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import {
+  setActivitySchema,
   cancelShipmentSchema,
   createShipmentSchema,
   setStatusSchema,
@@ -25,7 +26,15 @@ function fail<T>(error: ReturnType<typeof actionError>): ActionResult<T> {
 }
 
 function revalidateShipments(issueId?: string) {
-  for (const path of ["/shipments", "/dashboard", "/stock", "/reports"]) {
+  for (const path of [
+    "/shipments",
+    "/dashboard",
+    "/stock",
+    "/reports",
+    "/portal",
+    "/reports/shipment-lines",
+    "/portal/shipment-lines",
+  ]) {
     revalidatePath(path);
   }
   if (issueId) revalidatePath(`/shipments/${issueId}`);
@@ -54,6 +63,7 @@ export async function createShipmentAction(
       qty: line.qty,
     })),
     p_note: value.note,
+    p_activity_ref: value.activityRef,
     p_idempotency_key: value.idempotencyKey,
   });
   if (error) return fail(toActionError(error));
@@ -132,4 +142,26 @@ export async function cancelShipmentAction(
   if (!result.success) return fail(actionError("UNKNOWN"));
   revalidateShipments(value.issueId);
   return { ok: true, data: { qtyReturned: result.data.qty_returned_ea } };
+}
+
+export async function setShipmentActivityAction(
+  input: unknown,
+): Promise<ActionResult<{ activityRef: string | null }>> {
+  const auth = await authorizeAction(STAFF);
+  if (!auth.ok) return fail(auth.error);
+  const parsed = setActivitySchema.safeParse(input);
+  if (!parsed.success) return fail(actionError("VALIDATION_FAILED"));
+  const supabase = await createUserDb();
+  const { data, error } = await rpc(supabase, "set_shipment_activity", {
+    p_issue_id: parsed.data.issueId,
+    p_activity_ref: parsed.data.activityRef,
+    p_idempotency_key: parsed.data.idempotencyKey,
+  });
+  if (error) return fail(toActionError(error));
+  const result = z
+    .object({ activity_ref: z.string().nullable() })
+    .safeParse(data);
+  if (!result.success) return fail(actionError("UNKNOWN"));
+  revalidateShipments(parsed.data.issueId);
+  return { ok: true, data: { activityRef: result.data.activity_ref } };
 }

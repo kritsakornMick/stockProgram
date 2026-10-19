@@ -66,6 +66,7 @@ export function ShipmentForm({
   const [carrierOther, setCarrierOther] = useState("");
   const [tracking, setTracking] = useState("");
   const [note, setNote] = useState("");
+  const [activityRef, setActivityRef] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [search, setSearch] = useState("");
   const [hits, setHits] = useState<ProductHit[] | null>(null);
@@ -200,6 +201,7 @@ export function ShipmentForm({
     carrier: carrier || null,
     tracking: trackingText || null,
     note: note.trim() || null,
+    activityRef: activityRef.trim() || null,
     lines: lines.map((line) => ({
       productId: line.product.id,
       qty: qtyOf(line),
@@ -338,6 +340,16 @@ export function ShipmentForm({
           </FormField>
         </FormGrid>
       </FormSection>
+
+      <FormField label="กิจกรรม / แคมเปญ" htmlFor="shipment-activity">
+        <Input
+          id="shipment-activity"
+          value={activityRef}
+          maxLength={200}
+          placeholder="เช่น แจกงาน Pet Expo"
+          onChange={(event) => setActivityRef(event.target.value)}
+        />
+      </FormField>
 
       <FormSection title="สินค้าที่ส่ง">
         <div className="flex flex-col gap-2">

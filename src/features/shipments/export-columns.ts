@@ -60,6 +60,7 @@ export function staffShipmentColumns(): ExcelColumn<ShipmentRow>[] {
       thai: "เลขพัสดุ",
       value: (r) => r.carrierTrackingNo,
     },
+    { header: "Activity", thai: "กิจกรรม", value: (r) => r.activityRef },
     { header: "Status", thai: "สถานะ", value: (r) => statusText(r.status) },
     {
       header: "Delivered",
@@ -135,6 +136,7 @@ export function portalShipmentColumns(): ExcelColumn<PortalShipmentRow>[] {
       thai: "เลขพัสดุ",
       value: (r) => r.carrierTrackingNo,
     },
+    { header: "Activity", thai: "กิจกรรม", value: (r) => r.activityRef },
     { header: "Status", thai: "สถานะ", value: (r) => statusText(r.status) },
     {
       header: "Delivered",

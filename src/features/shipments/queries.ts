@@ -19,6 +19,8 @@ type ListRow = {
   issue_id: string;
   issue_no: string;
   created_at: string;
+  activity_ref: string | null;
+  proof_count: number;
   customer_id: string;
   customer_code: string;
   customer_name: string;
@@ -41,6 +43,8 @@ export function toShipmentRow(row: ListRow): ShipmentRow {
     issueId: row.issue_id,
     issueNo: row.issue_no,
     createdAt: row.created_at,
+    activityRef: row.activity_ref,
+    proofCount: row.proof_count,
     customerId: row.customer_id,
     customerCode: row.customer_code,
     customerName: row.customer_name,
@@ -94,11 +98,11 @@ export async function loadShipmentList(
 // issue (what really left, lot by lot), summed per product; no cost or price is read.
 export async function loadShipment(id: string): Promise<ShipmentDetail | null> {
   const supabase = await createGuardedClient(["admin", "staff"]);
-  const [issue, movements] = await Promise.all([
+  const [issue, movements, proofs] = await Promise.all([
     supabase
       .from("outbound_issues")
       .select(
-        "id, issue_no, created_at, customer_id, recipient_name, recipient_phone, recipient_address, recipient_postcode, carrier, carrier_tracking_no, delivery_status, delivered_at, status_note, status_changed_at, note, customers(code, name), warehouses(code)",
+        "id, issue_no, activity_ref, created_at, customer_id, recipient_name, recipient_phone, recipient_address, recipient_postcode, carrier, carrier_tracking_no, delivery_status, delivered_at, status_note, status_changed_at, note, customers(code, name), warehouses(code)",
       )
       .eq("id", id)
       .not("recipient_name", "is", null)
@@ -110,6 +114,10 @@ export async function loadShipment(id: string): Promise<ShipmentDetail | null> {
       .eq("reference_type", "outbound_issue")
       .lt("qty_change", 0)
       .limit(1000),
+    supabase
+      .from("shipment_proofs")
+      .select("id", { count: "exact", head: true })
+      .eq("issue_id", id),
   ]);
   if (issue.error) logger.error("shipments.detail_failed", issue.error);
   if (movements.error) logger.error("shipments.lines_failed", movements.error);
@@ -162,6 +170,8 @@ export async function loadShipment(id: string): Promise<ShipmentDetail | null> {
       name: line.name,
       qtyEa: line.qtyEa,
     })),
+    activityRef: row.activity_ref,
+    proofCount: proofs.count ?? 0,
     warehouseCode: row.warehouses?.code ?? "",
     note: row.note,
     lines,

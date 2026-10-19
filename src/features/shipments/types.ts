@@ -8,6 +8,8 @@ export type ShipmentRow = {
   issueId: string;
   issueNo: string;
   createdAt: string;
+  activityRef: string | null;
+  proofCount: number;
   customerId: string;
   customerCode: string;
   customerName: string;

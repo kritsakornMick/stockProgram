@@ -185,6 +185,14 @@ export function PortalView({
       </div>
 
       <nav aria-label="หมวดข้อมูล" className="flex flex-wrap gap-2">
+        <Link
+          href="/portal/shipment-lines"
+          prefetch={false}
+          data-testid="portal-tab-shipment-lines"
+          className="inline-flex min-h-12 items-center rounded-full border border-border bg-card px-4 font-semibold"
+        >
+          รายงานรับ-ส่งสินค้า
+        </Link>
         {TABS.map((tab) => (
           <Link
             key={tab.id}
@@ -400,6 +408,8 @@ export function PortalView({
                     <Th en="Items" th="สินค้า" />
                     <Th en="Carrier / Tracking" th="ขนส่ง / เลขพัสดุ" />
                     <Th en="Status" th="สถานะ" />
+                    <Th en="Activity" th="กิจกรรม" />
+                    <Th en="Proofs" th="หลักฐาน" />
                   </tr>
                 </thead>
                 <tbody>
@@ -466,6 +476,20 @@ export function PortalView({
                         </td>
                         <td className="px-3 py-2">
                           <StatusBadge status={shipmentStatusKey(row.status)} />
+                        </td>
+                        <td className="px-3 py-2">{row.activityRef ?? "-"}</td>
+                        <td className="px-3 py-2">
+                          {row.proofCount > 0 ? (
+                            <Link
+                              href={`/portal/shipments/${encodeURIComponent(row.issueNo)}`}
+                              prefetch={false}
+                              className="inline-flex min-h-12 items-center text-info hover:underline"
+                            >
+                              หลักฐาน ({row.proofCount})
+                            </Link>
+                          ) : (
+                            "-"
+                          )}
                         </td>
                       </tr>
                     );
