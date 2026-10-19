@@ -1,7 +1,17 @@
 "use client";
 
 import { CameraIcon, XIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +28,14 @@ import { createScanDeduper } from "@/lib/scan-dedupe";
 //    screen that finishes a scan calls scanCompleted() (useScanCompletion) to clear this.
 // The code is passed on cleaned (control characters removed, upper case); it is still untrusted
 // input and the caller must look it up on the server.
+//
+// A screen can turn the field into a combobox (the quick receive screen suggests products while
+// typing): it passes `onTextChange` to follow what is typed, `onKeyDownIntercept` to take keys
+// such as the arrows and Enter, `inputProps` for the ARIA attributes, `actions` for more buttons
+// beside the camera one and `popup` for the list. Without them the field works as before: a
+// scanner types fast and presses Enter, which is never held back by the list.
+export type ScanInputHandle = { focus: () => void; clear: () => void };
+
 export function ScanInput({
   onScan,
   label = "สแกนหรือพิมพ์รหัส",
@@ -25,6 +43,15 @@ export function ScanInput({
   disabled = false,
   id = "scan-input",
   resetKey = 0,
+  holdFocus = true,
+  onTextChange,
+  onKeyDownIntercept,
+  onFieldFocus,
+  onFieldBlur,
+  inputProps,
+  actions,
+  popup,
+  ref,
 }: {
   onScan: (code: string) => void | Promise<void>;
   label?: string;
@@ -34,8 +61,42 @@ export function ScanInput({
   // Change this value when the screen has finished with a scan (saved, cancelled or an error was
   // shown): the de-duplication window is cleared so the same code can be scanned again at once.
   resetKey?: number;
+  // false while something else (a dialog) must keep the focus.
+  holdFocus?: boolean;
+  onTextChange?: (value: string) => void;
+  // Return true when the key was handled; the field then skips its own handling (Enter = scan).
+  onKeyDownIntercept?: (event: KeyboardEvent<HTMLInputElement>) => boolean;
+  onFieldFocus?: () => void;
+  onFieldBlur?: () => void;
+  inputProps?: Pick<
+    ComponentProps<"input">,
+    | "role"
+    | "aria-expanded"
+    | "aria-controls"
+    | "aria-activedescendant"
+    | "aria-autocomplete"
+    | "aria-haspopup"
+  >;
+  actions?: ReactNode;
+  popup?: ReactNode;
+  ref?: Ref<ScanInputHandle>;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const onTextChangeRef = useRef(onTextChange);
+  useEffect(() => {
+    onTextChangeRef.current = onTextChange;
+  });
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => inputRef.current?.focus(),
+      clear: () => {
+        if (inputRef.current) inputRef.current.value = "";
+        onTextChangeRef.current?.("");
+      },
+    }),
+    [],
+  );
   const dedupe = useRef(createScanDeduper());
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -57,7 +118,7 @@ export function ScanInput({
   // Keep focus here unless the user is working in another field.
   useEffect(() => {
     const input = inputRef.current;
-    if (!input || disabled) return;
+    if (!input || disabled || !holdFocus) return;
     const reclaim = () => {
       const active = document.activeElement;
       const typing =
@@ -73,7 +134,7 @@ export function ScanInput({
       window.clearInterval(timer);
       window.removeEventListener("focus", reclaim);
     };
-  }, [disabled]);
+  }, [disabled, holdFocus]);
 
   return (
     <div className="flex flex-col gap-2">
@@ -94,12 +155,18 @@ export function ScanInput({
           spellCheck={false}
           enterKeyHint="go"
           disabled={disabled}
+          {...inputProps}
+          onChange={(event) => onTextChange?.(event.target.value)}
+          onFocus={onFieldFocus}
+          onBlur={onFieldBlur}
           onKeyDown={(event) => {
+            if (onKeyDownIntercept?.(event)) return;
             if (event.key !== "Enter") return;
             event.preventDefault();
             const input = event.currentTarget;
             const value = input.value;
             input.value = "";
+            onTextChange?.("");
             handle(value);
           }}
         />
@@ -120,6 +187,7 @@ export function ScanInput({
           )}
           {cameraOpen ? "ปิดกล้อง" : "สแกนด้วยกล้อง"}
         </Button>
+        {actions}
       </div>
       {cameraError ? (
         <p role="alert" className="text-sm font-medium text-danger">
@@ -138,6 +206,7 @@ export function ScanInput({
           }}
         />
       ) : null}
+      {popup}
     </div>
   );
 }
