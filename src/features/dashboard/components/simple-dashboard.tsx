@@ -6,6 +6,8 @@ import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { LiveKpiCard } from "@/components/live-kpi-card";
 import { LiveStatus } from "@/components/live-status";
+import { StockMovementChart } from "@/features/dashboard/components/stock-movement-chart";
+import { StockStatusDonut } from "@/features/dashboard/components/stock-status-donut";
 import { loadSimpleDashboardAction } from "@/features/dashboard/simple-actions";
 import type { SimpleDashboardData } from "@/features/dashboard/simple-types";
 import type { RecentDocument } from "@/features/dashboard/types";
@@ -54,7 +56,8 @@ function documentHref(doc: RecentDocument): string | null {
 const RECENT_SHOWN = 8;
 
 // The simple dashboard (docs/DESIGN.md v2.5): the stock on hand, the shipments waiting to go out,
-// the shipments sent today, and a short list of recent documents. One server action refreshes the
+// the shipments sent today, two charts (stock in/out of the last 7 days, products by stock status)
+// and a short list of recent documents. One server action refreshes the
 // whole screen whenever stock levels, receipts or issues change (and every 60 s as a safety net).
 // The numbers are never calculated in the browser.
 export function SimpleDashboard({
@@ -109,6 +112,23 @@ export function SimpleDashboard({
           hint="รายการ"
           href="/shipments?status=shipped"
         />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section
+          className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 md:p-5"
+          data-testid="section-movements"
+        >
+          <h2 className="text-xl font-semibold">การเคลื่อนไหวสต็อก</h2>
+          <StockMovementChart data={data.movements} />
+        </section>
+        <section
+          className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 md:p-5"
+          data-testid="section-status"
+        >
+          <h2 className="text-xl font-semibold">สัดส่วนสถานะสินค้า</h2>
+          <StockStatusDonut status={data.stockStatus} />
+        </section>
       </div>
 
       <section
