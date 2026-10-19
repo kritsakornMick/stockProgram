@@ -1,6 +1,7 @@
 "use client";
 
 import { BarChart3Icon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -29,6 +30,49 @@ export function movementTick(day: string): string {
   return Number.isNaN(date.getTime()) ? day : tickFormat.format(date);
 }
 
+// Below this chart width seven "13 ต.ค." labels touch each other, so the day and the month go on
+// two lines.
+const COMPACT_BELOW_PX = 460;
+
+function DateTick({
+  x,
+  y,
+  payload,
+  compact,
+}: {
+  x?: number;
+  y?: number;
+  payload?: { value: string };
+  compact: boolean;
+}) {
+  const label = movementTick(payload?.value ?? "");
+  const [dayPart, ...rest] = label.split(" ");
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor="middle"
+      fill="var(--muted-foreground)"
+      fontSize={13}
+    >
+      {compact && rest.length > 0 ? (
+        <>
+          <tspan x={x} dy="1em">
+            {dayPart}
+          </tspan>
+          <tspan x={x} dy="1.2em">
+            {rest.join(" ")}
+          </tspan>
+        </>
+      ) : (
+        <tspan x={x} dy="1em">
+          {label}
+        </tspan>
+      )}
+    </text>
+  );
+}
+
 const IN_NAME = "รับเข้า (ชิ้น)";
 const OUT_NAME = "ส่งออก (ชิ้น)";
 
@@ -49,6 +93,17 @@ export function movementSummary(data: readonly MovementDay[]): string {
 // tokens: in = success, out = danger. The numbers come from the server; the only sums made here
 // are the totals read out by the screen reader.
 export function StockMovementChart({ data }: { data: MovementDay[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setCompact(entry.contentRect.width < COMPACT_BELOW_PX);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [data.length]);
   const total = data.reduce(
     (sum, point) => sum + point.qtyIn + point.qtyOut,
     0,
@@ -64,6 +119,7 @@ export function StockMovementChart({ data }: { data: MovementDay[] }) {
   }
   return (
     <div
+      ref={box}
       role="img"
       aria-label={movementSummary(data)}
       data-testid="chart-movements"
@@ -73,8 +129,8 @@ export function StockMovementChart({ data }: { data: MovementDay[] }) {
         <BarChart
           data={data}
           margin={{ top: 8, right: 4, bottom: 4, left: 4 }}
-          barCategoryGap="18%"
-          barGap={2}
+          barCategoryGap="12%"
+          barGap={4}
         >
           <CartesianGrid stroke="var(--border)" vertical={false} />
           <XAxis
@@ -83,7 +139,8 @@ export function StockMovementChart({ data }: { data: MovementDay[] }) {
             interval={0}
             tickLine={false}
             axisLine={{ stroke: "var(--border)" }}
-            tick={{ fill: "var(--muted-foreground)", fontSize: 13 }}
+            height={compact ? 44 : 28}
+            tick={<DateTick compact={compact} />}
           />
           <YAxis hide allowDecimals={false} domain={[0, "dataMax"]} />
           <Tooltip

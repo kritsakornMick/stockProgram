@@ -69,67 +69,71 @@ export function StockStatusDonut({ status }: { status: StockStatusCounts }) {
     .filter((slice) => slice.count > 0)
     .map((slice) => ({ ...slice, fill: slice.color }));
   return (
-    <div
-      role="img"
-      aria-label={statusSummary(status)}
-      data-testid="chart-status"
-      className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-8"
-    >
-      <div className="relative size-48 shrink-0">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={data}
-              dataKey="count"
-              nameKey="label"
-              innerRadius="68%"
-              outerRadius="100%"
-              startAngle={90}
-              endAngle={-270}
-              stroke="var(--card)"
-              strokeWidth={2}
-              isAnimationActive={false}
-            />
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center leading-tight">
-          <span className="text-[13px] text-muted-foreground">
-            สินค้าทั้งหมด
-          </span>
-          <span
-            className="text-[32px] font-bold tabular-nums"
-            data-testid="status-total"
-          >
-            {formatNumber(status.total)}
-          </span>
-          <span className="text-[13px] text-muted-foreground">รายการ</span>
-        </div>
-      </div>
-      <ul
-        className="flex w-full max-w-xs flex-col gap-2"
-        data-testid="status-legend"
+    <div className="@container w-full">
+      <div
+        role="img"
+        aria-label={statusSummary(status)}
+        data-testid="chart-status"
+        className="flex flex-col items-center gap-4 @[420px]:flex-row @[420px]:justify-center @[420px]:gap-6"
       >
-        {slices.map((slice, index) => (
-          <li
-            key={slice.key}
-            className="flex items-center gap-3 text-base"
-            data-testid={`status-${slice.key}`}
-          >
+        <div className="relative size-48 shrink-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={data}
+                dataKey="count"
+                nameKey="label"
+                innerRadius="68%"
+                outerRadius="100%"
+                startAngle={90}
+                endAngle={-270}
+                stroke="var(--card)"
+                strokeWidth={2}
+                isAnimationActive={false}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center leading-tight">
+            <span className="text-[13px] text-muted-foreground">
+              สินค้าทั้งหมด
+            </span>
             <span
-              className="size-4 shrink-0 rounded-sm border border-foreground/40"
-              style={{ backgroundColor: slice.color }}
-              aria-hidden="true"
-            />
-            <span className="min-w-0 flex-1">{slice.label}</span>
-            <span className="font-semibold tabular-nums">
-              {formatNumber(slice.count)} รายการ
+              className="text-[32px] font-bold tabular-nums"
+              data-testid="status-total"
+            >
+              {formatNumber(status.total)}
             </span>
-            <span className="w-12 text-right text-muted-foreground tabular-nums">
-              {shares[index] ?? 0}%
-            </span>
-          </li>
-        ))}
-      </ul>
+            <span className="text-[13px] text-muted-foreground">รายการ</span>
+          </div>
+        </div>
+        <ul
+          className="flex w-full max-w-xs min-w-0 flex-col gap-2"
+          data-testid="status-legend"
+        >
+          {slices.map((slice, index) => (
+            <li
+              key={slice.key}
+              className="flex items-center gap-2 text-base"
+              data-testid={`status-${slice.key}`}
+            >
+              <span
+                className="size-4 shrink-0 rounded-sm border border-foreground/40"
+                style={{ backgroundColor: slice.color }}
+                aria-hidden="true"
+              />
+              <span className="min-w-0 flex-1 whitespace-nowrap">
+                {slice.label}
+              </span>
+              <span className="font-semibold whitespace-nowrap tabular-nums">
+                {formatNumber(slice.count)} รายการ
+              </span>
+              <span className="w-11 text-right text-muted-foreground tabular-nums">
+                {shares[index] ?? 0}%
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
