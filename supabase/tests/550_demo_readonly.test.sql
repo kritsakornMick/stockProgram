@@ -173,13 +173,15 @@ begin
   perform tests.assert_eq((select count(*) from public.audit_log where action = 'EXPORT' and actor_id = v_staff and record_id = 'demo-test'), 1::bigint, 'a normal export is still logged');
 
   -- a stale quick receipt: a demo user leaves it open, a normal staff user closes it ------------------
+  -- (a real stale quick receipt left open in the dev database is closed by the same call: count it)
   update public.inbound_receipts set received_date = v_today - 1 where kind = 'quick' and customer_id = v_a;
+  v_before := (select count(*) from public.inbound_receipts where kind = 'quick' and status = 'open' and received_date < v_today and customer_id <> v_a);
   perform tests.login_as(v_dstaff);
   perform tests.assert_eq(public.close_stale_quick_receipts(), 0, 'demo closes nothing');
   perform tests.logout();
   perform tests.assert_eq((select count(*) from public.inbound_receipts where kind = 'quick' and customer_id = v_a and status = 'open'), 1::bigint, 'the stale receipt is still open');
   perform tests.login_as(v_staff);
-  perform tests.assert_eq(public.close_stale_quick_receipts(), 1, 'normal staff close the stale receipt');
+  perform tests.assert_eq(public.close_stale_quick_receipts(), 1 + v_before, 'normal staff close the stale receipt');
   perform tests.logout();
 
   -- future tables and functions are caught ----------------------------------------------------------
