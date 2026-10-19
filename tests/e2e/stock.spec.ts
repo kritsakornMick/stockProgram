@@ -333,6 +333,12 @@ test("move, adjust, stock list and stock card agree", async ({ page }) => {
     `/stock?customer=${fx.customerA.id}&q=${encodeURIComponent(fx.p1.sku)}`,
   );
   await expect(page.getByTestId("stock-totals")).toContainText("23");
+  // the product has a thumbnail: its photo, or the box icon when it has none
+  await expect(
+    page
+      .locator(`[data-testid="stock-product-row"][data-sku="${fx.p1.sku}"]`)
+      .getByTestId("product-thumb"),
+  ).toBeVisible();
 
   await page.goto(`/products/${fx.p1.id}?tab=stock`);
   await expect(page.getByTestId("product-stock-total")).toHaveText("23");

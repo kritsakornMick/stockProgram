@@ -39,6 +39,11 @@ test("the portal shows four KPIs without money and the stock by product with lot
 
   const table = page.getByTestId("portal-stock-table");
   await expect(table).toBeVisible();
+  // Every product row starts with a thumbnail: the photo, or the box icon when it has none.
+  const productRows = table.locator("tbody > tr[data-expiry]");
+  const rowCount = await productRows.count();
+  expect(rowCount).toBeGreaterThan(0);
+  await expect(table.getByTestId("product-thumb")).toHaveCount(rowCount);
   // The label changes between "ดู" and "ซ่อน", so the button is found by its state attribute.
   const opener = table.locator("button[aria-expanded]").first();
   await expect(opener).toBeVisible();
