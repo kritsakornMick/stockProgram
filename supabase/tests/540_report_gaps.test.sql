@@ -157,5 +157,14 @@ begin
   perform tests.assert(exists(select 1 from public.audit_log where table_name='shipment_proofs' and record_id=proof::text and action='DELETE'),'proof deletion audited');
   perform tests.assert_ledger_consistent();
   perform tests.assert_cost_consistent();
+
+  -- The new report functions explicitly have no feature switch, including feature_portal.
+  update public.app_settings set value='false'::jsonb where key like 'feature_%';
+  perform tests.login_as(staff);
+  perform tests.assert_eq((select count(*) from public.report_shipment_lines(a,null,null,null,'กิจกรรมทดสอบ')),2::bigint,'staff report independent of switches');
+  perform tests.logout();
+  perform tests.login_as(ua);
+  perform tests.assert_eq((select count(*) from public.portal_shipment_lines(null,null,null,'กิจกรรมทดสอบ')),2::bigint,'portal report independent of switches');
+  perform tests.logout();
 end;
 $$;

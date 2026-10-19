@@ -208,7 +208,7 @@ test("5. the list filters by status and the report exports to Excel", async ({
   expect(all).not.toMatch(/Unit cost|Value|THB|฿/);
 });
 
-test("6. the reports hub lists the four reports and no money report", async ({
+test("6. the reports hub lists the five reports and no money report", async ({
   page,
 }) => {
   // The E2E run pins the advanced tools ON; the simple flow has them OFF, which is what this checks.
@@ -236,6 +236,7 @@ async function expectSimpleHub(page: Page) {
     "การเคลื่อนไหวสต็อก",
     "สินค้าที่รับเข้า",
     "รายการส่งของออก",
+    "รายงานรับ-ส่งสินค้า",
   ]) {
     await expect(hub.getByRole("link", { name })).toBeVisible();
   }

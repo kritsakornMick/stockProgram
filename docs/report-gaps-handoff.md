@@ -1,111 +1,134 @@
 # Report gaps handoff
 
-Date: 2026-10-19 (Asia/Bangkok)
+Date: 2026-10-19 (Asia/Bangkok). Branch: `report-gaps`; base `main` at `a2c0c1a`.
 
 ## Needs owner action / decisions
 
-Restore DNS/network access to the dev database configured by `SUPABASE_DB_URL`
-in `.env.local`, then resume this task. Do not send connection strings or secrets
-in chat. The connection must still target dev project `prwxwecmfoudzkxdnqll`.
+From this repository, install the Chromium runtime required by the installed Playwright version:
 
-**Status: STOPPED at database connectivity preflight. No features implemented.**
+```powershell
+npx playwright install chromium
+```
 
-The task's hard rule in `prompts/simple-flow-report-gaps.md`, section 1, says:
+Then resume this task on the same branch. No npm dependency upgrade is needed. E2E setup could not find `chromium_headless_shell-1243/chrome-headless-shell-win64/chrome-headless-shell.exe`.
 
-> If the database or a test cannot run in your environment, STOP and say so in the report.
+**INCOMPLETE: stopped at E2E environment failure. This branch is not ready.** The hard rule in `prompts/simple-flow-report-gaps.md` section 1 says: “If the database or a test cannot run in your environment, STOP and say so in the report.” DNS now works; dev connection preflight passed and R2 is configured. The earlier DNS stop is preserved in commit `072265e`.
 
-## Work performed
+## Implemented
 
-- Read the task prompt, `AGENTS.md`, `CLAUDE.md`, `docs/STANDARDS.md`,
-  `docs/simple-flow-contracts.md`, `docs/simple-flow-ui.md`, and the project plan.
-- Inspected the existing shipment actions, schemas, queries, import service,
-  navigation, stock logic, R2 helper, authentication, and database script patterns.
-- Read the installed Next.js guide for authentication with Cache Components.
-- Checked that the current branch was `main`, then created `report-gaps` from it.
-- Validated the project's existing dev guard and additionally required
-  `SUPABASE_DEV_PROJECT_REF` to equal `prwxwecmfoudzkxdnqll` before attempting
-  the connection. The dev guard passed.
-- Attempted a read-only database connectivity check (`select 1`). The final
-  probe used the same SSL options as `scripts/lib/db.ts`, with a 15-second
-  connection timeout and a 30-second statement timeout. It failed before any
-  query could execute: `ENOTFOUND` (database hostname DNS resolution failed).
-- Did not read `docs/private/`, real customer spreadsheets, or print secret values.
-- Did not change database data, run migrations, change remotes, add packages,
-  or push commits.
+- Activity: optional ship-out field, import template/parser, same-reference activity validation, grouping by recipient/address/activity without a reference, inline editor, list search/display and both existing shipment Excel exports.
+- Proofs: audited RLS table, staff add/remove RPCs, five-file limit, JPEG/WebP/PDF magic/size/type checks, R2 upload/cleanup, authenticated presigned redirects, staff upload/delete UI and read-only portal proof page.
+- Combined report: staff/portal SQL functions, pages, filters, cursor pagination, Excel, product description, lot/BBD, earliest receipt date, recipient, activity, proof count, no money. Simple hub and portal links.
+- Product description shown directly in create/edit form and labelled รายละเอียดสินค้า on form/detail.
+- SQL/unit/E2E tests written, contracts/UI documentation updated, types generated from dev using the project command.
 
-## Commits, files, and migrations
+## Known defect / immediate next step
 
-- Base commit on `main`: `a2c0c1a`.
-- Report-only commit: `docs(report-gaps): record blocked dev database preflight`.
-  Resolve its hash with `git log -1 --oneline` on this branch.
-- File added: `docs/report-gaps-handoff.md`.
-- Migrations added/applied: **none**.
-- Existing untracked files left untouched and excluded from the commit:
-  `assets/slide_pipeline_pdpa.png` and `prompts/simple-flow-report-gaps.md`.
+`public.portal_shipment_lines` calls existing `private.portal_customer()`, which checks `feature_portal`. This violates the requirement that both new report functions have no feature switch. Existing portal functions should retain their switch behavior.
 
-## Decisions
+A regression assertion was added at the END of `540_report_gaps.test.sql` AFTER the successful 48-file SQL run. It turns all features off inside the rollback transaction and checks both new reports. **That last assertion has not run**; inspection shows the portal assertion will currently raise `FEATURE_DISABLED`. After the browser environment is repaired, run the regression to capture failure, then fix only the new portal report with a NEW migration using explicit active-customer authorization without that feature-gated helper. Do not edit applied migrations.
 
-- Check connectivity before implementing database-dependent features so the
-  explicit stop requirement is respected before making unverified changes.
-- Use the repository's existing SSL configuration for the authoritative probe.
-- Record the failure without printing the database URL, credentials, or raw
-  connection error text that could contain configuration details.
-- Leave feature design decisions pending because implementation did not start.
+## Commits
 
-## Exact verification results
+- `072265e`: `docs(report-gaps): record blocked dev database preflight` (previous run).
+- `e5d84de`: `feat(shipments): add activity, proof and allocation report RPCs`.
+- `1bfd94e`: `feat(shipments): expose activities, delivery proofs and combined reports`.
+- Final report/test commit: `test(shipments): document verification and blocked browser runtime` (resolve its hash with `git log -1 --oneline` after saving this report).
 
-| Check | Result |
+No push, remote changes or npm package changes. Owner's untracked files excluded: `assets/slide_pipeline_pdpa.png`, `prompts/simple-flow-report-gaps.md`, and `prompts/consumer-database.md` (the latter appeared during this run and was not read). No `docs/private/` or real-person spreadsheet was read; no secret value was printed or committed.
+
+## Changed files
+
+Database and verification:
+- `supabase/migrations/20261019090001_report_gaps.sql`
+- `supabase/migrations/20261019090002_report_reader_guards.sql`
+- `supabase/tests/500_shipments.test.sql`, `supabase/tests/540_report_gaps.test.sql`
+- `src/types/database.ts`, `scripts/check-shipment-lines-plan.ts`
+
+Shipment feature:
+- `src/features/shipments/{actions,types,schemas,queries,shipment-file,export-columns}.ts`
+- `src/features/shipments/{proof-file,proof-service,proof-queries,line-columns,line-queries,line-export}.ts`
+- `src/features/shipments/components/{shipment-form,shipment-columns,shipment-import-wizard,shipment-activity,shipment-proofs,shipment-lines-report}.tsx`
+
+Pages/routes:
+- `src/app/(staff)/shipments/[id]/page.tsx`
+- `src/app/(staff)/reports/{page.tsx,shipment-lines/page.tsx}`
+- `src/app/(portal)/portal/{shipment-lines/page.tsx,shipments/[issueNo]/page.tsx}`
+- `src/app/api/shipments/[id]/proofs/{route.ts,[proofId]/route.ts}`
+- `src/app/api/{reports,portal}/shipment-lines/route.ts`
+
+Shared/portal/products:
+- `src/lib/{auth,errors,r2}.ts`
+- `src/features/portal/queries.ts`, `src/features/portal/components/{portal-nav,portal-view}.tsx`
+- `src/features/products/components/product-form.tsx`, `src/app/(staff)/products/[id]/page.tsx`
+
+Tests/docs:
+- `tests/unit/{shipments,report-gaps}.test.ts`
+- `tests/e2e/{report-gaps.spec.ts,shipments.spec.ts,global-teardown.ts}`
+- `docs/{simple-flow-contracts,simple-flow-ui,report-gaps-handoff}.md`, `PLAN.md`
+
+## Migrations and verification
+
+Both new migrations listed above were applied only to dev `prwxwecmfoudzkxdnqll`. The project's guard and an extra exact-ref preflight passed. Neither migration changes existing shipment/customer/stock records. The second adds authorization guards to the recreated private helpers; stock algorithms remain unchanged.
+
+| Check / command | Result |
 | --- | --- |
-| Existing dev guard + exact allowed project ref | PASS |
-| Preliminary direct Postgres probe | FAIL before query execution |
-| Postgres probe using project SSL configuration | FAIL: `ENOTFOUND` before query execution |
+| Dev preflight | PASS: correct project, `select 1`, R2 configured |
+| `npm run db:push` | PASS: both migrations applied |
+| `npm run db:types` | PASS: `Wrote src/types/database.ts` |
+| `npm run lint` | PASS: exit 0, zero errors/warnings |
+| `npm run typecheck` | PASS: generated routes and `tsc --noEmit`, exit 0 |
+| `npm run test` | `Test Files 42 passed (42)`; `Tests 1199 passed (1199)` |
+| `npm run test:db` | `48 passed, 0 failed, 48 total`, BEFORE the final switch-independence assertion |
+| `npm run build` | PASS: compiled, TypeScript passed, 134/134 static page generation steps |
+| `npm run test:e2e` | FAILED in global setup, missing Chromium; no tests started |
+| E2E collection | `Total: 225 tests in 23 files`; zero executed in failed launch |
+| `npx tsx scripts/check-shipment-lines-plan.ts` | PASS: 5,000 invented shipments / 10,000 allocations; 5.91 ms; fixtures rolled back |
+| Manual security catalog checks | RLS=true; anon table access=false; direct authenticated proof writes=false; unsafe new public functions=0 |
 
-Connectivity probes: **0 passed, 2 failed, 2 total**. These are connectivity
-checks, not unit/SQL/E2E test results. No feature tests were written or executed.
+The actual report SELECT used `stock_shipment_allocations_idx`, `stock_receipt_product_lot_idx`, `outbound_shipments_created_idx`, `shipment_proofs_issue_idx`, and receipt/lot/product primary keys. The timing is for invented test distribution on dev, not a production SLA.
 
-The requested command sequence was not started because the database preflight
-failed and the task explicitly requires stopping:
+Supabase security/performance advisors: NOT RUN, no advisor tool available in this session. Manual catalog checks and RLS tests are not advisor results. Concurrency tests were not run before the required stop; stock algorithms were not changed.
 
-| Required command | Status |
-| --- | --- |
-| `npm run db:push` | NOT RUN; database preflight failed |
-| `npm run db:types` | NOT RUN; database preflight failed |
-| `npm run lint` | NOT RUN; stopped as required |
-| `npm run typecheck` | NOT RUN; stopped as required |
-| `npm run test` | NOT RUN; stopped as required |
-| `npm run test:db` | NOT RUN; database preflight failed |
-| `npm run build` | NOT RUN; stopped as required |
-| `npm run test:e2e` | NOT RUN; stopped as required |
+R2 is configured, but actual photo upload/view/delete and all other E2E assertions remain UNVERIFIED. No individual upload step was skipped: the entire suite failed before tests started. Screenshots have not been produced or inspected; the spec is prepared to save desktop/mobile staff/portal report and proof screenshots. The failed setup's settings-restoration marker was checked afterwards and was absent (no pending restoration file). No spec fixtures were created because browser launch failed before seed-user login and spec `beforeAll`.
 
-Pass/fail counts for these suites are **unavailable**, not zero failures.
-Supabase security advisors were not run: no Supabase advisor tool is exposed in
-this session, and no database migration was applied. R2 configuration was not
-assessed because the probe failed before reaching that check; no upload step was
-marked skipped independently of the unexecuted E2E suite.
+### Earlier failures resolved
 
-## Remaining work
+- First migration attempt had a CASE syntax error; fixed before applying it.
+- Two normal `db:types` attempts failed to acquire a connection; later normal commands succeeded. Types were never edited by hand.
+- Lint found an existing template download anchor after nested shipment routes were added; changed to existing Link with download and prefetch disabled.
+- Typecheck found report-table generic inference and required fixture RPC args; fixed, later typecheck/build passed.
+- Initial unit run: 41 passed / 1 failed files, 1198 passed / 1 failed tests. Template expectation needed the required ninth activity column; updated, then 1199 passed.
+- Initial full SQL run: 47 passed / 1 failed / 48 total. A newly added assertion incorrectly assumed admin aal1 cannot read staff-level data. Existing `is_staff()` explicitly grants admins staff-level access; corrected the test to verify that behavior without changing authorization. Subsequent full run passed 48/48 before the final new switch regression.
+- Initial EXPLAIN fixture omitted pending delivery status; corrected synthetic fixture, then plan passed. Fixtures rolled back on both attempts.
 
-All requested feature work remains: activity creation/import/edit/search/exports;
-shipment proof storage, RLS, RPCs, routes and UI; combined staff and portal reports
-and exports; product description visibility; contract/UI documentation updates;
-generated database types; SQL, unit and E2E tests; index/query-plan verification;
-and the complete prescribed verification sequence.
+## Decisions not fixed by the request
 
-Finish the mandatory pattern reads in section 0 of the prompt before writing
-implementation code. No feature completion is claimed by this handoff.
+- One authenticated proof GET route shared by staff and portal. Portal proof page resolves issue number through user RLS, without adding ids to portal_shipments.
+- Generated `หลักฐาน N.pdf` labels because original filenames are not part of the requested table. Never use client filenames for object keys.
+- Content-dependent object UUID seeded by random request UUID preserves identical retries. Changed content/type/note changes the key and causes RPC idempotency conflict. Retry button retains original multipart body/key.
+- On RPC failure check object references before cleanup; if the reference check fails, retain the object to avoid deleting committed proof data. This can leave an orphan requiring later cleanup.
+- Remove metadata first, then R2. An R2 deletion error is retryable using the same deletion key. GET URLs use existing one-hour product-photo lifetime.
+- Excel includes the prescribed allocation key first; the visible table hides it. Pages show 199 rows with one lookahead; exports page through all rows up to existing 50,000 limit and 366 inclusive days.
+- Christian-era dd/mm/yyyy dates match existing client reports; delivered_at is exported as its Bangkok calendar day.
+- One negative movement = one report row, including different locations of a lot. Earliest receipt means product+lot provenance, not per-unit tracing; no-lot products get null.
+- Null activity preserves historical ship_out request fingerprints, allowing earlier retries. Non-null activity is fingerprinted.
+- File authorization distinguishes anonymous 401 from authenticated 403. Public tracking output and existing stock rules remain unchanged.
 
-## Request risks / limitations
+## Remaining work / request risks
 
-- Database-dependent behavior, RLS isolation, migrations, generated types, and
-  report performance cannot be verified until connectivity works.
-- No additional issue with the request has been established; the feature review
-  and implementation have not been completed.
+1. Install Chromium, resume, run the new failing switch regression, add a new migration for the portal report, regenerate types and rerun required verification on final code.
+2. Complete browser/R2/portal isolation/Excel tests, inspect desktop/mobile screenshots, fix actual failures and run advisors if access becomes available.
+3. Update this report and mark the PLAN verification checkbox complete only after the work actually passes.
+
+The request's heading suggests one product/lot/shipment row, while its explicit body requires one allocation movement row (including location). The implementation follows the precise body. Report shipment date is creation day as requested, not the later date when a carrier tracking number is entered.
 
 ## สรุปภาษาไทย
 
-- งานหยุดก่อนเริ่มเพิ่มฟีเจอร์ เพราะเชื่อมต่อฐานข้อมูล dev ไม่ได้ (`ENOTFOUND`)
-- ตรวจซ้ำด้วยการตั้งค่า SSL ตามโปรเจกต์แล้ว ยังค้นหาชื่อโฮสต์ฐานข้อมูลไม่พบ
-- หยุดตามกฎข้อ 1 ของไฟล์คำสั่ง ไม่ได้อ้างว่าเทสต์หรือฟีเจอร์ผ่าน
-- สร้าง branch `report-gaps` จาก `main` และเพิ่มเฉพาะรายงานนี้
-- ยังไม่ได้แก้โค้ดระบบ ทำ migration หรือเปลี่ยนข้อมูลในฐานข้อมูล
-- ต้องให้การเชื่อมต่อฐานข้อมูล dev กลับมาใช้งานได้ แล้วจึงทำงานที่เหลือต่อ
+- เรื่องที่ต้องทำก่อน: `npx playwright install chromium` แล้วให้ทำต่อบน branch เดิม
+- เพิ่มโค้ดกิจกรรม หลักฐานการส่งมอบ รายงานแยกล็อต/BBD และรายละเอียดสินค้าแล้ว
+- migration สองไฟล์ขึ้นเฉพาะ dev แล้ว และสร้าง types จากฐานข้อมูลจริง
+- lint, TypeScript, Unit 1,199 เทสต์ และ build ผ่าน; SQL เคยผ่าน 48 ไฟล์ก่อนเพิ่ม assertion ล่าสุด
+- E2E ยังไม่ได้เริ่มแม้แต่เทสต์เดียว เพราะ Playwright ขาด Chromium
+- มีบั๊กค้าง: รายงานลูกค้ายังพึ่งสวิตช์ Portal ต้องแก้ด้วย migration ใหม่และทดสอบซ้ำ
+- งานยังไม่ครบตาม prompt; ไม่ได้ push หรือแก้ข้อมูลเดิมของผู้ใช้

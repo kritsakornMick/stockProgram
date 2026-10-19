@@ -220,7 +220,7 @@ describe("shipment template", () => {
     await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
     const sheet = workbook.worksheets[0];
     const header = (sheet?.getRow(1).values as unknown[]).slice(1);
-    expect(header).toEqual(HEADER);
+    expect(header).toEqual([...HEADER, "กิจกรรม"]);
     expect(sheet?.rowCount).toBe(2);
   });
 
@@ -413,6 +413,8 @@ const ROW: ShipmentRow = {
   sortKey: "k",
   issueId: ID,
   issueNo: "GI-1",
+  activityRef: "กิจกรรมทดสอบ",
+  proofCount: 0,
   createdAt: "2026-10-01T03:00:00Z",
   customerId: ID,
   customerCode: "C1",
@@ -470,6 +472,8 @@ describe("shipment exports", () => {
     const portal: PortalShipmentRow = {
       sortKey: ROW.sortKey,
       issueNo: ROW.issueNo,
+      activityRef: ROW.activityRef,
+      proofCount: ROW.proofCount,
       createdAt: ROW.createdAt,
       recipientName: ROW.recipientName,
       recipientPhone: ROW.recipientPhone,
