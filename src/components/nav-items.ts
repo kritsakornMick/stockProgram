@@ -7,6 +7,7 @@ import {
   HistoryIcon,
   ReceiptTextIcon,
   InboxIcon,
+  LayoutDashboardIcon,
   PackageIcon,
   PrinterIcon,
   ScanLineIcon,
@@ -24,8 +25,9 @@ import {
 import type { AppRole } from "@/lib/access";
 import type { FeatureKey, Features } from "@/lib/features";
 
-// The staff navigation of the simple SKU flow (docs/DESIGN.md v2.4): สินค้า, รับสินค้า, ส่งของออก,
-// สต็อกคงเหลือ, รายงาน, and one "เพิ่มเติม" menu. The dashboard is the logo/home link, not an item.
+// The staff navigation of the simple SKU flow (docs/DESIGN.md v2.4): Dashboard, สินค้า, รับสินค้า,
+// ส่งของออก, สต็อกคงเหลือ, รายงาน, and one "เพิ่มเติม" menu. The logo links to the dashboard too, and
+// the dashboard is also the first item of the list.
 // What the simple flow does not use is hidden: it is not in the menu (its pages stay in the code and
 // can be opened by address). The larger features come back in "เพิ่มเติม" when an admin switches
 // them on under ตั้งค่า.
@@ -43,6 +45,12 @@ export type NavItem = {
 export type StaffNav = { main: NavItem[]; more: NavItem[] };
 
 const MAIN: NavItem[] = [
+  {
+    href: "/dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboardIcon,
+    prefixes: ["/dashboard"],
+  },
   {
     href: "/products",
     label: "สินค้า",

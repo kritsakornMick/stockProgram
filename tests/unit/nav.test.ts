@@ -22,6 +22,7 @@ const SIMPLE: Features = {
 };
 
 const MAIN_LABELS = [
+  "Dashboard",
   "สินค้า",
   "รับสินค้า",
   "ส่งของออก",
@@ -48,7 +49,7 @@ for (let mask = 0; mask < 512; mask++) {
 
 describe("staff navigation of the simple flow", () => {
   it.each(COMBINATIONS)(
-    "has the 5 main items whatever the switches are (%o)",
+    "has the 6 main items (Dashboard first) whatever the switches are (%o)",
     (features) => {
       for (const role of ["staff", "admin"] as const) {
         expect(buildStaffNav(role, features).main.map((i) => i.label)).toEqual(
@@ -187,6 +188,7 @@ describe("activeNav", () => {
   const nav = buildStaffNav("admin", { ...ALL_FEATURES_ON });
 
   it("finds the main item of a page", () => {
+    expect(activeNav("/dashboard", nav).main).toBe("/dashboard");
     expect(activeNav("/products", nav).main).toBe("/products");
     expect(activeNav("/products/abc/edit", nav).main).toBe("/products");
     expect(activeNav("/receiving/quick", nav).main).toBe("/receiving/quick");
@@ -208,8 +210,7 @@ describe("activeNav", () => {
     expect(activeNav("/orders", nav).more).toBe("/orders");
   });
 
-  it("no item for the dashboard or an unknown path", () => {
-    expect(activeNav("/dashboard", nav)).toEqual({ main: null, more: null });
+  it("no item for an unknown path", () => {
     expect(activeNav("/nothing", nav)).toEqual({ main: null, more: null });
   });
 });

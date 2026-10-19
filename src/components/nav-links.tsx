@@ -50,7 +50,7 @@ function NavLink({
   );
 }
 
-// "เพิ่มเติม": the one menu for everything that is not one of the six everyday items. It opens
+// "เพิ่มเติม": the one menu for everything that is not one of the everyday items. It opens
 // inline (no modal) and stays open on a page that belongs to it.
 function MoreMenu({
   items,
@@ -104,7 +104,7 @@ function MoreMenu({
   );
 }
 
-// Sidebar list for desktop (DESIGN v2.1.4): six items, then "เพิ่มเติม", on the deep teal bar. The
+// Sidebar list for desktop (DESIGN v2.1.4): the everyday items (Dashboard first), then "เพิ่มเติม", on the deep teal bar. The
 // active item has a lighter teal background, white bold text and a 4px bronze bar on the left.
 export function SidebarNav({ role }: { role: AppRole }) {
   const pathname = usePathname();
@@ -131,7 +131,8 @@ function isCurrent(pathname: string, href: string): boolean {
 }
 
 // Phone navigation (DESIGN v2.4): a bottom bar with รับสินค้า, ส่งของออก, สต็อก and เมนู. The
-// menu opens an inline panel with the six items, "เพิ่มเติม" and the extra slot (sign out).
+// bar holds quick actions only, so the main items (Dashboard first) live in the menu panel and the
+// bar stays four wide. The panel has the main items, "เพิ่มเติม" and the extra slot (sign out).
 export function BottomNav({
   role,
   menuFooter,
