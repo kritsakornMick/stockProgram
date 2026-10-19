@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-// The report tables (portal and staff reports). On a desktop: a white card, a sticky header (from 1024px, where the
-// table fits the page and nothing has to scroll sideways), comfortable 48px+ rows with a soft hover.
+// The report tables (portal and staff reports). On a desktop: a white card, comfortable 48px+ rows
+// with a soft hover, and a header that sticks to the top of the window from 1280px, where every table
+// fits the page (below that a wide table scrolls sideways inside its card, so it cannot stick).
 // Below 768px every row becomes a card of its own, laid out by the row's own grid classes, so the
 // main information never needs sideways scrolling. One DOM for both sizes.
 
@@ -54,7 +55,7 @@ export function ResponsiveTable({
   minWidth: string;
 }) {
   return (
-    <div className="md:overflow-x-auto md:rounded-xl md:border md:border-border md:bg-card lg:overflow-visible">
+    <div className="md:overflow-x-auto md:rounded-xl md:border md:border-border md:bg-card xl:overflow-visible">
       <table
         className={cn("block w-full text-left text-[14px] md:table", minWidth)}
         data-testid={testId}

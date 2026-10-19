@@ -91,7 +91,7 @@ async function ship(
       p_lines: lines,
       p_note: "",
       p_idempotency_key: randomUUID(),
-      p_activity_ref: activity,
+      p_activity_ref: activity ?? undefined,
     }),
   );
   return { id: created.issue_id, no: created.issue_no };
@@ -339,6 +339,19 @@ test("portal screenshots", async ({ browser }, testInfo) => {
         );
         await expect(page.getByTestId("shipment-proofs")).toBeVisible();
         await shoot(page, size.name, "shipment-detail");
+        if (mode === "after" && r2Configured) {
+          // The large view of a proof photo (added by the portal-ui work).
+          await page
+            .getByRole("button", { name: "ดูหลักฐาน 1 ขนาดใหญ่" })
+            .click();
+          await expect(page.getByTestId("proof-lightbox")).toBeVisible();
+          await settle(page);
+          await page.screenshot({
+            path: `docs/screenshots/portal-ui/${mode}/shipment-proof-lightbox-${size.name}.png`,
+          });
+          await page.keyboard.press("Escape");
+          await expect(page.getByTestId("proof-lightbox")).toHaveCount(0);
+        }
         await page.goto("/portal/shipment-lines");
         await expect(page.getByTestId("shipment-lines-report")).toBeVisible();
         await shoot(page, size.name, "shipment-lines");
