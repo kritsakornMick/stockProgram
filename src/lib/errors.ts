@@ -145,6 +145,8 @@ export const ERROR_MESSAGES = {
     "ย้อนสถานะกลับเป็น จัดส่งแล้ว ได้ภายในวันที่เปลี่ยนสถานะเท่านั้น",
   SHIPMENT_NOT_PENDING: "ยกเลิกได้เฉพาะรายการที่ยังเป็น รอส่ง",
   SKU_NOT_FOUND: "ไม่พบรหัสสินค้านี้ของเจ้าของสินค้ารายนี้",
+  TRACKING_ALREADY_USED:
+    "เลขพัสดุนี้ถูกใช้กับรายการส่งอื่นแล้ว กรุณาตรวจเลขที่สแกน",
   // read-only demo accounts
   DEMO_READ_ONLY: "โหมดตัวอย่าง ดูได้อย่างเดียว ไม่สามารถบันทึกหรือแก้ไขข้อมูล",
   UNKNOWN: "เกิดข้อผิดพลาด กรุณาลองใหม่",
@@ -181,6 +183,7 @@ const DETAIL_CODES: readonly ErrorCode[] = [
   "PRODUCT_INACTIVE",
   "COUNT_ALREADY_OPEN",
   "UNCOUNTED_LINES",
+  "TRACKING_ALREADY_USED",
 ];
 
 // A detail that starts with "row N" names the row of an import or expected list that failed.

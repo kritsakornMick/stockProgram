@@ -1821,6 +1821,74 @@ export type Database = {
           },
         ];
       };
+      shipment_events: {
+        Row: {
+          carrier: string | null;
+          code: string;
+          created_at: string;
+          created_by: string | null;
+          customer_id: string;
+          id: string;
+          issue_id: string;
+          location: string | null;
+          message: string | null;
+          occurred_at: string;
+          raw: Json | null;
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          carrier?: string | null;
+          code: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id: string;
+          id?: string;
+          issue_id: string;
+          location?: string | null;
+          message?: string | null;
+          occurred_at: string;
+          raw?: Json | null;
+          source: string;
+        };
+        Update: {
+          carrier?: string | null;
+          code?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string;
+          id?: string;
+          issue_id?: string;
+          location?: string | null;
+          message?: string | null;
+          occurred_at?: string;
+          raw?: Json | null;
+          source?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "shipment_events_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shipment_events_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+          {
+            foreignKeyName: "shipment_events_issue_id_fkey";
+            columns: ["issue_id"];
+            isOneToOne: false;
+            referencedRelation: "outbound_issues";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       shipment_proofs: {
         Row: {
           content_type: string;
@@ -2870,6 +2938,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      import_shipment_tracking: {
+        Args: { p_idempotency_key: string; p_rows: Json };
+        Returns: Json;
+      };
       import_shipments: {
         Args: {
           p_customer_id: string;
@@ -2891,6 +2963,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      ingest_carrier_events: { Args: { p_events: Json }; Returns: Json };
       issue_stock: {
         Args: {
           p_allocations: Json;
@@ -3058,6 +3131,16 @@ export type Database = {
           total_ea_on_hand: number;
         }[];
       };
+      portal_shipment_events: {
+        Args: { p_issue_no: string };
+        Returns: {
+          carrier: string;
+          code: string;
+          location: string;
+          message: string;
+          occurred_at: string;
+        }[];
+      };
       portal_shipment_lines: {
         Args: {
           p_cursor?: string;
@@ -3131,6 +3214,7 @@ export type Database = {
           sort_key: string;
         }[];
       };
+      preview_shipment_tracking: { Args: { p_rows: Json }; Returns: Json };
       product_prices: {
         Args: { p_product_ids: string[] };
         Returns: {
@@ -3698,6 +3782,21 @@ export type Database = {
           p_warehouse_id: string;
         };
         Returns: Json;
+      };
+      shipment_events_list: {
+        Args: { p_issue_id: string };
+        Returns: {
+          carrier: string;
+          code: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          location: string;
+          message: string;
+          occurred_at: string;
+          raw: Json;
+          source: string;
+        }[];
       };
       shipments_list: {
         Args: {
