@@ -158,7 +158,8 @@ begin
   perform tests.assert_ledger_consistent();
   perform tests.assert_cost_consistent();
 
-  -- Neither report needs portal/advanced-tools or any optional workflow switch. Lots/serials
+  -- The staff report needs no optional switch; the portal report follows feature_portal like
+  -- every other portal function. Lots/serials
   -- cannot be disabled while stock uses them (FEATURE_IN_USE), so retain those stock invariants.
   update public.app_settings s set value='false'::jsonb
     where s.key in ('feature_portal','feature_advanced_tools','feature_orders','feature_counts',
@@ -167,7 +168,11 @@ begin
   perform tests.assert_eq((select count(*) from public.report_shipment_lines(a,null,null,null,'กิจกรรมทดสอบ')),2::bigint,'staff report independent of switches');
   perform tests.logout();
   perform tests.login_as(ua);
-  perform tests.assert_eq((select count(*) from public.portal_shipment_lines(null,null,null,'กิจกรรมทดสอบ')),2::bigint,'portal report independent of switches');
+  perform tests.assert_throws('select public.portal_shipment_lines()','FEATURE_DISABLED');
+  perform tests.logout();
+  update public.app_settings s set value='true'::jsonb where s.key='feature_portal';
+  perform tests.login_as(ua);
+  perform tests.assert_eq((select count(*) from public.portal_shipment_lines(null,null,null,'กิจกรรมทดสอบ')),2::bigint,'portal report needs only the portal switch');
   perform tests.logout();
 end;
 $$;

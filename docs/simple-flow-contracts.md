@@ -296,7 +296,9 @@ are retained because those switches cannot be disabled while stock uses them.
 `report_shipment_lines(p_customer_id uuid default null, p_from date default null, p_to date default null,
 p_status text default null, p_search text default null, p_cursor text default null, p_limit integer default 200)`:
 staff only. `portal_shipment_lines(p_from, p_to, p_status, p_search, p_cursor, p_limit)` has the same defaults,
-requires an active customer and derives its customer id from the session. No feature switch for either.
+requires an active customer and derives its customer id from the session. The staff report needs no
+feature switch; the portal report follows `feature_portal` like every other portal function
+(`FEATURE_DISABLED` when it is off; migration `20261019090004`).
 
 Exact staff columns, in order: `sort_key, issue_no, shipped_date, delivery_status, delivered_at, carrier,
 carrier_tracking_no, delivery_doc_no, recipient_name, recipient_phone, recipient_address, recipient_postcode,
