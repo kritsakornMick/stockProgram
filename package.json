@@ -13,6 +13,7 @@
     "test:db": "tsx scripts/run-db-tests.ts",
     "test:conc": "tsx scripts/run-concurrency-tests.ts",
     "test:e2e": "playwright test",
+    "test:e2e:demo": "playwright test --config playwright.demo.config.ts",
     "test:e2e:prod": "tsx scripts/run-e2e-prod.ts",
     "db:push": "tsx scripts/db-push.ts",
     "db:types": "tsx scripts/db-types.ts",
