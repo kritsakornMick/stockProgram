@@ -65,6 +65,558 @@ export type Database = {
         };
         Relationships: [];
       };
+      consumer_access_log: {
+        Row: {
+          action: string;
+          at: string;
+          batch_id: string | null;
+          consumer_id: string | null;
+          customer_id: string;
+          id: number;
+          reason: string | null;
+          row_count: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          at?: string;
+          batch_id?: string | null;
+          consumer_id?: string | null;
+          customer_id: string;
+          id?: never;
+          reason?: string | null;
+          row_count?: number;
+          user_id?: string;
+        };
+        Update: {
+          action?: string;
+          at?: string;
+          batch_id?: string | null;
+          consumer_id?: string | null;
+          customer_id?: string;
+          id?: never;
+          reason?: string | null;
+          row_count?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consumer_access_log_batch_id_customer_id_fkey";
+            columns: ["batch_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumer_import_batches";
+            referencedColumns: ["id", "customer_id"];
+          },
+          {
+            foreignKeyName: "consumer_access_log_consumer_id_customer_id_fkey";
+            columns: ["consumer_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumers";
+            referencedColumns: ["id", "customer_id"];
+          },
+          {
+            foreignKeyName: "consumer_access_log_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "consumer_access_log_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+        ];
+      };
+      consumer_changes: {
+        Row: {
+          batch_id: string | null;
+          changed_at: string;
+          changed_by: string;
+          consumer_id: string;
+          customer_id: string;
+          field: string;
+          id: number;
+          new_value: string | null;
+          old_value: string | null;
+          reason: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch_id?: string | null;
+          changed_at?: string;
+          changed_by?: string;
+          consumer_id: string;
+          customer_id: string;
+          field: string;
+          id?: never;
+          new_value?: string | null;
+          old_value?: string | null;
+          reason?: string | null;
+        };
+        Update: {
+          batch_id?: string | null;
+          changed_at?: string;
+          changed_by?: string;
+          consumer_id?: string;
+          customer_id?: string;
+          field?: string;
+          id?: never;
+          new_value?: string | null;
+          old_value?: string | null;
+          reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consumer_changes_batch_id_customer_id_fkey";
+            columns: ["batch_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumer_import_batches";
+            referencedColumns: ["id", "customer_id"];
+          },
+          {
+            foreignKeyName: "consumer_changes_consumer_id_customer_id_fkey";
+            columns: ["consumer_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumers";
+            referencedColumns: ["id", "customer_id"];
+          },
+        ];
+      };
+      consumer_import_batches: {
+        Row: {
+          batch_no: string;
+          channel: string;
+          channel_type: string;
+          committed_at: string | null;
+          committed_by: string | null;
+          created_at: string;
+          created_by: string;
+          customer_id: string;
+          file_name: string | null;
+          id: string;
+          occurred_at: string;
+          rows_duplicate_in_file: number;
+          rows_invalid: number;
+          rows_new: number;
+          rows_review: number;
+          rows_skipped: number;
+          rows_total: number;
+          rows_update: number;
+          source_note: string | null;
+          status: string;
+          tag_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch_no: string;
+          channel: string;
+          channel_type: string;
+          committed_at?: string | null;
+          committed_by?: string | null;
+          created_at?: string;
+          created_by?: string;
+          customer_id: string;
+          file_name?: string | null;
+          id?: string;
+          occurred_at?: string;
+          rows_duplicate_in_file?: number;
+          rows_invalid?: number;
+          rows_new?: number;
+          rows_review?: number;
+          rows_skipped?: number;
+          rows_total?: number;
+          rows_update?: number;
+          source_note?: string | null;
+          status?: string;
+          tag_id?: string | null;
+        };
+        Update: {
+          batch_no?: string;
+          channel?: string;
+          channel_type?: string;
+          committed_at?: string | null;
+          committed_by?: string | null;
+          created_at?: string;
+          created_by?: string;
+          customer_id?: string;
+          file_name?: string | null;
+          id?: string;
+          occurred_at?: string;
+          rows_duplicate_in_file?: number;
+          rows_invalid?: number;
+          rows_new?: number;
+          rows_review?: number;
+          rows_skipped?: number;
+          rows_total?: number;
+          rows_update?: number;
+          source_note?: string | null;
+          status?: string;
+          tag_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consumer_import_batches_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "consumer_import_batches_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+          {
+            foreignKeyName: "consumer_import_batches_tag_id_customer_id_fkey";
+            columns: ["tag_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumer_tags";
+            referencedColumns: ["id", "customer_id"];
+          },
+        ];
+      };
+      consumer_import_rows: {
+        Row: {
+          batch_id: string;
+          candidate_ids: string[];
+          customer_id: string;
+          decision: string;
+          decision_consumer_id: string | null;
+          duplicate_of: number | null;
+          email: string | null;
+          issues: string[];
+          match: string | null;
+          matched_consumer_id: string | null;
+          name: string | null;
+          phone: string | null;
+          raw_email: string | null;
+          raw_name: string | null;
+          raw_phone: string | null;
+          result_consumer_id: string | null;
+          row_no: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch_id: string;
+          candidate_ids?: string[];
+          customer_id: string;
+          decision?: string;
+          decision_consumer_id?: string | null;
+          duplicate_of?: number | null;
+          email?: string | null;
+          issues?: string[];
+          match?: string | null;
+          matched_consumer_id?: string | null;
+          name?: string | null;
+          phone?: string | null;
+          raw_email?: string | null;
+          raw_name?: string | null;
+          raw_phone?: string | null;
+          result_consumer_id?: string | null;
+          row_no: number;
+        };
+        Update: {
+          batch_id?: string;
+          candidate_ids?: string[];
+          customer_id?: string;
+          decision?: string;
+          decision_consumer_id?: string | null;
+          duplicate_of?: number | null;
+          email?: string | null;
+          issues?: string[];
+          match?: string | null;
+          matched_consumer_id?: string | null;
+          name?: string | null;
+          phone?: string | null;
+          raw_email?: string | null;
+          raw_name?: string | null;
+          raw_phone?: string | null;
+          result_consumer_id?: string | null;
+          row_no?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consumer_import_rows_batch_id_customer_id_fkey";
+            columns: ["batch_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumer_import_batches";
+            referencedColumns: ["id", "customer_id"];
+          },
+          {
+            foreignKeyName: "consumer_import_rows_decision_consumer_id_customer_id_fkey";
+            columns: ["decision_consumer_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumers";
+            referencedColumns: ["id", "customer_id"];
+          },
+          {
+            foreignKeyName: "consumer_import_rows_matched_consumer_id_customer_id_fkey";
+            columns: ["matched_consumer_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumers";
+            referencedColumns: ["id", "customer_id"];
+          },
+          {
+            foreignKeyName: "consumer_import_rows_result_consumer_id_customer_id_fkey";
+            columns: ["result_consumer_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumers";
+            referencedColumns: ["id", "customer_id"];
+          },
+        ];
+      };
+      consumer_tag_links: {
+        Row: {
+          batch_id: string | null;
+          consumer_id: string;
+          customer_id: string;
+          tag_id: string;
+          tagged_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch_id?: string | null;
+          consumer_id: string;
+          customer_id: string;
+          tag_id: string;
+          tagged_at?: string;
+        };
+        Update: {
+          batch_id?: string | null;
+          consumer_id?: string;
+          customer_id?: string;
+          tag_id?: string;
+          tagged_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consumer_tag_links_batch_id_customer_id_fkey";
+            columns: ["batch_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumer_import_batches";
+            referencedColumns: ["id", "customer_id"];
+          },
+          {
+            foreignKeyName: "consumer_tag_links_consumer_id_customer_id_fkey";
+            columns: ["consumer_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumers";
+            referencedColumns: ["id", "customer_id"];
+          },
+          {
+            foreignKeyName: "consumer_tag_links_tag_id_customer_id_fkey";
+            columns: ["tag_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumer_tags";
+            referencedColumns: ["id", "customer_id"];
+          },
+        ];
+      };
+      consumer_tags: {
+        Row: {
+          created_at: string;
+          customer_id: string;
+          ends_on: string | null;
+          id: string;
+          kind: string;
+          name: string;
+          starts_on: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          customer_id: string;
+          ends_on?: string | null;
+          id?: string;
+          kind: string;
+          name: string;
+          starts_on?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string;
+          ends_on?: string | null;
+          id?: string;
+          kind?: string;
+          name?: string;
+          starts_on?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consumer_tags_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "consumer_tags_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+        ];
+      };
+      consumer_touches: {
+        Row: {
+          batch_id: string | null;
+          changed_fields: string[];
+          channel: string;
+          channel_type: string;
+          consumer_id: string;
+          customer_id: string;
+          id: number;
+          occurred_at: string;
+          result: string;
+          tag_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch_id?: string | null;
+          changed_fields?: string[];
+          channel: string;
+          channel_type: string;
+          consumer_id: string;
+          customer_id: string;
+          id?: never;
+          occurred_at?: string;
+          result: string;
+          tag_id?: string | null;
+        };
+        Update: {
+          batch_id?: string | null;
+          changed_fields?: string[];
+          channel?: string;
+          channel_type?: string;
+          consumer_id?: string;
+          customer_id?: string;
+          id?: never;
+          occurred_at?: string;
+          result?: string;
+          tag_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consumer_touches_batch_id_customer_id_fkey";
+            columns: ["batch_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumer_import_batches";
+            referencedColumns: ["id", "customer_id"];
+          },
+          {
+            foreignKeyName: "consumer_touches_consumer_id_customer_id_fkey";
+            columns: ["consumer_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumers";
+            referencedColumns: ["id", "customer_id"];
+          },
+          {
+            foreignKeyName: "consumer_touches_tag_id_customer_id_fkey";
+            columns: ["tag_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumer_tags";
+            referencedColumns: ["id", "customer_id"];
+          },
+        ];
+      };
+      consumers: {
+        Row: {
+          created_at: string;
+          created_batch_id: string | null;
+          customer_id: string;
+          email: string | null;
+          erased_at: string | null;
+          first_channel: string;
+          first_channel_type: string;
+          first_tag_id: string | null;
+          full_name: string | null;
+          id: string;
+          member_no: string;
+          merged_into: string | null;
+          name_match_pairs: number[] | null;
+          phone: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_batch_id?: string | null;
+          customer_id: string;
+          email?: string | null;
+          erased_at?: string | null;
+          first_channel: string;
+          first_channel_type: string;
+          first_tag_id?: string | null;
+          full_name?: string | null;
+          id?: string;
+          member_no: string;
+          merged_into?: string | null;
+          name_match_pairs?: never;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_batch_id?: string | null;
+          customer_id?: string;
+          email?: string | null;
+          erased_at?: string | null;
+          first_channel?: string;
+          first_channel_type?: string;
+          first_tag_id?: string | null;
+          full_name?: string | null;
+          id?: string;
+          member_no?: string;
+          merged_into?: string | null;
+          name_match_pairs?: never;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consumers_created_batch_id_customer_id_fkey";
+            columns: ["created_batch_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumer_import_batches";
+            referencedColumns: ["id", "customer_id"];
+          },
+          {
+            foreignKeyName: "consumers_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "consumers_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "v_stock_on_hand";
+            referencedColumns: ["customer_id"];
+          },
+          {
+            foreignKeyName: "consumers_first_tag_id_customer_id_fkey";
+            columns: ["first_tag_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumer_tags";
+            referencedColumns: ["id", "customer_id"];
+          },
+          {
+            foreignKeyName: "consumers_merged_into_customer_id_fkey";
+            columns: ["merged_into", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "consumers";
+            referencedColumns: ["id", "customer_id"];
+          },
+        ];
+      };
       cost_pools: {
         Row: {
           avg_unit_cost: number | null;
@@ -1333,6 +1885,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          consumer_access: boolean;
           created_at: string;
           customer_id: string | null;
           full_name: string;
@@ -1345,6 +1898,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          consumer_access?: boolean;
           created_at?: string;
           customer_id?: string | null;
           full_name?: string;
@@ -1356,6 +1910,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          consumer_access?: boolean;
           created_at?: string;
           customer_id?: string | null;
           full_name?: string;
@@ -2693,6 +3248,160 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      consumer_access_log_export: {
+        Args: { p_customer_id: string; p_reason: string };
+        Returns: Json;
+      };
+      consumer_access_logs: {
+        Args: { p_customer_id: string; p_limit?: number };
+        Returns: Json;
+      };
+      consumer_capabilities: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      consumer_duplicate_candidates: {
+        Args: { p_customer_id: string; p_limit?: number };
+        Returns: Json;
+      };
+      consumer_erase: {
+        Args: { p_id: string; p_idempotency_key: string; p_reason: string };
+        Returns: Json;
+      };
+      consumer_export: {
+        Args: {
+          p_channel: string;
+          p_customer_id: string;
+          p_from: string;
+          p_reason: string;
+          p_reveal?: boolean;
+          p_tag_id: string;
+          p_to: string;
+        };
+        Returns: Json;
+      };
+      consumer_get: { Args: { p_id: string }; Returns: Json };
+      consumer_import_add_rows: {
+        Args: { p_batch_id: string; p_idempotency_key: string; p_rows: Json };
+        Returns: Json;
+      };
+      consumer_import_check: {
+        Args: { p_batch_id: string; p_idempotency_key: string };
+        Returns: Json;
+      };
+      consumer_import_commit: {
+        Args: { p_batch_id: string; p_idempotency_key: string };
+        Returns: Json;
+      };
+      consumer_import_decide: {
+        Args: {
+          p_batch_id: string;
+          p_consumer_id: string;
+          p_decision: string;
+          p_idempotency_key: string;
+          p_row_no: number;
+        };
+        Returns: Json;
+      };
+      consumer_import_detail: {
+        Args: {
+          p_after?: number;
+          p_batch_id: string;
+          p_limit?: number;
+          p_match?: string;
+        };
+        Returns: Json;
+      };
+      consumer_import_discard: {
+        Args: { p_batch_id: string; p_idempotency_key: string };
+        Returns: Json;
+      };
+      consumer_import_start: {
+        Args: {
+          p_channel: string;
+          p_channel_type: string;
+          p_customer_id: string;
+          p_file_name: string;
+          p_idempotency_key: string;
+          p_occurred_at?: string;
+          p_source_note: string;
+          p_tag_id: string;
+        };
+        Returns: Json;
+      };
+      consumer_merge: {
+        Args: {
+          p_idempotency_key: string;
+          p_keep_id: string;
+          p_merge_id: string;
+          p_reason: string;
+        };
+        Returns: Json;
+      };
+      consumer_purge_customer: {
+        Args: {
+          p_confirm_code: string;
+          p_customer_id: string;
+          p_idempotency_key: string;
+          p_reason: string;
+        };
+        Returns: Json;
+      };
+      consumer_report: {
+        Args: {
+          p_channel?: string;
+          p_customer_id: string;
+          p_from: string;
+          p_tag_id?: string;
+          p_to: string;
+        };
+        Returns: Json;
+      };
+      consumer_reveal: {
+        Args: { p_id: string; p_reason: string };
+        Returns: Json;
+      };
+      consumer_search: {
+        Args: {
+          p_channel?: string;
+          p_cursor?: string;
+          p_customer_id: string;
+          p_from?: string;
+          p_limit?: number;
+          p_tag_id?: string;
+          p_text?: string;
+          p_to?: string;
+        };
+        Returns: Json;
+      };
+      consumer_tag_save: {
+        Args: {
+          p_customer_id: string;
+          p_ends_on: string;
+          p_id: string;
+          p_idempotency_key: string;
+          p_kind: string;
+          p_name: string;
+          p_starts_on: string;
+        };
+        Returns: Json;
+      };
+      consumer_tags_list: { Args: { p_customer_id?: string }; Returns: Json };
+      consumer_upsert: {
+        Args: {
+          p_channel?: string;
+          p_channel_type?: string;
+          p_consumer_id: string;
+          p_customer_id: string;
+          p_email: string;
+          p_full_name: string;
+          p_idempotency_key: string;
+          p_phone: string;
+          p_reason: string;
+          p_tag_ids: string[];
+        };
+        Returns: Json;
+      };
       count_lines_review: {
         Args: { p_count_id: string };
         Returns: {
@@ -3734,6 +4443,14 @@ export type Database = {
           source: string;
           status: Database["public"]["Enums"]["serial_status"];
         }[];
+      };
+      set_consumer_access: {
+        Args: {
+          p_allowed: boolean;
+          p_idempotency_key: string;
+          p_user_id: string;
+        };
+        Returns: Json;
       };
       set_receipt_expected: {
         Args: {

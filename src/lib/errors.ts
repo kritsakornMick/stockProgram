@@ -3,6 +3,13 @@ import { logger } from "@/lib/logger";
 // Registry of application error codes (docs/STANDARDS.md §5.11). Every code a database
 // function raises (`raise exception ... message = 'CODE'`) must be listed here with a Thai message.
 export const ERROR_MESSAGES = {
+  CONSUMER_BATCH_CLOSED: "ชุดนำเข้านี้ปิดแล้ว กรุณาเริ่มชุดใหม่",
+  CONSUMER_REVIEW_PENDING: "กรุณาตัดสินใจทุกรายการที่ต้องตรวจสอบก่อนยืนยัน",
+  CONSUMER_DUPLICATE:
+    "ข้อมูลติดต่อซ้ำกับสมาชิกเดิม กรุณาตรวจสอบและรวมรายการหรือข้าม",
+  CONSUMER_CONFIRM_REQUIRED: "กรุณาพิมพ์รหัสแบรนด์ให้ตรงเพื่อยืนยันลบข้อมูล",
+  CONSUMER_EXPORT_LIMIT:
+    "ส่งออกได้ครั้งละไม่เกิน 50,000 สมาชิกหรือเส้นทาง กรุณาลดช่วงวันที่",
   PROOF_LIMIT: "แนบหลักฐานได้สูงสุด 5 ไฟล์ต่อรายการส่ง",
   FORBIDDEN: "คุณไม่มีสิทธิ์ทำรายการนี้",
   IDEMPOTENCY_CONFLICT:

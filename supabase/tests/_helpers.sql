@@ -572,7 +572,7 @@ update public.app_settings set value = 'true'::jsonb where key = 'admin_mfa_requ
 update public.app_settings set value = 'true'::jsonb
  where key in (
    'feature_lots', 'feature_serials', 'feature_invoice_receiving', 'feature_portal',
-   'feature_orders', 'feature_counts', 'feature_billing', 'feature_pack_sizes', 'feature_advanced_tools'
+   'feature_orders', 'feature_counts', 'feature_billing', 'feature_pack_sizes', 'feature_advanced_tools', 'feature_consumers'
  );
 
 -- The two numeric/boolean settings the owner may edit under /admin/settings are pinned to what
