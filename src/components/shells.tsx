@@ -129,7 +129,7 @@ export function StaffShell({
             >
               <BrandLockup />
             </Link>
-            <SidebarNav role={user.role} />
+            <SidebarNav role={user.role} consumerAccess={user.consumerAccess} />
           </aside>
         </div>
         <div className="flex min-w-0 flex-col">
@@ -159,6 +159,7 @@ export function StaffShell({
           </main>
         </div>
         <BottomNav
+          consumerAccess={user.consumerAccess}
           role={user.role}
           menuFooter={
             <div className="flex flex-col gap-2">

@@ -89,6 +89,7 @@ export function PortalView({
   initialData,
   nowIso,
   showOrders = false,
+  showConsumers = false,
   customerName = "",
   userName = "",
   attentionOnly = false,
@@ -97,6 +98,7 @@ export function PortalView({
   nowIso: string;
   // The orders and returns tabs belong to the "orders" feature switch.
   showOrders?: boolean;
+  showConsumers?: boolean;
   customerName?: string;
   userName?: string;
   // Only the products whose nearest lot is expired or near its BBD (the "ใกล้หมดอายุ" card).
@@ -291,6 +293,7 @@ export function PortalView({
       <PortalTabs
         active={params.tab}
         showOrders={showOrders}
+        showConsumers={showConsumers}
         hrefs={tabHrefs}
         counts={{ stock: k.skusWithStock }}
       />

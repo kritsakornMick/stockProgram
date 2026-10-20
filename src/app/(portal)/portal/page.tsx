@@ -128,6 +128,7 @@ async function Portal({
       initialData={loaded.data}
       nowIso={now.toISOString()}
       showOrders={features.orders}
+      showConsumers={features.consumers}
       customerName={customerName}
       userName={user.fullName}
       attentionOnly={params.tab === "stock" && raw.expiry === "soon"}

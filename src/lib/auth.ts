@@ -54,7 +54,9 @@ const readAccessFacts = cache(async (): Promise<AccessFacts> => {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("role, customer_id, full_name, must_change_password, is_demo")
+    .select(
+      "role, customer_id, full_name, must_change_password, is_demo, consumer_access",
+    )
     .eq("id", claims.sub)
     .maybeSingle();
 
@@ -80,6 +82,7 @@ const readAccessFacts = cache(async (): Promise<AccessFacts> => {
       fullName: profile.full_name,
       mustChangePassword: profile.must_change_password,
       isDemo: profile.is_demo,
+      consumerAccess: profile.consumer_access,
       aal,
       adminRights: hasAdminRights(profile.role, aal, settings),
     },

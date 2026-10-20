@@ -19,6 +19,7 @@ async function Tabs() {
     <PortalTabs
       active="shipment-lines"
       showOrders={features.orders}
+      showConsumers={features.consumers}
       className="mb-4"
     />
   );

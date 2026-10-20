@@ -16,7 +16,13 @@ import { formatNumber } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 export type PortalTabId =
-  "stock" | "received" | "shipments" | "shipment-lines" | "orders" | "returns";
+  | "stock"
+  | "received"
+  | "shipments"
+  | "shipment-lines"
+  | "orders"
+  | "returns"
+  | "consumers";
 
 const TABS: {
   id: PortalTabId;
@@ -24,6 +30,12 @@ const TABS: {
   href: string;
   icon: LucideIcon;
 }[] = [
+  {
+    id: "consumers",
+    label: "ฐานข้อมูลผู้บริโภค",
+    href: "/portal/consumers",
+    icon: ClipboardListIcon,
+  },
   {
     id: "stock",
     label: "สต็อกของฉัน",
@@ -69,12 +81,14 @@ const TABS: {
 export function PortalTabs({
   active,
   showOrders,
+  showConsumers = false,
   hrefs,
   counts,
   className,
 }: {
   active: PortalTabId;
   showOrders: boolean;
+  showConsumers?: boolean;
   // Links that keep the current filters (dates, search) when moving between the /portal tabs.
   hrefs?: Partial<Record<PortalTabId, string>>;
   // Counts that are already known without another query.
@@ -93,7 +107,9 @@ export function PortalTabs({
   }, [active]);
 
   const shown = TABS.filter(
-    (tab) => showOrders || (tab.id !== "orders" && tab.id !== "returns"),
+    (tab) =>
+      (tab.id !== "consumers" || showConsumers) &&
+      (showOrders || (tab.id !== "orders" && tab.id !== "returns")),
   );
   return (
     <nav aria-label="หมวดข้อมูล" className={cn("-mx-4 md:mx-0", className)}>

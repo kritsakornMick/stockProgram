@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 // fields are only hidden, so they are still sent with the form. One DOM for both sizes.
 export function FilterBar({
   action,
+  method = "get",
+  onSubmit,
   hidden,
   presets,
   fields,
@@ -23,6 +25,8 @@ export function FilterBar({
   className,
 }: {
   action: string;
+  method?: "get" | "post";
+  onSubmit?: import("react").FormEventHandler<HTMLFormElement>;
   // Hidden inputs that keep the other parameters (for example the tab).
   hidden?: ReactNode;
   // Quick date ranges (links), shown above the fields.
@@ -40,7 +44,8 @@ export function FilterBar({
   const [open, setOpen] = useState(false);
   return (
     <form
-      method="get"
+      method={method}
+      onSubmit={onSubmit}
       action={action}
       className={cn(
         "flex flex-col gap-3 rounded-xl border border-border bg-card p-3 md:p-4",

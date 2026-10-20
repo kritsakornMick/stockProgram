@@ -19,6 +19,7 @@ const SIMPLE: Features = {
   billing: false,
   packSizes: false,
   advancedTools: false,
+  consumers: false,
 };
 
 const MAIN_LABELS = [
@@ -30,9 +31,9 @@ const MAIN_LABELS = [
   "รายงาน",
 ];
 
-// every combination of the nine switches
+// Every combination of the ten switches.
 const COMBINATIONS: Features[] = [];
-for (let mask = 0; mask < 512; mask++) {
+for (let mask = 0; mask < 1024; mask++) {
   const bit = (index: number) => (mask & (1 << index)) !== 0;
   COMBINATIONS.push({
     lots: bit(0),
@@ -44,6 +45,7 @@ for (let mask = 0; mask < 512; mask++) {
     billing: bit(6),
     packSizes: bit(7),
     advancedTools: bit(8),
+    consumers: bit(9),
   });
 }
 
@@ -178,7 +180,7 @@ describe("feature switches", () => {
         invoice_receiving: true,
         portal: true,
       }),
-    ).toEqual(ALL_FEATURES_ON);
+    ).toEqual({ ...ALL_FEATURES_ON, consumers: false });
     expect(parseFeatures(null)).toEqual(ALL_FEATURES_ON);
     expect(parseFeatures({ lots: "yes" })).toEqual(ALL_FEATURES_ON);
   });

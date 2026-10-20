@@ -105,6 +105,7 @@ const featuresSchema = z.object({
   billing: checkbox,
   packSizes: checkbox,
   advancedTools: checkbox,
+  consumers: checkbox,
 });
 
 export async function updateFeaturesAction(

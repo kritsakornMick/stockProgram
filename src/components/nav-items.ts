@@ -186,12 +186,29 @@ const ADMIN: NavItem[] = [
 
 // The menu for a role and the feature switches. Admin items appear only for admins; an item that
 // needs a switched-off feature is not in the menu.
-export function buildStaffNav(role: AppRole, features: Features): StaffNav {
+export function buildStaffNav(
+  role: AppRole,
+  features: Features,
+  consumerAccess = false,
+): StaffNav {
   const visible = (item: NavItem) =>
     item.feature === undefined || features[item.feature];
   return {
     main: MAIN.filter(visible),
-    more: [...MORE, ...(role === "admin" ? ADMIN : [])].filter(visible),
+    more: [
+      ...MORE,
+      ...(features.consumers && (role === "admin" || consumerAccess)
+        ? [
+            {
+              href: "/consumers",
+              label: "ฐานข้อมูลผู้บริโภค",
+              icon: UsersIcon,
+              prefixes: ["/consumers"],
+            },
+          ]
+        : []),
+      ...(role === "admin" ? ADMIN : []),
+    ].filter(visible),
   };
 }
 

@@ -26,6 +26,7 @@ export const PINNED_FEATURES = {
   feature_billing: true,
   feature_pack_sizes: true,
   feature_advanced_tools: true,
+  feature_consumers: true,
 };
 
 // Sets the setting and returns the value it had (undefined when the row did not exist).

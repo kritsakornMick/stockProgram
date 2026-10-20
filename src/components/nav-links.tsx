@@ -106,10 +106,16 @@ function MoreMenu({
 
 // Sidebar list for desktop (DESIGN v2.1.4): the everyday items (Dashboard first), then "เพิ่มเติม", on the deep teal bar. The
 // active item has a lighter teal background, white bold text and a 4px bronze bar on the left.
-export function SidebarNav({ role }: { role: AppRole }) {
+export function SidebarNav({
+  role,
+  consumerAccess = false,
+}: {
+  role: AppRole;
+  consumerAccess?: boolean;
+}) {
   const pathname = usePathname();
   const features = useFeatures();
-  const nav = buildStaffNav(role, features);
+  const nav = buildStaffNav(role, features, consumerAccess);
   const active = activeNav(pathname, nav);
   return (
     <nav aria-label="เมนูหลัก" className="flex flex-col gap-1 px-3">
@@ -135,14 +141,16 @@ function isCurrent(pathname: string, href: string): boolean {
 // bar stays four wide. The panel has the main items, "เพิ่มเติม" and the extra slot (sign out).
 export function BottomNav({
   role,
+  consumerAccess = false,
   menuFooter,
 }: {
   role: AppRole;
+  consumerAccess?: boolean;
   menuFooter: ReactNode;
 }) {
   const pathname = usePathname();
   const features = useFeatures();
-  const nav = buildStaffNav(role, features);
+  const nav = buildStaffNav(role, features, consumerAccess);
   const active = activeNav(pathname, nav);
   const [open, setOpen] = useState(false);
   const hydrated = useHydrated();

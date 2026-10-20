@@ -17,6 +17,7 @@ export type Features = {
   billing: boolean;
   packSizes: boolean;
   advancedTools: boolean;
+  consumers: boolean;
 };
 
 export const ALL_FEATURES_ON: Features = {
@@ -29,6 +30,7 @@ export const ALL_FEATURES_ON: Features = {
   billing: true,
   packSizes: true,
   advancedTools: true,
+  consumers: true,
 };
 
 export type FeatureKey = keyof Features;
@@ -40,6 +42,12 @@ export const FEATURE_DEFINITIONS: {
   label: string;
   hint: string;
 }[] = [
+  {
+    key: "consumers",
+    setting: "feature_consumers",
+    label: "ฐานข้อมูลผู้บริโภค",
+    hint: "รายชื่อสมาชิก แคมเปญ เส้นทางสมาชิก และรายงาน เจ้าของสินค้าเห็นเฉพาะแบรนด์ตนเอง",
+  },
   {
     key: "lots",
     setting: "feature_lots",
@@ -107,6 +115,7 @@ const featuresSchema = z.object({
   billing: z.boolean().default(true),
   pack_sizes: z.boolean().default(true),
   advanced_tools: z.boolean().default(true),
+  consumers: z.boolean().default(false),
 });
 
 // The answer of the database function app_features(). Anything unreadable counts as "on": the
@@ -124,5 +133,6 @@ export function parseFeatures(data: unknown): Features {
     billing: parsed.data.billing,
     packSizes: parsed.data.pack_sizes,
     advancedTools: parsed.data.advanced_tools,
+    consumers: parsed.data.consumers,
   };
 }
