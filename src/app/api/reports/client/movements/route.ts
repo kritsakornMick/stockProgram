@@ -11,6 +11,7 @@ import { formatDateCe } from "@/lib/dates";
 import { exportFileName } from "@/lib/excel";
 import { daysBetween } from "@/lib/report-dates";
 import { createClient } from "@/lib/supabase/server";
+import { featureOffResponse } from "@/lib/feature-gate";
 
 const TYPE_LABELS: Record<string, string> = {
   receive: "Receive",
@@ -23,6 +24,8 @@ const TYPE_LABELS: Record<string, string> = {
 // client's field names (Material Code, BBD, Qty in EA, Activity, Date of receive, Invoice number
 // from the brand owner, Date of delivery, Delivery document).
 export async function GET(request: Request) {
+  const off = await featureOffResponse("advancedTools");
+  if (off) return off;
   const denied = await authorizeExport();
   if (denied) return denied;
 

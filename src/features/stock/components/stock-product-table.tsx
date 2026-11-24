@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { useFeatures } from "@/components/features-provider";
+import { ProductThumb } from "@/components/product-thumb";
 import { StatusBadge } from "@/components/status-badge";
 import { stockAtAction } from "@/features/stock/actions";
 import type { StockRow } from "@/features/stock/types";
@@ -32,6 +33,8 @@ export type ProductStockRow = {
   locationCount: number;
   packUom: string | null;
   packQtyPerUnit: number | null;
+  // A presigned link to the photo, or null (no photo, or photos are not set up).
+  imageUrl: string | null;
 };
 
 // The stock list, one row per product (docs/phase-3b F3, DESIGN v2.6): code and name, the owner
@@ -170,39 +173,49 @@ function ProductRow({
           </button>
         </td>
         <td className="max-w-[22rem] px-3 py-2.5">
-          <Link
-            href={`/products/${row.productId}`}
-            className="font-mono font-semibold hover:underline"
-            title={row.sku}
-          >
-            {row.sku}
-          </Link>
-          <span className="block truncate" title={row.name}>
-            {row.name}
-          </span>
-          <Link
-            href={`/stock/adjust?code=${encodeURIComponent(row.sku)}`}
-            className="mt-1 inline-flex min-h-8 items-center text-[13px] font-medium text-info hover:underline"
-            data-testid="stock-row-adjust"
-          >
-            ปรับยอด
-          </Link>
-          <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 md:hidden">
-            <OwnerChip code={row.customerCode} />
-            <span className="font-semibold tabular-nums">
-              {row.totalEa.toLocaleString("th-TH")} {row.unit}
-            </span>
-            {row.rowsWithoutCost > 0 ? (
-              <span data-testid="no-cost">
-                <StatusBadge status="cost.missing" />
+          <div className="flex items-start gap-3">
+            <ProductThumb
+              url={row.imageUrl}
+              alt={row.name}
+              zoomable
+              className="size-12"
+            />
+            <div className="min-w-0 flex-1">
+              <Link
+                href={`/products/${row.productId}`}
+                className="font-mono font-semibold hover:underline"
+                title={row.sku}
+              >
+                {row.sku}
+              </Link>
+              <span className="block truncate" title={row.name}>
+                {row.name}
               </span>
-            ) : (
-              <span className="tabular-nums" data-testid="row-value">
-                {formatAmount(row.valueThb)}
+              <Link
+                href={`/stock/adjust?code=${encodeURIComponent(row.sku)}`}
+                className="mt-1 inline-flex min-h-8 items-center text-[13px] font-medium text-info hover:underline"
+                data-testid="stock-row-adjust"
+              >
+                ปรับยอด
+              </Link>
+              <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 md:hidden">
+                <OwnerChip code={row.customerCode} />
+                <span className="font-semibold tabular-nums">
+                  {row.totalEa.toLocaleString("th-TH")} {row.unit}
+                </span>
+                {row.rowsWithoutCost > 0 ? (
+                  <span data-testid="no-cost">
+                    <StatusBadge status="cost.missing" />
+                  </span>
+                ) : (
+                  <span className="tabular-nums" data-testid="row-value">
+                    {formatAmount(row.valueThb)}
+                  </span>
+                )}
+                <StatusChips row={row} />
               </span>
-            )}
-            <StatusChips row={row} />
-          </span>
+            </div>
+          </div>
         </td>
         <td className="hidden px-3 py-2.5 md:table-cell">
           <OwnerChip code={row.customerCode} />

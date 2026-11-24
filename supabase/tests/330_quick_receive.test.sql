@@ -161,7 +161,8 @@ begin
   -- today's first scan opens a new receipt, the old one is not reused
   v_res := public.quick_receive(v_p, v_w, null, 2, null, null, null, null, gen_random_uuid());
   perform tests.assert(v_res ->> 'receipt_no' <> 'GR-TEST-OLD', 'a new day, a new receipt');
-  perform tests.assert_eq(public.close_stale_quick_receipts(), 1, 'the receipt of yesterday is closed');
+  -- (the dev database may hold other stale open quick receipts of real use: count at least ours)
+  perform tests.assert(public.close_stale_quick_receipts() >= 1, 'the receipt of yesterday is closed');
   perform tests.assert_eq(public.close_stale_quick_receipts(), 0, 'nothing more to close');
   perform tests.logout();
   perform tests.assert(

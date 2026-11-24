@@ -12,12 +12,18 @@ import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadProductImageUrls } from "@/features/products/images";
 import { ShipmentActions } from "@/features/shipments/components/shipment-actions";
+import { ShipmentActivity } from "@/features/shipments/components/shipment-activity";
+import { ShipmentEventsTimeline } from "@/features/shipments/components/shipment-events-timeline";
+import { loadShipmentEvents } from "@/features/shipments/events";
+import { ShipmentProofs } from "@/features/shipments/components/shipment-proofs";
+import { loadShipmentProofs } from "@/features/shipments/proof-queries";
+import { photosEnabled } from "@/lib/r2";
 import { loadShipment } from "@/features/shipments/queries";
 import { shipmentStatusKey } from "@/features/shipments/status";
 import type { ShipmentLine } from "@/features/shipments/types";
 import { createGuardedClient } from "@/lib/auth";
 import { carrierLabel, carrierTrackingUrl } from "@/lib/carriers";
-import { formatDateTime } from "@/lib/dates";
+import { formatDateTime, isBangkokToday } from "@/lib/dates";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = {
@@ -49,6 +55,10 @@ async function ShipmentView({
   if (!uuid.safeParse(id).success) notFound();
   const shipment = await loadShipment(id);
   if (!shipment) notFound();
+  const [proofs, events] = await Promise.all([
+    loadShipmentProofs(id),
+    loadShipmentEvents(id),
+  ]);
   const supabase = await createGuardedClient(["admin", "staff"]);
   const images = await loadProductImageUrls(
     supabase,
@@ -156,11 +166,42 @@ async function ShipmentView({
         ) : null}
       </dl>
 
+      <ShipmentActivity
+        key={shipment.activityRef}
+        issueId={id}
+        activityRef={shipment.activityRef}
+        cancelled={shipment.status === "cancelled"}
+      />
+
       <ShipmentActions
         issueId={shipment.issueId}
         status={shipment.status}
         carrier={shipment.carrier}
         tracking={shipment.carrierTrackingNo}
+        statusChangedToday={isBangkokToday(shipment.statusChangedAt)}
+      />
+
+      <section className="flex flex-col gap-3" data-testid="shipment-history">
+        <h2 className="text-[22px] font-semibold">ประวัติรายการส่ง</h2>
+        {events ? (
+          <ShipmentEventsTimeline
+            events={events}
+            status={shipment.status}
+            withSource
+          />
+        ) : (
+          <p className="text-muted-foreground">
+            อ่านประวัติไม่สำเร็จ กรุณาโหลดหน้านี้ใหม่
+          </p>
+        )}
+      </section>
+
+      <ShipmentProofs
+        issueId={id}
+        proofs={proofs}
+        editable
+        uploadEnabled={photosEnabled()}
+        cancelled={shipment.status === "cancelled"}
       />
 
       <section className="flex flex-col gap-3">

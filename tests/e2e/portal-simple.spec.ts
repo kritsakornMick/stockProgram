@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 
 import { storageStatePath } from "./auth-state";
+import { bangkokDate } from "./helpers";
 
 test.use({ storageState: storageStatePath("CUSTOMER_BRAND") });
 
@@ -29,15 +30,7 @@ test("the portal shows four KPIs without money and the stock by product with lot
   for (const id of ["total", "skus", "issued", "attention"]) {
     await expect(page.getByTestId(`portal-kpi-${id}`)).toBeVisible();
   }
-  for (const id of [
-    "value",
-    "sales",
-    "near",
-    "expired",
-    "received",
-    "issued",
-    "open",
-  ]) {
+  for (const id of ["value", "sales", "near", "expired", "received", "open"]) {
     await expect(page.getByTestId(`portal-kpi-${id}`)).toHaveCount(0);
   }
   await expect(page.getByTestId("portal-kpi-issued")).toContainText(
@@ -46,6 +39,11 @@ test("the portal shows four KPIs without money and the stock by product with lot
 
   const table = page.getByTestId("portal-stock-table");
   await expect(table).toBeVisible();
+  // Every product row starts with a thumbnail: the photo, or the box icon when it has none.
+  const productRows = table.locator("tbody > tr[data-expiry]");
+  const rowCount = await productRows.count();
+  expect(rowCount).toBeGreaterThan(0);
+  await expect(table.getByTestId("product-thumb")).toHaveCount(rowCount);
   // The label changes between "ดู" and "ซ่อน", so the button is found by its state attribute.
   const opener = table.locator("button[aria-expanded]").first();
   await expect(opener).toBeVisible();
@@ -122,10 +120,8 @@ test("the report tables and the Excel exports have no money column", async ({
   const table = page.getByTestId("portal-stock-table");
   await expect(table.locator("thead")).not.toContainText(/Value|บาท|Unit cost/);
 
-  const to = new Date().toISOString().slice(0, 10);
-  const from = new Date(Date.now() - 30 * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
+  const to = bangkokDate();
+  const from = bangkokDate(-30);
   const stock = await workbookText(page, "/api/portal/stock");
   const received = await workbookText(
     page,
@@ -141,6 +137,6 @@ test("the report tables and the Excel exports have no money column", async ({
   for (const text of [stock, received, shipments]) {
     expect(text).not.toMatch(/Unit cost|Value|THB|฿|ต้นทุน|มูลค่า|บาท/);
   }
-  // a customer file has no phone number column
-  expect(shipments).not.toContain("Phone");
+  // owner decision 2026-10-15: a customer sees the phone number of the recipient of its own shipments
+  expect(shipments).toContain("Phone");
 });

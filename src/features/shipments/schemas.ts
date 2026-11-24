@@ -56,6 +56,7 @@ export const createShipmentSchema = z
     recipient: recipientSchema,
     carrier: optionalText("ขนส่ง", 60),
     tracking: optionalText("เลขพัสดุ", 40),
+    activityRef: optionalText("กิจกรรม / แคมเปญ", 200),
     note: optionalText("หมายเหตุ", 1000),
     lines: z
       .array(shipmentLineSchema)
@@ -132,4 +133,10 @@ export const shipmentListFilterSchema = z.object({
     .nullable(),
   carrier: z.string().trim().max(60).nullable(),
   q: z.string().trim().max(100).nullable(),
+});
+
+export const setActivitySchema = z.object({
+  issueId: uuid,
+  activityRef: optionalText("กิจกรรม / แคมเปญ", 200),
+  idempotencyKey: uuid,
 });

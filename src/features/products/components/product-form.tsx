@@ -287,18 +287,18 @@ export function ProductForm({
         </FormGrid>
       </FormSection>
 
+      <FormField
+        label="รายละเอียดสินค้า"
+        htmlFor="description"
+        error={fieldErrors?.description}
+      >
+        <Input
+          id="description"
+          name="description"
+          defaultValue={defaults.description ?? ""}
+        />
+      </FormField>
       <MoreFields hasError={moreHasError}>
-        <FormField
-          label="คำอธิบาย"
-          htmlFor="description"
-          error={fieldErrors?.description}
-        >
-          <Input
-            id="description"
-            name="description"
-            defaultValue={defaults.description ?? ""}
-          />
-        </FormField>
         <FormGrid>
           <FormField
             label="บาร์โค้ด (ถ้าไม่ใช่รหัสสินค้า)"

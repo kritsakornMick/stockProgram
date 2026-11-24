@@ -3,9 +3,12 @@ import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireRole } from "@/lib/auth";
+import { requireFeature } from "@/lib/feature-gate";
 
-// Label pages have no app shell (nothing to hide when printing), but only staff may open them.
+// Label pages have no app shell (nothing to hide when printing), but only staff may open them, and
+// only while the "advanced tools" switch is on (otherwise 404).
 async function PrintGate({ children }: { children: ReactNode }) {
+  await requireFeature("advancedTools");
   await requireRole(["admin", "staff"]);
   return <>{children}</>;
 }

@@ -1,5 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The portal list looks for product photos; these tests run without R2 (photos off), and the module
+// that reads the R2 settings is not loaded.
+vi.mock("@/lib/r2", () => ({
+  photosEnabled: () => false,
+  presignImage: () => Promise.resolve(null),
+}));
 
 import { loadPortalData } from "@/features/portal/queries";
 import { PORTAL_TABS, type PortalParams } from "@/features/portal/types";

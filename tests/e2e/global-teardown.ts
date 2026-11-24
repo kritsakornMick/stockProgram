@@ -27,6 +27,25 @@ async function removeE2eData() {
 
     const customers =
       "(select id from public.customers where code like 'E2E-%')";
+    // Consumer fixtures are RPC-only and their access log is immutable. As with the ledger,
+    // cleanup touches only the explicitly named E2E brands, with triggers off in this transaction.
+    for (const table of [
+      "consumer_access_log",
+      "consumer_changes",
+      "consumer_touches",
+      "consumer_tag_links",
+      "consumer_import_rows",
+      "consumers",
+      "consumer_import_batches",
+      "consumer_tags",
+    ]) {
+      await db.query(
+        `delete from public.${table} where customer_id in ${customers}`,
+      );
+    }
+    await db.query(
+      `delete from private.consumer_member_counters where customer_id in ${customers}`,
+    );
     const products = `(select id from public.products where sku like 'E2E-%' or customer_id in ${customers})`;
     const warehouses =
       "(select id from public.warehouses where code like 'E2E-%')";
@@ -112,6 +131,12 @@ async function removeE2eData() {
     );
     await db.query(
       `delete from public.inbound_receipts where customer_id in ${customers} or warehouse_id in ${warehouses}`,
+    );
+    await db.query(
+      `delete from public.shipment_events where issue_id in (select id from public.outbound_issues where customer_id in ${customers} or warehouse_id in ${warehouses})`,
+    );
+    await db.query(
+      `delete from public.shipment_proofs where issue_id in (select id from public.outbound_issues where customer_id in ${customers} or warehouse_id in ${warehouses})`,
     );
     await db.query(
       `delete from public.outbound_issues where customer_id in ${customers} or warehouse_id in ${warehouses}`,

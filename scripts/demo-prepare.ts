@@ -284,6 +284,7 @@ const DEMO_SWITCHES = {
   feature_counts: true,
   feature_billing: true,
   feature_pack_sizes: true,
+  feature_advanced_tools: true,
 };
 
 async function main() {

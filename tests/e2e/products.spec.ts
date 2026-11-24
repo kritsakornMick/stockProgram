@@ -62,9 +62,8 @@ test("a brand-owner product without explicit flags follows the customer defaults
       .getByText("ติดตามวันหมดอายุ (BBD)")
       .locator("xpath=following-sibling::dd"),
   ).toHaveText("เปิด");
-  await expect(
-    detail.getByText("ติดตาม Serial").locator("xpath=following-sibling::dd"),
-  ).toHaveText("ปิด");
+  // Serial numbers are off in the dev database (owner decision), so the row is not shown at all.
+  await expect(detail.getByText("ติดตาม Serial")).toHaveCount(0);
   // The code is the barcode of the product (no QR code in the simple flow).
   await expect(page.getByTestId("product-sku")).toHaveText(newSku);
 

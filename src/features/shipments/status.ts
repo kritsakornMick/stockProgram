@@ -31,7 +31,8 @@ export function shipmentStatusKey(status: ShipmentStatus): StatusKey {
 }
 
 // What a person may do next (the transitions of the contracts document). Undo (back to "ส่งแล้ว")
-// is only possible on the Bangkok day the status was set: the database decides, the screen offers it.
+// is only possible on the Bangkok day the status was set: the database decides, the screen offers it
+// only when the status was changed today (`changedToday`), so nobody meets an error later.
 export type ShipmentActions = {
   setTracking: boolean;
   markDelivered: boolean;
@@ -40,12 +41,15 @@ export type ShipmentActions = {
   undo: boolean;
 };
 
-export function shipmentActions(status: ShipmentStatus): ShipmentActions {
+export function shipmentActions(
+  status: ShipmentStatus,
+  changedToday: boolean = true,
+): ShipmentActions {
   return {
     setTracking: status === "pending" || status === "shipped",
     markDelivered: status === "shipped",
     markReturned: status === "shipped" || status === "delivered",
     cancel: status === "pending",
-    undo: status === "delivered" || status === "returned",
+    undo: (status === "delivered" || status === "returned") && changedToday,
   };
 }

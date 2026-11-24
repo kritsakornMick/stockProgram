@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRightIcon,
   BarChart3Icon,
   BoxesIcon,
   ClipboardCheckIcon,
@@ -6,21 +7,27 @@ import {
   HistoryIcon,
   ReceiptTextIcon,
   InboxIcon,
+  LayoutDashboardIcon,
   PackageIcon,
+  PrinterIcon,
+  ScanLineIcon,
   SettingsIcon,
   ShoppingCartIcon,
   StoreIcon,
   TagsIcon,
   TruckIcon,
+  UploadIcon,
   UsersIcon,
+  WarehouseIcon,
   type LucideIcon,
 } from "lucide-react";
 
 import type { AppRole } from "@/lib/access";
 import type { FeatureKey, Features } from "@/lib/features";
 
-// The staff navigation of the simple SKU flow (docs/DESIGN.md v2.4): สินค้า, รับสินค้า, ส่งของออก,
-// สต็อกคงเหลือ, รายงาน, and one "เพิ่มเติม" menu. The dashboard is the logo/home link, not an item.
+// The staff navigation of the simple SKU flow (docs/DESIGN.md v2.4): Dashboard, สินค้า, รับสินค้า,
+// ส่งของออก, สต็อกคงเหลือ, รายงาน, and one "เพิ่มเติม" menu. The logo links to the dashboard too, and
+// the dashboard is also the first item of the list.
 // What the simple flow does not use is hidden: it is not in the menu (its pages stay in the code and
 // can be opened by address). The larger features come back in "เพิ่มเติม" when an admin switches
 // them on under ตั้งค่า.
@@ -38,6 +45,12 @@ export type NavItem = {
 export type StaffNav = { main: NavItem[]; more: NavItem[] };
 
 const MAIN: NavItem[] = [
+  {
+    href: "/dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboardIcon,
+    prefixes: ["/dashboard"],
+  },
   {
     href: "/products",
     label: "สินค้า",
@@ -100,6 +113,34 @@ const MORE: NavItem[] = [
     prefixes: ["/serials"],
     feature: "serials",
   },
+  {
+    href: "/scan/move",
+    label: "ย้ายสต็อก",
+    icon: ArrowLeftRightIcon,
+    prefixes: ["/scan/move"],
+    feature: "advancedTools",
+  },
+  {
+    href: "/scan",
+    label: "สแกนค้นหา",
+    icon: ScanLineIcon,
+    prefixes: ["/scan"],
+    feature: "advancedTools",
+  },
+  {
+    href: "/labels",
+    label: "พิมพ์ป้าย QR",
+    icon: PrinterIcon,
+    prefixes: ["/labels"],
+    feature: "advancedTools",
+  },
+  {
+    href: "/stock/import",
+    label: "นำเข้าสต็อกจากไฟล์",
+    icon: UploadIcon,
+    prefixes: ["/stock/import"],
+    feature: "advancedTools",
+  },
 ];
 
 const ADMIN: NavItem[] = [
@@ -128,6 +169,13 @@ const ADMIN: NavItem[] = [
     prefixes: ["/admin/audit"],
   },
   {
+    href: "/admin/warehouses",
+    label: "จัดการคลัง",
+    icon: WarehouseIcon,
+    prefixes: ["/admin/warehouses"],
+    feature: "advancedTools",
+  },
+  {
     href: "/admin/billing",
     label: "ค่าบริการ",
     icon: ReceiptTextIcon,
@@ -138,12 +186,29 @@ const ADMIN: NavItem[] = [
 
 // The menu for a role and the feature switches. Admin items appear only for admins; an item that
 // needs a switched-off feature is not in the menu.
-export function buildStaffNav(role: AppRole, features: Features): StaffNav {
+export function buildStaffNav(
+  role: AppRole,
+  features: Features,
+  consumerAccess = false,
+): StaffNav {
   const visible = (item: NavItem) =>
     item.feature === undefined || features[item.feature];
   return {
     main: MAIN.filter(visible),
-    more: [...MORE, ...(role === "admin" ? ADMIN : [])].filter(visible),
+    more: [
+      ...MORE,
+      ...(features.consumers && (role === "admin" || consumerAccess)
+        ? [
+            {
+              href: "/consumers",
+              label: "ฐานข้อมูลผู้บริโภค",
+              icon: UsersIcon,
+              prefixes: ["/consumers"],
+            },
+          ]
+        : []),
+      ...(role === "admin" ? ADMIN : []),
+    ].filter(visible),
   };
 }
 

@@ -74,6 +74,15 @@ export async function putImage(
   body: Uint8Array,
   type: ImageType,
 ): Promise<boolean> {
+  return putFile(key, body, type);
+}
+
+// Delivery proofs use the same private bucket and may also be PDFs.
+export async function putFile(
+  key: string,
+  body: Uint8Array,
+  type: ImageType | "application/pdf",
+): Promise<boolean> {
   const target = connection();
   if (!target) return false;
   await target.client.send(

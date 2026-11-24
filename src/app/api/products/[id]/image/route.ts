@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { authorizeAction } from "@/lib/auth";
 import { createUserDb } from "@/lib/db/server";
+import { ERROR_MESSAGES } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import {
   MAX_IMAGE_BYTES,
@@ -63,6 +64,8 @@ async function dropOldImage(key: string | null, except: string | null) {
 export async function POST(request: Request, context: Context) {
   const auth = await authorizeAction(["admin", "staff"]);
   if (!auth.ok) return fail(403, auth.error.message);
+  // A demo account is read-only: refuse before anything is uploaded, so no object is left behind.
+  if (auth.data.isDemo) return fail(403, ERROR_MESSAGES.DEMO_READ_ONLY);
   if (!photosEnabled()) return fail(503, NOT_SET_UP);
 
   const { id } = await context.params;
@@ -121,6 +124,7 @@ export async function POST(request: Request, context: Context) {
 export async function DELETE(_request: Request, context: Context) {
   const auth = await authorizeAction(["admin", "staff"]);
   if (!auth.ok) return fail(403, auth.error.message);
+  if (auth.data.isDemo) return fail(403, ERROR_MESSAGES.DEMO_READ_ONLY);
 
   const { id } = await context.params;
   if (!z.uuid().safeParse(id).success) return fail(404, "ไม่พบสินค้า");

@@ -54,7 +54,9 @@ const readAccessFacts = cache(async (): Promise<AccessFacts> => {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("role, customer_id, full_name, must_change_password")
+    .select(
+      "role, customer_id, full_name, must_change_password, is_demo, consumer_access",
+    )
     .eq("id", claims.sub)
     .maybeSingle();
 
@@ -79,6 +81,8 @@ const readAccessFacts = cache(async (): Promise<AccessFacts> => {
       customerId: profile.customer_id,
       fullName: profile.full_name,
       mustChangePassword: profile.must_change_password,
+      isDemo: profile.is_demo,
+      consumerAccess: profile.consumer_access,
       aal,
       adminRights: hasAdminRights(profile.role, aal, settings),
     },
@@ -145,6 +149,18 @@ export async function authorizeAction(
   const { outcome } = await evaluate({ ...options, roles });
   if (!outcome.ok) return { ok: false, error: actionError("FORBIDDEN") };
   return { ok: true, data: outcome.user };
+}
+
+// File endpoints distinguish an anonymous visitor (401) from an authenticated user without access (403).
+export async function authorizeFileRequest(roles: readonly AppRole[]) {
+  const { outcome } = await evaluate({ roles });
+  if (outcome.ok) return { ok: true as const, user: outcome.user };
+  const facts = await readAccessFacts();
+  return {
+    ok: false as const,
+    status: facts.status === "anonymous" ? 401 : 403,
+    error: actionError("FORBIDDEN"),
+  };
 }
 
 // A user-scoped client that exists only after the role check passed. Pages render their data

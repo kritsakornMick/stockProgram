@@ -24,7 +24,7 @@ import { getFeatures } from "@/lib/features.server";
 import { formatAmount, formatUnitCost } from "@/lib/money";
 import type { RawParams } from "@/lib/search-params";
 import { logger } from "@/lib/logger";
-import { createGuardedClient } from "@/lib/auth";
+import { createGuardedClient, requireRole } from "@/lib/auth";
 import { uuid } from "@/lib/zod-helpers";
 
 export const metadata: Metadata = {
@@ -58,6 +58,7 @@ async function ProductDetail({
   const query: RawParams = await searchParams;
   const tab = productTabOf(query.tab);
 
+  const user = await requireRole(["admin", "staff"]);
   const supabase = await createGuardedClient(["admin", "staff"]);
   const [product, lots, uoms] = await Promise.all([
     supabase
@@ -99,7 +100,7 @@ async function ProductDetail({
             customerId={row.customer_id}
             standardCost={price.standardCost}
             unit={row.unit}
-            canRevalue={false}
+            canRevalue={user.adminRights && features.advancedTools}
           />
         ) : (
           <ProductCardTab productId={id} params={query} />
@@ -125,7 +126,7 @@ async function ProductDetail({
             <span className="font-mono font-semibold">{row.sku}</span>
           </Info>
           <Info label="ชื่อสินค้า">{row.name}</Info>
-          <Info label="คำอธิบาย">{row.description ?? "-"}</Info>
+          <Info label="รายละเอียดสินค้า">{row.description ?? "-"}</Info>
           <Info label="หน่วยนับ (หน่วยฐาน)">{row.unit}</Info>
           <Info label="บาร์โค้ด">
             <span className="font-mono">{row.barcode ?? "-"}</span>

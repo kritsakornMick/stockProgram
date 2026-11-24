@@ -12,3 +12,16 @@ export async function requireFeature(key: FeatureKey): Promise<void> {
   const features = await getFeatures();
   if (!features[key]) notFound();
 }
+
+// The same for a route handler (a download or an upload): a switched-off feature answers 404.
+export async function featureOffResponse(
+  key: FeatureKey,
+): Promise<Response | null> {
+  const features = await getFeatures();
+  return features[key]
+    ? null
+    : new Response("Not Found", {
+        status: 404,
+        headers: { "content-type": "text/plain" },
+      });
+}

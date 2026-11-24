@@ -41,7 +41,7 @@ export const LIMITED_HTML = `<!doctype html>
 <title>ค้นหาบ่อยเกินไป · Pinnacle Express</title>
 <style>
 :root{--card:#ffffff;--foreground:#1a1a1a;--border:#dadedf;--primary:#0e7c7b;--warning-soft:#fff8cc;--warning-soft-foreground:#5e4500}
-body{margin:0;font-family:"IBM Plex Sans Thai",system-ui,sans-serif;background:var(--card);color:var(--foreground);line-height:1.6}
+body{margin:0;font-family:"Inter","Sarabun",system-ui,sans-serif;background:var(--card);color:var(--foreground);line-height:1.6}
 header{background:var(--card);border-top:4px solid var(--primary);border-bottom:1px solid var(--border);padding:14px 16px;font-weight:600}
 main{max-width:32rem;margin:0 auto;padding:32px 16px}
 p{font-size:18px}

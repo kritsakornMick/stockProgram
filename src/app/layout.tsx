@@ -1,12 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans_Thai } from "next/font/google";
+import { IBM_Plex_Mono, Inter, Sarabun } from "next/font/google";
 import { DevChannelCount } from "@/components/dev-channel-count";
 import { OfflineBanner } from "@/components/offline-banner";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const plexSansThai = IBM_Plex_Sans_Thai({
-  variable: "--font-plex-sans-thai",
+// Latin text uses Inter (easy to read, clear digits); Inter has no Thai glyphs, so Thai text falls
+// through to Sarabun. The order is set in globals.css (--font-sans).
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const sarabun = Sarabun({
+  variable: "--font-sarabun",
   subsets: ["thai", "latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
@@ -35,7 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="th"
-      className={`${plexSansThai.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${sarabun.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <OfflineBanner />

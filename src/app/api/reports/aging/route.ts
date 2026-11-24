@@ -6,10 +6,13 @@ import {
 } from "@/features/stock/export-service";
 import { uuidParam } from "@/lib/search-params";
 import { createClient } from "@/lib/supabase/server";
+import { featureOffResponse } from "@/lib/feature-gate";
 
 // Excel export of the aging report: every product x location with stock and how long it has not
 // moved. Staff only; the export is written to the audit log first (sendWorkbook).
 export async function GET(request: Request) {
+  const off = await featureOffResponse("advancedTools");
+  if (off) return off;
   const denied = await authorizeExport();
   if (denied) return denied;
 

@@ -1,8 +1,14 @@
-import { LogOutIcon, PlusIcon } from "lucide-react";
+import {
+  CircleUserRoundIcon,
+  LogOutIcon,
+  PlusIcon,
+  StoreIcon,
+} from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BrandLockup } from "@/components/brand-mark";
+import { DemoBanner } from "@/components/demo-banner";
 import { FeaturesProvider } from "@/components/features-provider";
 import { BottomNav, SidebarNav } from "@/components/nav-links";
 import { SubmitButton } from "@/components/submit-button";
@@ -108,6 +114,7 @@ export function StaffShell({
       >
         ข้ามไปที่เนื้อหา
       </a>
+      {user.isDemo ? <DemoBanner /> : null}
       <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
         {/* The grid cell is as tall as the page, so the teal fills the sidebar from top to bottom;
             the aside inside sticks to the viewport (DESIGN v2.1.4). */}
@@ -122,7 +129,7 @@ export function StaffShell({
             >
               <BrandLockup />
             </Link>
-            <SidebarNav role={user.role} />
+            <SidebarNav role={user.role} consumerAccess={user.consumerAccess} />
           </aside>
         </div>
         <div className="flex min-w-0 flex-col">
@@ -152,6 +159,7 @@ export function StaffShell({
           </main>
         </div>
         <BottomNav
+          consumerAccess={user.consumerAccess}
           role={user.role}
           menuFooter={
             <div className="flex flex-col gap-2">
@@ -166,7 +174,7 @@ export function StaffShell({
 }
 
 // Merchant portal shell (DESIGN §5.3): calmer, a deep teal top bar with the merchant name and
-// no sidebar.
+// no sidebar. The brand links back to the portal home; a skip link jumps over the bar.
 export function PortalShell({
   user,
   customerName,
@@ -178,17 +186,37 @@ export function PortalShell({
 }) {
   return (
     <div className="min-h-dvh">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-3 focus:text-base focus:font-semibold focus:shadow-md"
+      >
+        ข้ามไปที่เนื้อหา
+      </a>
+      {user.isDemo ? <DemoBanner /> : null}
       <header className="bg-sidebar text-background">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 md:px-6">
-          <div className="flex min-w-0 items-center gap-4">
+        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 px-4 md:px-6">
+          <Link
+            href="/portal"
+            className="flex min-w-0 items-center gap-4 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
+          >
             <BrandLockup variant="light" />
-            <span className="hidden truncate border-l border-sidebar-border pl-4 text-base font-medium text-sidebar-foreground sm:block">
-              {customerName}
-            </span>
-          </div>
+            {customerName ? (
+              <span className="hidden min-w-0 items-center gap-2 border-l border-sidebar-border pl-4 text-base font-medium text-sidebar-foreground sm:flex">
+                <StoreIcon
+                  className="size-4 shrink-0 text-sidebar-muted"
+                  aria-hidden="true"
+                />
+                <span className="truncate">{customerName}</span>
+              </span>
+            ) : null}
+          </Link>
           <div className="flex items-center gap-3">
-            <span className="hidden max-w-[10rem] truncate text-base text-sidebar-foreground md:block">
-              {user.fullName || user.email}
+            <span className="hidden max-w-[12rem] items-center gap-2 text-[14px] text-sidebar-foreground md:flex">
+              <CircleUserRoundIcon
+                className="size-5 shrink-0 text-sidebar-muted"
+                aria-hidden="true"
+              />
+              <span className="truncate">{user.fullName || user.email}</span>
             </span>
             <form action={signOutAction}>
               <SubmitButton
@@ -203,7 +231,10 @@ export function PortalShell({
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1200px] p-4 md:p-6">
+      <main
+        id="main"
+        className="mx-auto w-full max-w-[1280px] px-4 pt-5 pb-10 md:px-6 md:pt-7"
+      >
         {children}
       </main>
     </div>

@@ -139,7 +139,10 @@ test.afterAll(async () => {
 
 async function openDraftFromList(page: Page) {
   await page.goto("/admin/billing");
-  await page.getByTestId(`generate-${fx.customerA.code}`).click();
+  // the list streams in behind a skeleton; after a void the first render can take longer than the 15 s action timeout
+  await page
+    .getByTestId(`generate-${fx.customerA.code}`)
+    .click({ timeout: 60_000 });
   await expect(page).toHaveURL(/\/admin\/billing\/invoices\/[0-9a-f-]{36}$/, {
     timeout: 60_000,
   });
@@ -330,7 +333,7 @@ test("5. a merchant sees no invoice and no service fee, in the pages or in the d
     "rate_card_lines",
     "cost_pools",
   ] as const) {
-    const { data, error } = await api.from(table).select("id").limit(5);
+    const { data, error } = await api.from(table).select("*").limit(5);
     expect(error, table).toBeNull();
     expect(data, table).toHaveLength(0);
   }

@@ -10,6 +10,7 @@ import { exportFileName } from "@/lib/excel";
 import { daysBetween, parseYmd } from "@/lib/report-dates";
 import { uuidParam } from "@/lib/search-params";
 import { createClient } from "@/lib/supabase/server";
+import { featureOffResponse } from "@/lib/feature-gate";
 
 const REASONS: Record<string, string> = {
   damaged: "Damaged ชำรุด",
@@ -19,6 +20,8 @@ const REASONS: Record<string, string> = {
 
 // Excel export of the value of damaged, lost and miscounted stock.
 export async function GET(request: Request) {
+  const off = await featureOffResponse("advancedTools");
+  if (off) return off;
   const denied = await authorizeExport();
   if (denied) return denied;
 

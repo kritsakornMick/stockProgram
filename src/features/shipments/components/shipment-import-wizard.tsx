@@ -174,18 +174,20 @@ export function ShipmentImportWizard({
             ))}
           </NativeSelect>
         </FormField>
-        <a
+        <Link
           href="/api/shipments/template"
+          prefetch={false}
+          download
           className="inline-flex min-h-11 w-fit items-center gap-2 text-base font-medium text-info hover:underline"
         >
           <DownloadIcon className="size-5" aria-hidden="true" />
           ดาวน์โหลดไฟล์ตัวอย่าง (.xlsx)
-        </a>
+        </Link>
         <FormField
           label="ไฟล์ Excel หรือ CSV"
           htmlFor="si-file"
           required
-          hint="หนึ่งแถวต่อหนึ่งรายการสินค้า แถวที่ผู้รับและที่อยู่เหมือนกัน (หรือเลขอ้างอิงเดียวกัน) รวมเป็นรายการส่งเดียว · ไม่เกิน 10,000 แถว · ถ้ามีแถวผิดหรือสินค้าไม่พอแม้แถวเดียวจะไม่นำเข้าเลย"
+          hint="หนึ่งแถวต่อหนึ่งรายการสินค้า แถวที่ผู้รับ ที่อยู่ และกิจกรรมเหมือนกัน รวมเป็นรายการส่งเดียว เลขอ้างอิงเดียวกันต้องมีกิจกรรมเดียวกัน · ไม่เกิน 2,000 แถว · ถ้ามีแถวผิดหรือสินค้าไม่พอแม้แถวเดียวจะไม่นำเข้าเลย"
         >
           <Input
             id="si-file"

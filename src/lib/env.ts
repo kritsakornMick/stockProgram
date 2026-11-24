@@ -44,6 +44,18 @@ export const serverEnvSchema = z.object({
   R2_ACCESS_KEY_ID: optionalString(),
   R2_SECRET_ACCESS_KEY: optionalString(),
   R2_BUCKET: optionalString(),
+  // Bearer token of the carrier polling route (POST /api/carriers/poll, called by a scheduler).
+  // Unset = the route answers 404. At least 24 characters, e.g. 32 random bytes in hex.
+  CRON_SECRET: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().trim().min(24).optional(),
+  ),
+  // The one-click, read-only demo sign-in (src/features/auth/demo-login.ts). Only the exact value
+  // "true" turns it on; anything else, or unset, keeps it off. Kept as the raw string on purpose.
+  DEMO_LOGIN_ENABLED: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().optional(),
+  ),
 });
 
 // Parses `source` and throws a message that names the bad variables but never their values.

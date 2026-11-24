@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { loadProductImageUrlsBySku } from "@/features/products/images";
 import type { PortalShipmentRow } from "@/features/shipments/export-columns";
 import { parseItems } from "@/features/shipments/items";
 import { isShipmentStatus } from "@/features/shipments/status";
@@ -47,7 +48,10 @@ export function toPortalShipment(row: ShipmentApiRow): PortalShipmentRow {
     sortKey: row.sort_key,
     issueNo: row.issue_no,
     createdAt: row.created_at,
+    activityRef: row.activity_ref,
+    proofCount: row.proof_count,
     recipientName: row.recipient_name,
+    recipientPhone: row.recipient_phone,
     recipientAddress: row.recipient_address,
     recipientPostcode: row.recipient_postcode,
     carrier: row.carrier,
@@ -102,6 +106,12 @@ export async function loadPortalData(
       p_limit: PORTAL_SHOWN_ROWS,
     });
     if (result.error) return failure(result.error);
+    // The photos of the whole list in one query (the caller's own client: only this customer's
+    // products are visible) and one batch of signed links.
+    const images = await loadProductImageUrlsBySku(
+      supabase,
+      result.data.map((row) => row.material_code),
+    );
     data.stock = result.data.map((row) => ({
       materialCode: row.material_code,
       description: row.material_description,
@@ -111,6 +121,7 @@ export async function loadPortalData(
       qtyEa: Number(row.qty_ea),
       qtyDamagedEa: Number(row.qty_damaged_ea),
       packDisplay: row.pack_display,
+      imageUrl: images.get(row.material_code) ?? null,
     }));
     data.truncated = result.data.length >= PORTAL_SHOWN_ROWS;
   } else if (params.tab === "received") {

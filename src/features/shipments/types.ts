@@ -8,6 +8,8 @@ export type ShipmentRow = {
   issueId: string;
   issueNo: string;
   createdAt: string;
+  activityRef: string | null;
+  proofCount: number;
   customerId: string;
   customerCode: string;
   customerName: string;
@@ -22,9 +24,6 @@ export type ShipmentRow = {
   statusNote: string | null;
   statusChangedAt: string | null;
   items: ShipmentItem[];
-  // The activity / campaign the shipment belongs to (outbound_issues.activity_ref); the list reads
-  // it with a second query, so it is missing on rows that did not.
-  activityRef?: string | null;
 };
 
 export type ShipmentLine = {

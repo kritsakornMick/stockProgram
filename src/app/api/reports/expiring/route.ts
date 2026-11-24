@@ -8,9 +8,12 @@ import {
 } from "@/features/stock/export-service";
 import { intParam, uuidParam } from "@/lib/search-params";
 import { createClient } from "@/lib/supabase/server";
+import { featureOffResponse } from "@/lib/feature-gate";
 
 // Excel export of the expiring-lots report (lots already expired included, flagged). Staff only.
 export async function GET(request: Request) {
+  const off = await featureOffResponse("advancedTools");
+  if (off) return off;
   const denied = await authorizeExport();
   if (denied) return denied;
 

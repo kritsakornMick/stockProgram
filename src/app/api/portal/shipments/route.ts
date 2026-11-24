@@ -25,7 +25,7 @@ const paramsSchema = z.object({
 const PAGE = 200;
 
 // Excel export of the brand owner's own shipments (portal_shipments takes the customer from the
-// session). No phone number and no money in the file.
+// session). The phone number of the recipient is in the file; there is no money.
 export async function GET(request: Request) {
   const denied = await authorizeCustomerExport();
   if (denied) return denied;

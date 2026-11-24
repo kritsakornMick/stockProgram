@@ -2,6 +2,13 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import {
+  computeStockStatus,
+  countLowWithStock,
+  LOW_STOCK_LIMIT,
+  mapMovementDays,
+  MOVEMENT_DAYS,
+} from "@/features/dashboard/simple-chart-data";
 import type { SimpleDashboardData } from "@/features/dashboard/simple-types";
 import type { RecentDocument } from "@/features/dashboard/types";
 import { bangkokDateString } from "@/lib/report-dates";
@@ -35,7 +42,16 @@ export async function loadSimpleDashboard(
       .from("outbound_issues")
       .select("id", { count: "exact", head: true })
       .not("recipient_name", "is", null);
-  const [kpis, recent, pending, sentToday, sentTodayUnset] = await Promise.all([
+  const [
+    kpis,
+    recent,
+    pending,
+    sentToday,
+    sentTodayUnset,
+    movements,
+    lowStock,
+    activeProducts,
+  ] = await Promise.all([
     supabase.rpc("dashboard_stock_kpis", {}),
     supabase.rpc("dashboard_recent_documents", { p_limit: 8 }),
     shipments().eq("delivery_status", "pending"),
@@ -47,6 +63,12 @@ export async function loadSimpleDashboard(
       .in("delivery_status", ["shipped", "delivered"])
       .is("status_changed_at", null)
       .gte("created_at", since),
+    supabase.rpc("dashboard_movements_daily", { p_days: MOVEMENT_DAYS }),
+    supabase.rpc("low_stock_products", { p_limit: LOW_STOCK_LIMIT }),
+    supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("is_active", true),
   ]);
   const kpi = kpis.data?.[0];
   if (
@@ -55,7 +77,11 @@ export async function loadSimpleDashboard(
     recent.error ||
     pending.error ||
     sentToday.error ||
-    sentTodayUnset.error
+    sentTodayUnset.error ||
+    movements.error ||
+    lowStock.error ||
+    activeProducts.error ||
+    activeProducts.count === null
   ) {
     return null;
   }
@@ -65,6 +91,12 @@ export async function loadSimpleDashboard(
     skusWithStock: Number(kpi.active_skus_with_stock),
     pendingShipments: pending.count ?? 0,
     shippedToday: (sentToday.count ?? 0) + (sentTodayUnset.count ?? 0),
+    movements: mapMovementDays(movements.data),
+    stockStatus: computeStockStatus({
+      activeProducts: activeProducts.count,
+      skusWithStock: Number(kpi.active_skus_with_stock),
+      lowStock: countLowWithStock(lowStock.data),
+    }),
     recent: recent.data.map((row) => ({
       kind:
         (RECENT_KINDS as readonly string[]).includes(row.doc_kind) &&

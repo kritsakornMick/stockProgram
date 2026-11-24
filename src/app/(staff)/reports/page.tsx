@@ -1,10 +1,16 @@
 import {
+  BanknoteIcon,
   BoxesIcon,
+  CalendarClockIcon,
+  CoinsIcon,
+  FileSpreadsheetIcon,
   ClipboardCheckIcon,
   HistoryIcon,
+  HourglassIcon,
   PackageCheckIcon,
   PackageIcon,
   TimerIcon,
+  TrendingUpIcon,
   TruckIcon,
   Undo2Icon,
   type LucideIcon,
@@ -32,9 +38,15 @@ type Card = {
 };
 
 // The four reports of the simple flow. The reports of the larger features (orders, stock counts)
-// are listed only while their switch is on; the other reports (sales, value, aging, expiring,
-// client format) are not linked, their pages stay in the code.
+// and the extra reports (sales, value, aging, expiring, client format) are listed only while their
+// switch is on; with it off their pages answer 404.
 const MAIN: Card[] = [
+  {
+    href: "/reports/shipment-lines",
+    title: "รายงานรับ-ส่งสินค้า",
+    icon: FileSpreadsheetIcon,
+    hint: "สินค้า ล็อต BBD วันที่รับ กิจกรรม และหลักฐานการส่งมอบ",
+  },
   {
     href: "/reports/valuation",
     title: "สต็อกคงเหลือ",
@@ -90,6 +102,48 @@ const FEATURE_REPORTS: Card[] = [
     hint: "นับจริงต่างจากในระบบเท่าไร",
     feature: "counts",
     adminOnly: true,
+  },
+  {
+    href: "/reports/sales",
+    title: "ยอดขาย",
+    icon: TrendingUpIcon,
+    hint: "ยอดขายตามสินค้าและตามวัน",
+    feature: "advancedTools",
+  },
+  {
+    href: "/reports/value-by-activity",
+    title: "มูลค่าตามกิจกรรม",
+    icon: BanknoteIcon,
+    hint: "มูลค่าสินค้าที่เข้าออกในแต่ละกิจกรรม",
+    feature: "advancedTools",
+  },
+  {
+    href: "/reports/loss-value",
+    title: "มูลค่าสินค้าสูญเสีย",
+    icon: CoinsIcon,
+    hint: "สินค้าชำรุด สูญหาย หรือนับไม่ตรง มูลค่าเท่าไร",
+    feature: "advancedTools",
+  },
+  {
+    href: "/reports/aging",
+    title: "สินค้าค้างสต็อก",
+    icon: HourglassIcon,
+    hint: "สินค้าที่ไม่เคลื่อนไหวมานานแค่ไหน",
+    feature: "advancedTools",
+  },
+  {
+    href: "/reports/expiring",
+    title: "สินค้าใกล้หมดอายุ",
+    icon: CalendarClockIcon,
+    hint: "ล็อตที่ใกล้หมดอายุหรือหมดอายุแล้ว",
+    feature: "advancedTools",
+  },
+  {
+    href: "/reports/client",
+    title: "รายงานรูปแบบลูกค้า",
+    icon: FileSpreadsheetIcon,
+    hint: "รายงานสต็อกและการเคลื่อนไหวในรูปแบบที่ส่งให้ลูกค้า",
+    feature: "advancedTools",
   },
 ];
 

@@ -12,9 +12,12 @@ import { exportFileName } from "@/lib/excel";
 import { bangkokDateString } from "@/lib/report-dates";
 import { createClient } from "@/lib/supabase/server";
 import { formatPackQty } from "@/lib/uom";
+import { featureOffResponse } from "@/lib/feature-gate";
 
 // Excel export of the Stock Amount Report: stock per material code and lot as of a date.
 export async function GET(request: Request) {
+  const off = await featureOffResponse("advancedTools");
+  if (off) return off;
   const denied = await authorizeExport();
   if (denied) return denied;
 

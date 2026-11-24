@@ -3,11 +3,15 @@
 import { MinusIcon, PlusIcon, Undo2Icon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { CostField } from "@/components/cost-field";
 import { ProductThumb } from "@/components/product-thumb";
 import { FormField, NativeSelect } from "@/components/form-controls";
-import { ScanInput, useScanCompletion } from "@/components/scan-input";
+import {
+  useScanCompletion,
+  type ScanInputHandle,
+} from "@/components/scan-input";
 import { ResultBand, ScanLayout } from "@/components/scan-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +27,7 @@ import {
   undoQuickReceiveAction,
   type QuickEntry,
 } from "@/features/stock/barcode-actions";
+import { QuickSearch } from "@/features/stock/components/quick-search";
 import { SerialCapture } from "@/features/stock/components/serial-capture";
 import {
   UnknownBarcodePanel,
@@ -103,6 +108,7 @@ export function QuickReceive({
   const { resetKey, scanCompleted } = useScanCompletion();
   const { keyFor, done } = useRequestKey();
   const qtyRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<ScanInputHandle>(null);
   const undoKeys = useRef(new Map<number, string>());
   // Set when the user picks a warehouse. The remembered warehouse arrives from the server a
   // moment after the page opens and must not overwrite a choice made in the meantime.
@@ -159,7 +165,23 @@ export function QuickReceive({
       });
       feedback("success");
       show(null);
-      window.setTimeout(() => qtyRef.current?.focus(), 50);
+      // The quantity field exists one render later, and a closing picker dialog may still hold
+      // the focus for a moment: try again a few times, but never take the focus from a field the
+      // user has already moved to.
+      for (const delay of [50, 200, 450, 800]) {
+        window.setTimeout(() => {
+          const active = document.activeElement;
+          if (active === qtyRef.current) return;
+          if (
+            delay === 50 ||
+            active === null ||
+            active === document.body ||
+            active.id === "scan-input"
+          ) {
+            qtyRef.current?.focus();
+          }
+        }, delay);
+      }
     },
     [show],
   );
@@ -277,6 +299,9 @@ export function QuickReceive({
     if (!result.ok) return showError(result.error);
     done();
     feedback("success");
+    toast.success(
+      `รับเข้า ${product.sku} +${result.data.qtyEa.toLocaleString("th-TH")} ${product.unit}`,
+    );
     show({
       tone: "success",
       text: `+${result.data.qtyEa.toLocaleString("th-TH")} ${product.unit}${
@@ -293,6 +318,8 @@ export function QuickReceive({
     );
     setProduct(null);
     setEntry(EMPTY);
+    searchRef.current?.clear();
+    searchRef.current?.focus();
     const list = await listQuickEntriesAction();
     if (list.ok) setEntries(list.data);
   }
@@ -328,11 +355,12 @@ export function QuickReceive({
       context="รับสินค้าด่วน"
       chip={location?.code ?? "RECEIVING"}
       scanInput={
-        <ScanInput
+        <QuickSearch
+          ref={searchRef}
+          customers={customers}
           resetKey={resetKey}
           onScan={handleScan}
-          label="สแกนบาร์โค้ด หรือพิมพ์ชื่อ/รหัสสินค้า แล้วกด Enter"
-          placeholder="สแกนหรือพิมพ์ แล้วกด Enter"
+          onPick={choose}
         />
       }
       result={
@@ -359,7 +387,7 @@ export function QuickReceive({
             onClick={save}
             data-testid="quick-save"
           >
-            {busy ? "กำลังบันทึก…" : "บันทึก"}
+            {busy ? "กำลังรับเข้า…" : "รับเข้า"}
           </Button>
         ) : null
       }

@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { expect, test, type Page } from "@playwright/test";
 
 import { storageStatePath } from "./auth-state";
+import { bangkokDate, setFeatureSwitch } from "./helpers";
 import {
   openReceipt,
   receiveEa,
@@ -69,7 +70,11 @@ test("1. create a shipment without a tracking number (รอส่ง), then sca
   // The tracking box has the focus: a scanner types the code and presses Enter.
   const input = page.getByTestId("shipment-tracking-input");
   await expect(input).toBeFocused();
-  await page.getByLabel("ขนส่ง").selectOption("FLASH");
+  // (scoped: the form of the page we came from can still be on screen during the navigation)
+  await page
+    .getByTestId("shipment-tracking-form")
+    .getByLabel("ขนส่ง")
+    .selectOption("FLASH");
   await input.fill(`th${tag}9`);
   await input.press("Enter");
   await expect(page.getByTestId("shipment-status")).toContainText("ส่งแล้ว");
@@ -180,8 +185,8 @@ test("5. the list filters by status and the report exports to Excel", async ({
   await expect(page.getByText("นำเข้า A").first()).toBeVisible();
   await expect(page.getByText("ผู้รับยกเลิก E2E")).toHaveCount(0);
 
-  const to = new Date().toISOString().slice(0, 10);
-  const from = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+  const to = bangkokDate();
+  const from = bangkokDate(-2);
   await page.goto(`/reports/shipments?from=${from}&to=${to}`);
   await expect(page.getByTestId("export-button")).toBeVisible();
 
@@ -203,9 +208,27 @@ test("5. the list filters by status and the report exports to Excel", async ({
   expect(all).not.toMatch(/Unit cost|Value|THB|฿/);
 });
 
-test("6. the reports hub lists the four reports and no money report", async ({
+test("6. the reports hub lists the five reports and no money report", async ({
   page,
 }) => {
+  // The E2E run pins the advanced tools ON; the simple flow has them OFF, which is what this checks.
+  const previous = await setFeatureSwitch("feature_advanced_tools", false);
+  try {
+    await expectSimpleHub(page);
+  } finally {
+    await setFeatureSwitch("feature_advanced_tools", previous);
+  }
+  // the goods-received report exports as well
+  const to = bangkokDate();
+  const from = bangkokDate(-30);
+  const received = await page.request.get(
+    `/api/reports/received?from=${from}&to=${to}`,
+  );
+  expect(received.status()).toBe(200);
+  expect(received.headers()["content-type"]).toContain("spreadsheetml");
+});
+
+async function expectSimpleHub(page: Page) {
   await page.goto("/reports");
   const hub = page.getByTestId("reports-index");
   for (const name of [
@@ -213,6 +236,7 @@ test("6. the reports hub lists the four reports and no money report", async ({
     "การเคลื่อนไหวสต็อก",
     "สินค้าที่รับเข้า",
     "รายการส่งของออก",
+    "รายงานรับ-ส่งสินค้า",
   ]) {
     await expect(hub.getByRole("link", { name })).toBeVisible();
   }
@@ -223,14 +247,4 @@ test("6. the reports hub lists the four reports and no money report", async ({
   ]) {
     await expect(hub.getByRole("link", { name })).toHaveCount(0);
   }
-  // the goods-received report exports as well
-  const to = new Date().toISOString().slice(0, 10);
-  const from = new Date(Date.now() - 30 * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-  const received = await page.request.get(
-    `/api/reports/received?from=${from}&to=${to}`,
-  );
-  expect(received.status()).toBe(200);
-  expect(received.headers()["content-type"]).toContain("spreadsheetml");
-});
+}

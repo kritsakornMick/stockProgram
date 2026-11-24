@@ -1,8 +1,6 @@
-import { CheckIcon, XIcon } from "lucide-react";
-
+import { Timeline } from "@/components/timeline";
 import { formatDateTime } from "@/lib/dates";
 import type { OrderStatusValue } from "@/lib/order-sla";
-import { cn } from "@/lib/utils";
 
 export type TimelineInput = {
   status: OrderStatusValue;
@@ -74,9 +72,9 @@ export function timelineSteps(input: TimelineInput): Step[] {
   ];
 }
 
-// The vertical timeline of an order (DESIGN §5.4, v2.1): finished steps are teal with a check, the
-// current step is a bronze-ringed dot, the next ones are grey outlines, a cancelled order ends in
-// red.
+// The vertical timeline of an order (DESIGN §5.4, v2.1), drawn by the shared Timeline: finished
+// steps are teal with a check, the current step is a bronze-ringed dot, the next ones are grey
+// outlines, a cancelled order ends in red.
 export function OrderTimeline({
   input,
   className,
@@ -84,58 +82,16 @@ export function OrderTimeline({
   input: TimelineInput;
   className?: string;
 }) {
-  const steps = timelineSteps(input);
   return (
-    <ol className={cn("flex flex-col", className)} data-testid="order-timeline">
-      {steps.map((step, position) => (
-        <li
-          key={step.key}
-          data-state={step.state}
-          data-testid={`timeline-${step.key}`}
-          className="relative flex gap-3 pb-5 last:pb-0"
-        >
-          {position < steps.length - 1 ? (
-            <span
-              aria-hidden="true"
-              className="absolute top-8 bottom-0 left-4 w-0.5 -translate-x-1/2 bg-border"
-            />
-          ) : null}
-          <span
-            aria-hidden="true"
-            className={cn(
-              "z-10 flex size-8 shrink-0 items-center justify-center rounded-full border-2",
-              step.state === "done" &&
-                "border-primary bg-primary text-primary-foreground",
-              step.state === "current" &&
-                "border-bronze bg-bronze-soft text-bronze-strong",
-              step.state === "todo" && "border-border bg-card",
-              step.state === "cancelled" &&
-                "border-danger bg-danger text-danger-foreground",
-            )}
-          >
-            {step.state === "done" ? (
-              <CheckIcon className="size-4" />
-            ) : step.state === "current" ? (
-              <span className="size-2.5 rounded-full bg-bronze-strong" />
-            ) : step.state === "cancelled" ? (
-              <XIcon className="size-4" />
-            ) : null}
-          </span>
-          <span className="flex min-w-0 flex-col">
-            <span
-              className={cn(
-                "text-base font-semibold",
-                step.state === "todo" && "text-muted-foreground",
-              )}
-            >
-              {step.label}
-            </span>
-            <span className="text-[14px] text-muted-foreground">
-              {step.at ? formatDateTime(step.at) : "รอดำเนินการ"}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ol>
+    <Timeline
+      testId="order-timeline"
+      className={className}
+      steps={timelineSteps(input).map((step) => ({
+        key: step.key,
+        label: step.label,
+        state: step.state,
+        detail: step.at ? formatDateTime(step.at) : "รอดำเนินการ",
+      }))}
+    />
   );
 }

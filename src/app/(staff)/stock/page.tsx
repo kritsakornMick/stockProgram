@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listCustomerOptions } from "@/features/customers/queries";
+import { loadProductImageUrls } from "@/features/products/images";
 import {
   StockProductTable,
   type ProductStockRow,
@@ -95,6 +96,11 @@ async function ProductList({ params }: { params: RawParams }) {
   }
   const hasMore = list.data.length > PAGE_SIZE;
   const shown = list.data.slice(0, PAGE_SIZE);
+  // The photos of the whole page: one query and one batch of signed links, never one per row.
+  const images = await loadProductImageUrls(
+    supabase,
+    shown.map((row) => row.product_id),
+  );
   const rows: ProductStockRow[] = shown.map((row) => ({
     productId: row.product_id,
     sku: row.sku,
@@ -113,6 +119,7 @@ async function ProductList({ params }: { params: RawParams }) {
     locationCount: Number(row.location_count),
     packUom: row.pack_uom,
     packQtyPerUnit: row.pack_qty_per_unit,
+    imageUrl: images.get(row.product_id) ?? null,
   }));
   const base = stockFilterParams(filters);
   const nextQuery = new URLSearchParams(base);

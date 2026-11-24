@@ -107,9 +107,7 @@ test("issue with a price shows the revenue; a price of 0 shows the free-goods ba
   }
 });
 
-test("the sales report, the dashboard KPI and the product price", async ({
-  browser,
-}) => {
+test("the sales report and the product price", async ({ browser }) => {
   const context = await browser.newContext({
     storageState: storageStatePath("STAFF"),
   });
@@ -126,12 +124,6 @@ test("the sales report, the dashboard KPI and the product price", async ({
       page.getByTestId("sales-table").locator("tr", { hasText: fx.p1.sku }),
     ).toContainText("39");
     await expect(page.getByTestId("sales-chart")).toBeVisible();
-
-    await page.goto("/dashboard");
-    await expect(page.getByTestId("kpi-sales-month")).toContainText("฿");
-    await expect(page.getByTestId("kpi-sales-month")).toContainText(
-      "กำไรขั้นต้น",
-    );
 
     // the price is on the product form
     await page.goto(`/products/${fx.p1.id}/edit`);

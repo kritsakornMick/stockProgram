@@ -107,3 +107,24 @@ export function fitWithin(
     height: Math.max(1, Math.round(height * scale)),
   };
 }
+
+// Presigned links of the same photo differ in their signature and date, so a screen that is
+// refreshed every minute would load the picture again each time. Two links show the same photo
+// when they point at the same object (host and path, the part before "?").
+export function isSameImage(a: string, b: string): boolean {
+  return a.split("?")[0] === b.split("?")[0];
+}
+
+// Which link a thumbnail shows after the screen hands it `wanted` (null: no photo). It keeps the
+// link it already loads while that is still the same photo, so a refresh does not reload the
+// picture; it moves to the new link when the photo is another one, appeared or went away, or when
+// the shown link failed to load (a link that expired in the meantime).
+export function nextShownUrl(
+  shown: string | null,
+  wanted: string | null,
+  failed: string | null,
+): string | null {
+  if (wanted === null || shown === null) return wanted;
+  if (isSameImage(shown, wanted) && failed !== shown) return shown;
+  return wanted;
+}

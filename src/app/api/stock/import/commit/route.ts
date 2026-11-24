@@ -5,10 +5,13 @@ import {
   readLineRequest,
 } from "@/features/stock/line-service";
 import { revalidatePath } from "next/cache";
+import { featureOffResponse } from "@/lib/feature-gate";
 
 // Imports opening stock from a file. The file is parsed and checked again here; the browser
 // preview is never trusted. The database function is all-or-nothing and idempotent.
 export async function POST(request: Request) {
+  const off = await featureOffResponse("advancedTools");
+  if (off) return off;
   const input = await readLineRequest(request);
   if (!input.ok) {
     return NextResponse.json(

@@ -496,11 +496,12 @@ const SEED_SWITCHES = {
   feature_lots: true,
   feature_invoice_receiving: true,
   // The demo data also has pack sizes (cases), orders, a stock count and a service invoice. These
-  // four are off in the dev database (simple flow), so the seed switches them on while it runs.
+  // five are off in the dev database (simple flow), so the seed switches them on while it runs.
   feature_orders: true,
   feature_counts: true,
   feature_billing: true,
   feature_pack_sizes: true,
+  feature_advanced_tools: true,
 };
 
 async function main() {

@@ -11,6 +11,7 @@ import { listCustomerOptions } from "@/features/customers/queries";
 import { getUser } from "@/features/users/queries";
 import { requireRole } from "@/lib/auth";
 import { uuid } from "@/lib/zod-helpers";
+import { ConsumerAccessControl } from "@/features/consumers/components/access-control";
 
 export const metadata: Metadata = { title: "แก้ไขผู้ใช้ · Pinnacle Express" };
 
@@ -54,6 +55,9 @@ async function UserDetail({
           isSelf={user.id === self.id}
         />
       </section>
+      {user.role === "staff" ? (
+        <ConsumerAccessControl id={user.id} allowed={user.consumerAccess} />
+      ) : null}
     </div>
   );
 }

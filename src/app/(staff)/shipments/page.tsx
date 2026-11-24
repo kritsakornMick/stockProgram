@@ -1,4 +1,11 @@
-import { PlusIcon, SearchIcon, TruckIcon, UploadIcon } from "lucide-react";
+import {
+  PlusIcon,
+  PrinterIcon,
+  ScanLineIcon,
+  SearchIcon,
+  TruckIcon,
+  UploadIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -12,7 +19,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listCustomerOptions } from "@/features/customers/queries";
-import { SHIPMENT_COLUMNS } from "@/features/shipments/components/shipment-columns";
+import {
+  SHIPMENT_COLUMNS,
+  SLIP_FORM_ID,
+} from "@/features/shipments/components/shipment-columns";
 import { loadShipmentList } from "@/features/shipments/queries";
 import {
   SHIPMENT_STATUSES,
@@ -20,7 +30,12 @@ import {
   isShipmentStatus,
 } from "@/features/shipments/status";
 import { CARRIERS } from "@/lib/carriers";
-import { textParam, uuidParam, type RawParams } from "@/lib/search-params";
+import {
+  dateParam,
+  textParam,
+  uuidParam,
+  type RawParams,
+} from "@/lib/search-params";
 
 export const metadata: Metadata = { title: "ส่งของออก · Pinnacle Express" };
 
@@ -31,6 +46,8 @@ function filterFrom(params: RawParams) {
     customerId: uuidParam(params.customer) || null,
     carrier: textParam(params.carrier, 60) || null,
     q: textParam(params.q, 100) || null,
+    from: dateParam(params.from, "") || null,
+    to: dateParam(params.to, "") || null,
     cursor: textParam(params.after, 600) || null,
   };
 }
@@ -53,6 +70,8 @@ async function ShipmentList({ params }: { params: RawParams }) {
   if (filter.customerId) base.set("customer", filter.customerId);
   if (filter.carrier) base.set("carrier", filter.carrier);
   if (filter.q) base.set("q", filter.q);
+  if (filter.from) base.set("from", filter.from);
+  if (filter.to) base.set("to", filter.to);
 
   if (page.rows.length === 0) {
     return (
@@ -76,8 +95,35 @@ async function ShipmentList({ params }: { params: RawParams }) {
   const next = new URLSearchParams(base);
   if (page.nextCursor) next.set("after", page.nextCursor);
 
+  const pendingSlips = new URLSearchParams({ scope: "pending" });
+  if (filter.customerId) pendingSlips.set("customer", filter.customerId);
+  if (filter.from) pendingSlips.set("from", filter.from);
+  if (filter.to) pendingSlips.set("to", filter.to);
+
   return (
     <div className="flex flex-col gap-4">
+      <form
+        id={SLIP_FORM_ID}
+        method="get"
+        action="/shipments/slips"
+        className="flex flex-wrap items-center gap-2"
+        data-testid="slip-form"
+      >
+        <Button type="submit" variant="secondary">
+          <PrinterIcon aria-hidden="true" />
+          พิมพ์ใบปะหน้าที่เลือก
+        </Button>
+        <LinkButton
+          href={`/shipments/slips?${pendingSlips}`}
+          variant="secondary"
+          prefetch={false}
+          data-testid="slips-all-pending"
+        >
+          <PrinterIcon aria-hidden="true" />
+          พิมพ์ทั้งหมดที่รอส่ง
+          {filter.customerId || filter.from || filter.to ? " (ตามตัวกรอง)" : ""}
+        </LinkButton>
+      </form>
       <DataTable
         caption="รายการส่งของออก"
         columns={SHIPMENT_COLUMNS}
@@ -117,7 +163,7 @@ async function Filters({ params }: { params: RawParams }) {
     <form
       method="get"
       action="/shipments"
-      className="mb-4 grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-3 lg:grid-cols-5"
+      className="mb-4 grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-3 lg:grid-cols-4"
       data-testid="shipment-filters"
     >
       <label className="flex flex-col gap-1.5 text-base font-semibold">
@@ -164,6 +210,14 @@ async function Filters({ params }: { params: RawParams }) {
           )}
         </NativeSelect>
       </label>
+      <label className="flex flex-col gap-1.5 text-base font-semibold">
+        สร้างตั้งแต่วันที่
+        <Input type="date" name="from" defaultValue={filter.from ?? ""} />
+      </label>
+      <label className="flex flex-col gap-1.5 text-base font-semibold">
+        ถึงวันที่
+        <Input type="date" name="to" defaultValue={filter.to ?? ""} />
+      </label>
       <Button type="submit" variant="secondary" className="self-end">
         <SearchIcon aria-hidden="true" />
         ค้นหา
@@ -195,6 +249,22 @@ export default function ShipmentsPage(props: PageProps<"/shipments">) {
         title="ส่งของออก"
         actions={
           <>
+            <LinkButton
+              href="/shipments/scan"
+              variant="secondary"
+              data-testid="open-dispatch-scan"
+            >
+              <ScanLineIcon aria-hidden="true" />
+              ยิงส่งมอบขนส่ง
+            </LinkButton>
+            <LinkButton
+              href="/shipments/import-tracking"
+              variant="secondary"
+              data-testid="open-import-tracking"
+            >
+              <UploadIcon aria-hidden="true" />
+              นำเข้าเลขพัสดุ
+            </LinkButton>
             <LinkButton href="/shipments/import" variant="secondary">
               <UploadIcon aria-hidden="true" />
               นำเข้าไฟล์รายชื่อ

@@ -312,3 +312,35 @@ Rules:
 - **Tables:** unchanged structure; header `--muted`, hover `--muted`, selected `--primary-soft`.
 - **Choice chips** (unit, tab and mode toggles): pills; the selected one is teal fill with white text.
 - **Charts:** series colours are the `--chart-*` tokens (see the table).
+
+---
+
+# v2.2: portal UI (2026-10-19)
+
+The customer portal was refined for readability (branch `portal-ui`). Same tokens and status map; these
+shared pieces now carry the look, and new list screens should reuse them instead of one-off styles.
+
+- **Heading:** a short greeting with the user's name, then "ภาพรวมสต็อกของ{ชื่อร้าน}"; the live status
+  (`LiveStatus`) sits in a pill with a small dot (green live, grey connecting, yellow reconnecting, red
+  failed). The dot is never the only signal: reconnecting and failed also show a Thai badge.
+- **KPI cards** (`LiveKpiCard`): icon in a soft teal tile, label, big bronze number, one hint line,
+  equal heights; a linked card opens the related tab or filter. **Deviation from v2.1:** the
+  near-expiry card gets the soft yellow warning fill (`--warning-soft`, `--warning` border, a warning
+  icon and a dark-yellow number) as soon as a lot needs checking: the owner asked for an amber card.
+  Its hint says how many lots are already expired.
+- **Section tabs** (`PortalTabs`): one segmented bar (white pill container, the current tab teal with
+  white text), an icon per section and a count where it is free (products with stock). On a phone the
+  bar scrolls sideways and never wraps.
+- **Filter bar** (`FilterBar`, `SearchField`, `FilterField`, `ActiveFilters`): quick date ranges as a
+  segmented control (`PresetLinks variant="segmented"`) with the secondary action (Excel) on the same
+  row; then dates, other fields, the search box (icon + clear button) and the one primary button. On a
+  phone the search box and the buttons stay visible and the other fields fold into "ตัวกรอง (n)".
+  Filters in use are chips under the bar; a chip removes its filter.
+- **Tables** (`ResponsiveTable`, `Th`): English field name with the Thai name under it, sticky header
+  from 1024px, 48px+ rows with a soft hover, numbers right-aligned and tabular, codes mono. Below 768px
+  every row is a card laid out by the row's own grid (no sideways scrolling for the main facts).
+  Tracking numbers come with a copy button and a link to the carrier's page; activities are a neutral tag.
+- **Timeline** (`Timeline`): one vertical timeline for orders and shipments: done teal with a check,
+  current bronze ring, next grey outline, a problem red with a cross, a stopped step grey with a cross.
+- **Empty and error states** (`EmptyState`): icon in a soft circle, a title, one line saying what to do,
+  and an action ("ลองใหม่", "ดูสินค้าทั้งหมด"). Loading uses skeletons shaped like the screen.

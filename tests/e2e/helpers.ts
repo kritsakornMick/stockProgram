@@ -129,3 +129,13 @@ export async function openMoreFields(page: Page) {
     await more.locator("summary").click();
   }
 }
+
+// Today's date in Bangkok (YYYY-MM-DD). The reports cut days in Asia/Bangkok, so a spec that asks
+// for "up to today" must not use the UTC date: between 00:00 and 07:00 in Bangkok the UTC date is
+// still yesterday.
+export function bangkokDate(offsetDays = 0): string {
+  return new Date(Date.now() + offsetDays * 86_400_000).toLocaleDateString(
+    "en-CA",
+    { timeZone: "Asia/Bangkok" },
+  );
+}

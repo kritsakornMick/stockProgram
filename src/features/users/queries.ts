@@ -17,6 +17,7 @@ export type UserRow = {
   customerId: string | null;
   customerCode: string | null;
   isActive: boolean;
+  consumerAccess: boolean;
   mfaEnrolled: boolean;
   lastSignInAt: string | null;
 };
@@ -51,7 +52,7 @@ export const listUsers = cache(async (): Promise<UserRow[]> => {
     await Promise.all([
       supabase
         .from("profiles")
-        .select("id, role, customer_id, full_name, is_active"),
+        .select("id, role, customer_id, full_name, is_active, consumer_access"),
       supabase.from("customers").select("id, code"),
     ]);
   if (profileError) logger.error("users.list_profiles_failed", profileError);
@@ -72,6 +73,7 @@ export const listUsers = cache(async (): Promise<UserRow[]> => {
           ? (codeById.get(profile.customer_id) ?? null)
           : null,
         isActive: profile.is_active,
+        consumerAccess: profile.consumer_access,
         mfaEnrolled: (authUser?.factors ?? []).some(
           (factor) => factor.status === "verified",
         ),
