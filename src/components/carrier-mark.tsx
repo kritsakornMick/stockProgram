@@ -44,7 +44,10 @@ export function CarrierMark({
         alt={carrierShortLabel(code)}
         width={logo.width}
         height={logo.height}
-        className={cn("h-10 w-auto shrink-0 self-start object-contain object-left mix-blend-multiply", className)}
+        className={cn(
+          "h-10 w-auto shrink-0 self-start object-contain object-left mix-blend-multiply",
+          className,
+        )}
         data-testid="carrier-mark"
       />
     );
