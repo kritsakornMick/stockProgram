@@ -25,6 +25,7 @@ function user(
       customerId: role === "customer" ? "c1" : null,
       fullName: "Test",
       mustChangePassword: false,
+      isDemoAccount: false,
       isDemo: false,
       aal: "aal1" as AssuranceLevel,
       adminRights: false,

@@ -23,13 +23,13 @@ const DEMO_USERS = [
   {
     email: "demo-staff@seed.example.com",
     role: "staff",
-    fullName: "พนักงานตัวอย่าง (ดูได้อย่างเดียว)",
+    fullName: "พนักงานตัวอย่าง",
     customerCode: null,
   },
   {
     email: "demo-customer@seed.example.com",
     role: "customer",
-    fullName: "ลูกค้าตัวอย่าง (ดูได้อย่างเดียว)",
+    fullName: "ลูกค้าตัวอย่าง",
     customerCode: SEED_CUSTOMER_CODE,
   },
 ] as const;

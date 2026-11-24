@@ -81,7 +81,7 @@ export async function loadConsumers(
     tags: z.array(tagSchema).parse(tags.data),
     detail: memberDetail,
     isAdmin: user.adminRights,
-    isDemo: user.isDemo,
+    isDemo: user.isDemoAccount,
     portal,
     showOrders: features.orders,
   };

@@ -11,8 +11,11 @@ export type CurrentUser = {
   customerId: string | null;
   fullName: string;
   mustChangePassword: boolean;
-  // A read-only demo account (profiles.is_demo). The database refuses its writes; screens and file
-  // endpoints use this to say so before doing any work.
+  // A demo account (profiles.is_demo): shared, signs in without a password, never sees or changes
+  // end-buyer data and never changes its password.
+  isDemoAccount: boolean;
+  // A demo account that may not write right now (app_settings demo_can_edit off). The database
+  // refuses its writes; screens and file endpoints use this to say so before doing any work.
   isDemo: boolean;
   consumerAccess?: boolean;
   aal: AssuranceLevel;

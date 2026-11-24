@@ -130,7 +130,7 @@ export async function changePasswordAction(
     allowAal1: true,
   });
   // The demo accounts are shared and sign in without a password: nobody may change their password.
-  if (user.isDemo) {
+  if (user.isDemoAccount) {
     return { ok: false, error: actionError("DEMO_READ_ONLY").message };
   }
 

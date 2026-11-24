@@ -54,7 +54,7 @@ export function DemoLoginButtons() {
       <DemoButton kind="staff" label="เข้าดูตัวอย่าง (พนักงาน)" />
       <DemoButton kind="customer" label="เข้าดูตัวอย่าง (ลูกค้า)" />
       <p className="text-base text-muted-foreground">
-        บัญชีตัวอย่าง ดูได้อย่างเดียว ไม่สามารถแก้ไขข้อมูล
+        บัญชีตัวอย่าง ใช้ข้อมูลสมมติร่วมกับผู้ชมคนอื่น
       </p>
     </section>
   );

@@ -67,6 +67,15 @@ const readAccessFacts = cache(async (): Promise<AccessFacts> => {
   if (!profile) return { status: "no-profile" };
 
   const aal: AssuranceLevel = claims.aal === "aal2" ? "aal2" : "aal1";
+  // A demo account is read-only unless the switch demo_can_edit is on; the database decides
+  // (public.demo_read_only). When the answer cannot be read, it stays read-only.
+  let demoReadOnly = false;
+  if (profile.is_demo) {
+    const { data: readOnly, error: demoError } =
+      await supabase.rpc("demo_read_only");
+    if (demoError) logger.error("auth.demo_mode_read_failed", demoError);
+    demoReadOnly = demoError ? true : readOnly !== false;
+  }
   // Only an admin's rules depend on the switch, so other roles skip the extra read.
   const settings =
     profile.role === "admin"
@@ -81,7 +90,8 @@ const readAccessFacts = cache(async (): Promise<AccessFacts> => {
       customerId: profile.customer_id,
       fullName: profile.full_name,
       mustChangePassword: profile.must_change_password,
-      isDemo: profile.is_demo,
+      isDemoAccount: profile.is_demo,
+      isDemo: demoReadOnly,
       consumerAccess: profile.consumer_access,
       aal,
       adminRights: hasAdminRights(profile.role, aal, settings),

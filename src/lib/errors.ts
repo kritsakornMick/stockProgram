@@ -155,7 +155,7 @@ export const ERROR_MESSAGES = {
   TRACKING_ALREADY_USED:
     "เลขพัสดุนี้ถูกใช้กับรายการส่งอื่นแล้ว กรุณาตรวจเลขที่สแกน",
   // read-only demo accounts
-  DEMO_READ_ONLY: "โหมดตัวอย่าง ดูได้อย่างเดียว ไม่สามารถบันทึกหรือแก้ไขข้อมูล",
+  DEMO_READ_ONLY: "บัญชีตัวอย่างทำรายการนี้ไม่ได้",
   UNKNOWN: "เกิดข้อผิดพลาด กรุณาลองใหม่",
 } as const;
 

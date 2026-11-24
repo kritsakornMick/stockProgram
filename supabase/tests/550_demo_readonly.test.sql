@@ -57,6 +57,8 @@ begin
   returning id into v_notif;
 
   update public.profiles set is_demo = true where id in (v_dstaff, v_dcust);
+  -- this file tests the read-only mode (20261124100001 adds the switch; 551 tests the editable one)
+  update public.app_settings set value = 'false'::jsonb where key = 'demo_can_edit';
 
   -- the flag ---------------------------------------------------------------------------------------
   perform tests.login_as(v_dstaff);
@@ -205,7 +207,8 @@ begin
              and p.permissive = 'RESTRICTIVE'
              and p.cmd in (cmd.name, 'ALL')
              and ('authenticated' = any (p.roles) or 'public' = any (p.roles))
-             and coalesce(p.qual, '') || coalesce(p.with_check, '') like '%is_demo%')),
+             and (coalesce(p.qual, '') || coalesce(p.with_check, '') like '%is_demo%'
+                  or coalesce(p.qual, '') || coalesce(p.with_check, '') like '%demo_read_only%'))),
     'a table with a write grant to authenticated lacks its restrictive demo policy');
   -- 2. every volatile public function that authenticated may execute either goes through idem_begin
   --    (which refuses demo users) or checks private.is_demo() itself. log_admin_action is admin only
@@ -220,7 +223,8 @@ begin
         and has_function_privilege('authenticated', p.oid, 'execute')
         and p.proname <> 'log_admin_action'
         and pg_get_functiondef(p.oid) not ilike '%private.idem_begin(%'
-        and pg_get_functiondef(p.oid) not ilike '%private.is_demo()%'),
+        and pg_get_functiondef(p.oid) not ilike '%private.is_demo()%'
+        and pg_get_functiondef(p.oid) not ilike '%private.demo_read_only()%'),
     'a function that can write lacks the demo check');
 end;
 $$;

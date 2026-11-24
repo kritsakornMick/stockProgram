@@ -3567,6 +3567,7 @@ export type Database = {
           revenue_thb: number;
         }[];
       };
+      demo_read_only: { Args: never; Returns: boolean };
       dashboard_stock_kpis: {
         Args: { p_warehouse_id?: string };
         Returns: {

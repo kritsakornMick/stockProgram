@@ -114,7 +114,7 @@ export function StaffShell({
       >
         ข้ามไปที่เนื้อหา
       </a>
-      {user.isDemo ? <DemoBanner /> : null}
+      {user.isDemoAccount ? <DemoBanner readOnly={user.isDemo} /> : null}
       <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
         {/* The grid cell is as tall as the page, so the teal fills the sidebar from top to bottom;
             the aside inside sticks to the viewport (DESIGN v2.1.4). */}
@@ -192,7 +192,7 @@ export function PortalShell({
       >
         ข้ามไปที่เนื้อหา
       </a>
-      {user.isDemo ? <DemoBanner /> : null}
+      {user.isDemoAccount ? <DemoBanner readOnly={user.isDemo} /> : null}
       <header className="bg-sidebar text-background">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 px-4 md:px-6">
           <Link

@@ -61,7 +61,7 @@ export async function parseConsumerFileAction(
     return { ok: false, error: actionError("FEATURE_DISABLED") };
   if (!auth.data.adminRights && !auth.data.consumerAccess)
     return { ok: false, error: actionError("FORBIDDEN") };
-  if (auth.data.isDemo)
+  if (auth.data.isDemoAccount)
     return { ok: false, error: actionError("DEMO_READ_ONLY") };
   const file = input.get("file");
   if (!(file instanceof File) || file.size > MAX_FILE_BYTES)
