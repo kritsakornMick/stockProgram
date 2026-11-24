@@ -1,8 +1,13 @@
 import { carrierShortLabel } from "@/lib/carriers";
 import { cn } from "@/lib/utils";
 
-// A short mark for each carrier code, drawn from text (the carriers' own logos are trademarks and
-// are not part of the app; put image files in public/carriers/ to replace these marks).
+// The logo of a carrier when its image is in public/carriers/<CODE>.png (listed in LOGOS, with the
+// size of the file), otherwise a short mark drawn from text. To add a logo: put the file there and
+// add its size here.
+const LOGOS: Record<string, { width: number; height: number }> = {
+  THAIPOST: { width: 166, height: 124 },
+};
+
 const MARKS: Record<string, string> = {
   FLASH: "FL",
   JT: "J&T",
@@ -30,6 +35,20 @@ export function CarrierMark({
   className?: string;
 }) {
   if (!code) return <span className="text-muted-foreground">-</span>;
+  const logo = LOGOS[code];
+  if (logo) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a small static file of public/carriers; next/image would add nothing
+      <img
+        src={`/carriers/${code}.png`}
+        alt={carrierShortLabel(code)}
+        width={logo.width}
+        height={logo.height}
+        className={cn("h-10 w-auto mix-blend-multiply", className)}
+        data-testid="carrier-mark"
+      />
+    );
+  }
   return (
     <span
       className={cn("inline-flex items-center gap-2", className)}
