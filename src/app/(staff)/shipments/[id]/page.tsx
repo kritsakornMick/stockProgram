@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { CarrierMark } from "@/components/carrier-mark";
 import { DataTable, type Column } from "@/components/data-table";
 import { LiveRefresh } from "@/components/live-refresh";
 import { PageHeader } from "@/components/page-header";
@@ -22,7 +23,7 @@ import { loadShipment } from "@/features/shipments/queries";
 import { shipmentStatusKey } from "@/features/shipments/status";
 import type { ShipmentLine } from "@/features/shipments/types";
 import { createGuardedClient } from "@/lib/auth";
-import { carrierLabel, carrierTrackingUrl } from "@/lib/carriers";
+import { carrierTrackingUrl } from "@/lib/carriers";
 import { formatDateTime, isBangkokToday } from "@/lib/dates";
 import { uuid } from "@/lib/zod-helpers";
 
@@ -120,7 +121,7 @@ async function ShipmentView({
         <Info label="ขนส่ง / เลขพัสดุ">
           {shipment.carrier ? (
             <>
-              {carrierLabel(shipment.carrier)}
+              <CarrierMark code={shipment.carrier} />
               {shipment.carrierTrackingNo ? (
                 <>
                   {" · "}

@@ -1,5 +1,6 @@
 import { ExternalLinkIcon } from "lucide-react";
 
+import { CarrierMark } from "@/components/carrier-mark";
 import { CopyButton } from "@/components/copy-button";
 import { carrierLabel, carrierTrackingUrl } from "@/lib/carriers";
 import { cn } from "@/lib/utils";
@@ -59,7 +60,7 @@ export function TrackingNumber({
   }
   return (
     <span className={cn("flex min-w-0 flex-col", className)}>
-      <span className="text-[14px]">{carrierLabel(carrier)}</span>
+      <CarrierMark code={carrier} className="text-[14px]" />
       {trackingNo ? (
         <span className="-my-1.5 flex min-w-0 items-center gap-0.5 md:my-0">
           <span

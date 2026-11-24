@@ -12,6 +12,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
+import { CarrierMark } from "@/components/carrier-mark";
 import { CopyButton } from "@/components/copy-button";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
@@ -173,10 +174,11 @@ function Detail({ data }: { data: PortalShipmentDetail }) {
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
                 <TruckIcon className="size-4" aria-hidden="true" />
-                {shipment.carrier
-                  ? `เลขพัสดุ · ${carrierLabel(shipment.carrier)}`
-                  : "เลขพัสดุ"}
+                เลขพัสดุ
               </p>
+              {shipment.carrier ? (
+                <CarrierMark code={shipment.carrier} className="mt-1" />
+              ) : null}
               {shipment.carrierTrackingNo ? (
                 <p className="flex items-center gap-1">
                   <span
