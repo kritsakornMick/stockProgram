@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 export type Column<Row> = {
   key: string;
   header: string;
+  // A smaller second line under the header (for example the Thai name under an English one).
+  subheader?: string;
   cell: (row: Row) => ReactNode;
   // Numbers are right-aligned and tabular; codes (SKU, QR, locations) use the mono font.
   align?: "left" | "right";
@@ -49,6 +51,11 @@ export function DataTable<Row>({
                 )}
               >
                 {column.header}
+                {column.subheader ? (
+                  <span className="block text-[12px] font-normal text-muted-foreground">
+                    {column.subheader}
+                  </span>
+                ) : null}
               </th>
             ))}
           </tr>

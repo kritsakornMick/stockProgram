@@ -60,6 +60,28 @@ export function toShipmentRow(row: ListRow): ShipmentRow {
   };
 }
 
+// The activity of each shipment: shipments_list does not return it, the table has it.
+async function loadActivityRefs(
+  supabase: Awaited<ReturnType<typeof createGuardedClient>>,
+  ids: string[],
+): Promise<Map<string, string>> {
+  const found = new Map<string, string>();
+  if (ids.length === 0) return found;
+  const { data, error } = await supabase
+    .from("outbound_issues")
+    .select("id, activity_ref")
+    .in("id", ids)
+    .not("activity_ref", "is", null);
+  if (error) {
+    logger.error("shipments.activity_failed", error);
+    return found;
+  }
+  for (const row of data ?? []) {
+    if (row.activity_ref) found.set(row.id, row.activity_ref);
+  }
+  return found;
+}
+
 // One page of the shipment list (shipments_list: staff only, newest first, keyset pagination). It
 // asks for one row more than the page, to know whether another page exists.
 export async function loadShipmentList(
@@ -83,6 +105,11 @@ export async function loadShipmentList(
   }
   const rows = (data ?? []).map(toShipmentRow);
   const page = rows.slice(0, pageSize);
+  const activities = await loadActivityRefs(
+    supabase,
+    page.map((row) => row.issueId),
+  );
+  for (const row of page) row.activityRef = activities.get(row.issueId) ?? null;
   return {
     rows: page,
     nextCursor: rows.length > pageSize ? (page.at(-1)?.sortKey ?? null) : null,

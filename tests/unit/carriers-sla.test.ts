@@ -77,3 +77,13 @@ describe("order deadline display", () => {
     expect(slaText("shipped", "2026-10-12T15:00:00Z", now)).toBeNull();
   });
 });
+
+describe("carrierShortLabel", () => {
+  it("drops the service in brackets and keeps the typed name for OTHER", async () => {
+    const { carrierShortLabel } = await import("@/lib/carriers");
+    expect(carrierShortLabel("THAIPOST")).toBe("ไปรษณีย์ไทย");
+    expect(carrierShortLabel("FLASH")).toBe("Flash Express");
+    expect(carrierShortLabel("OTHER", "ขนส่งท้องถิ่น")).toBe("ขนส่งท้องถิ่น");
+    expect(carrierShortLabel(null)).toBe("-");
+  });
+});

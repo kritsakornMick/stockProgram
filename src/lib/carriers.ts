@@ -100,3 +100,11 @@ export function carrierTrackingUrl(
     ? template.replace("{no}", encodeURIComponent(trackingNo))
     : null;
 }
+
+// The carrier name without the service in brackets: "ไปรษณีย์ไทย (EMS/ลงทะเบียน)" -> "ไปรษณีย์ไทย".
+export function carrierShortLabel(
+  code: string | null | undefined,
+  other?: string | null,
+): string {
+  return carrierLabel(code, other).replace(/\s*\(.*\)\s*$/, "");
+}
