@@ -41,7 +41,13 @@ hr up -d
 มีแค่ `caddy` ที่เริ่มใหม่ ทุกเว็บสะดุดไม่กี่วินาที จากนั้นเปิด `https://speedy-stock.duckdns.org`
 เข้าด้วยรหัสชั่วคราวแล้วตั้งรหัสใหม่ทันที เพราะเว็บนี้เปิดจากอินเทอร์เน็ตได้
 
-สุดท้ายใส่ลิงก์ในหน้ารวม: แก้ `href` ของ "ระบบสต็อคสินค้า" ใน `src/app/page.tsx` ของ repo speedy-portal
+เปิดได้แล้วจึงเพิ่มปุ่มในหน้ารวม: merge สาขา `feat/add-stock` ของ repo speedy-portal แล้วสั่งบน server
+
+```bash
+cd /opt/portal && git pull && portal up -d --build
+```
+
+ถ้าใช้ชื่อเว็บอื่น ให้แก้ `href` ของ "ระบบสต็อคสินค้า" ใน `src/app/page.tsx` ของ repo speedy-portal ก่อน
 
 ## 4. ส่งชุดสำรองออกนอก server
 

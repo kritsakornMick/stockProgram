@@ -10,9 +10,9 @@
 - [x] เตรียมให้ขึ้น server เครื่องเดียวกับ HR โดยใช้ `caddy` ของ HR และส่งชุดสำรองออกนอก server
 
 ## ต้องทำก่อนใช้จริง
-- [ ] สร้างโดเมนของระบบสต็อค
-- [ ] merge การแก้ใน hrProgram (`feat/stock-domain`)
+- [ ] สร้างโดเมน `speedy-stock.duckdns.org`
+- [x] merge การแก้ใน hrProgram (`feat/stock-domain`)
 - [ ] ติดตั้งบน server จริงตาม `docs/INSTALL-HR-SERVER.md`
-- [ ] ใส่ลิงก์ในหน้ารวม (repo speedy-portal)
+- [ ] merge ปุ่มในหน้ารวม (repo speedy-portal สาขา `feat/add-stock`) หลังเว็บเปิดได้แล้ว
 - [ ] ใส่รายการสินค้าจริงพร้อมยอดเริ่มต้นจาก Excel
 - [ ] ตั้งให้ส่งชุดสำรองออกนอก server ทุกคืน (`docs/INSTALL-HR-SERVER.md` ข้อ 4)
