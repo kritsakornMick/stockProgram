@@ -2,7 +2,7 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
-// Buttons follow docs/DESIGN.md v2.1: pills. Teal primary (one per view), white secondary with teal
+// Buttons are pills. Teal primary (one per view), white secondary with teal
 // text and a soft shadow, ghost for toolbars, red outline destructive and a solid red confirm.
 // Touch targets: 44px by default, 56px ("lg") on scan pages. Always use icon + text.
 const buttonVariants = cva(

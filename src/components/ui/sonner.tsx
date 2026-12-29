@@ -9,7 +9,7 @@ import {
   Loader2Icon,
 } from "lucide-react";
 
-// The app is light-only in v1 (docs/DESIGN.md §8), so the theme is fixed instead of read from next-themes.
+// The app is light-only in v1, so the theme is fixed instead of read from next-themes.
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner

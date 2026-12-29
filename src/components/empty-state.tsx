@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 // One Thai line saying what goes here, an optional second line saying what to do, plus the action
-// (DESIGN §6). The "error" tone is for a view that could not load: a red icon, never colour alone
+//. The "error" tone is for a view that could not load: a red icon, never colour alone
 // (the title says what went wrong).
 export function EmptyState({
   icon: Icon,

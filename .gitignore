@@ -37,22 +37,10 @@ node_modules
 .env.test.local
 !.env.example
 
-# supabase cli local state
-supabase/.temp
-supabase/.branches
-
-# vercel
-.vercel
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
 
-# confidential client documents (never commit)
-docs/private/
-
-# saved browser sessions of the E2E seed users
-tests/e2e/.auth/
-
-# database backups (db:backup): they hold real data, never commit
+# photos of a developer's own copy, and backups: real data, never commit
+/data/
 /backups/

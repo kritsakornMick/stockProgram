@@ -1,440 +1,377 @@
 import ExcelJS from "exceljs";
-import { expect, test, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 
-import { storageStatePath } from "./auth-state";
-import { openMoreFields, setFeatureSwitch } from "./helpers";
-import { createStockFixture, type StockFixture } from "./stock-fixtures";
-
-// Phase 2 flows, in one story per fixture: receive against an invoice, issue by FEFO, report,
-// export, move, adjust, stock card and stock import. The tests share state, so they run in order.
-// Every record is named E2E-... and removed by the global teardown.
+// One working day of the system, from the first sign-in on. The steps build on each other.
+// E2E_ADMIN_PASSWORD: the temporary password printed by `docker compose run --rm admin`.
 
 test.describe.configure({ mode: "serial" });
-test.use({ storageState: storageStatePath("STAFF") });
 
-const today = () =>
-  new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
-const yesterday = () =>
-  new Date(Date.now() + 7 * 3_600_000 - 24 * 3_600_000)
+const ADMIN_PASSWORD = "admin-own-password-1";
+const RUN = Date.now().toString(36).toUpperCase().slice(-5);
+const MILK = `นมผงทดสอบ ${RUN}`;
+const MILK_CODE = `T-MILK-${RUN}`;
+const BARCODE = `88${Date.now().toString().slice(-11)}`;
+const TOY = `ตุ๊กตาทดสอบ ${RUN}`;
+
+let context: BrowserContext;
+let page: Page;
+let milkUrl = "";
+
+function day(offset: number): string {
+  return new Date(Date.now() + 7 * 3_600_000 + offset * 86_400_000)
     .toISOString()
     .slice(0, 10);
+}
+const ce = (ymd: string) => ymd.split("-").reverse().join("/");
 
-let fx: StockFixture;
-let tag = "";
-let invoice = "";
-let deliveryDoc = "";
-let receiptId = "";
-let issueId = "";
-// Serial numbers are off in the dev database (owner decision 2026-10-13). The serial story below
-// needs them, so the switch is on for this file and put back afterwards. It must be on BEFORE the
-// fixture is made: a product cannot track serials while the switch is off.
-let previousSerials = false;
-
-test.beforeAll(async ({}, testInfo) => {
-  previousSerials = await setFeatureSwitch("feature_serials", true);
-  tag =
-    `${testInfo.project.name === "mobile" ? "M" : "D"}${Date.now().toString(36).slice(-6)}`.toUpperCase();
-  invoice = `INV-E2E-${tag}`;
-  deliveryDoc = `DO-E2E-${tag}`;
-  fx = await createStockFixture(tag);
-});
-
-test.afterAll(async () => {
-  await setFeatureSwitch("feature_serials", previousSerials);
-});
-
-async function scan(page: Page, code: string) {
-  const input = page.getByTestId("scan-input");
-  await input.fill(code);
-  await input.press("Enter");
+async function signIn(target: Page, username: string, password: string) {
+  await target.goto("/login");
+  await target.getByLabel("ชื่อผู้ใช้").fill(username);
+  await target.getByLabel("รหัสผ่าน").fill(password);
+  await target.getByRole("button", { name: "เข้าสู่ระบบ" }).click();
 }
 
-test("receiving against an invoice: expected list, scan, reconciliation, close and print", async ({
-  page,
-}) => {
-  await page.goto("/receiving/new");
-  await page
-    .getByRole("combobox", { name: "เจ้าของสินค้า" })
-    .selectOption(fx.customerA.id);
-  await page.getByLabel("คลังที่รับเข้า").selectOption(fx.warehouse.id);
-  await page.getByLabel("เลขที่ Invoice เจ้าของสินค้า").fill(invoice);
-  await openMoreFields(page);
-  await page.getByLabel("กิจกรรม/แคมเปญ").fill("Pet Expo E2E");
-  await page.getByRole("button", { name: "สร้างใบรับสินค้า" }).click();
-  await expect(page).toHaveURL(/\/receiving\/[0-9a-f-]{36}$/);
-  receiptId = page.url().split("/").pop() as string;
-
-  // The expected list from the invoice: two lines (the first in cases).
-  await page.getByLabel("รหัสสินค้า แถว 1").fill(fx.p1.sku);
-  await page.getByLabel("จำนวน แถว 1").fill("2");
-  await page.getByLabel("หน่วยนับ แถว 1", { exact: true }).fill("cs");
-  await page.getByRole("button", { name: "เพิ่มแถว" }).click();
-  await page.getByLabel("รหัสสินค้า แถว 2").fill(fx.p2.sku);
-  await page.getByLabel("จำนวน แถว 2").fill("100");
-  await page.getByLabel("เลขล็อต แถว 2").fill("LOT-A");
-  await page.getByLabel("BBD แถว 2").fill("2027-12-31");
-  await page.getByRole("button", { name: "บันทึกรายการตาม Invoice" }).click();
+async function choosePassword(target: Page, current: string, next: string) {
   await expect(
-    page.getByText("บันทึกรายการตาม Invoice 2 รายการ"),
+    target.getByRole("heading", { name: "ตั้งรหัสผ่านของคุณ" }),
   ).toBeVisible();
+  await target.getByLabel("รหัสผ่านปัจจุบัน").fill(current);
+  await target.getByLabel("รหัสผ่านใหม่", { exact: true }).fill(next);
+  await target.getByLabel("รหัสผ่านใหม่อีกครั้ง").fill(next);
+  await target.getByRole("button", { name: "บันทึกรหัสผ่านใหม่" }).click();
+  await expect(target.getByRole("heading", { name: "หน้าแรก" })).toBeVisible();
+}
 
-  // Receive 2 CS of the first product: +48 EA, reconciled.
-  await scan(page, fx.p1.qr);
-  await expect(page.getByTestId("product-sku")).toHaveText(fx.p1.sku);
-  await page.getByRole("button", { name: /^CS/ }).click();
-  await page.getByLabel("จำนวน", { exact: true }).fill("2");
-  await expect(page.getByTestId("entry-ea")).toHaveText("2 CS = 48 EA");
-  await page.getByTestId("receive-save").click();
-  await expect(page.getByTestId("result-band")).toContainText("+48");
-  await expect(page.getByTestId("result-band")).toContainText("คงเหลือ 48");
-  await expect(
-    page.locator('[data-testid="reconciliation"] [data-status="ok"]'),
-  ).toContainText(fx.p1.sku);
+test.beforeAll(async ({ browser }: { browser: Browser }) => {
+  context = await browser.newContext();
+  page = await context.newPage();
+});
+test.afterAll(() => context.close());
 
-  // The second product: 60 of the expected 100 (lot and BBD are prefilled from the invoice).
-  await scan(page, fx.p2.qr);
-  await expect(page.getByTestId("product-sku")).toHaveText(fx.p2.sku);
-  await expect(page.locator("#receive-lot")).toHaveValue("LOT-A");
-  await expect(page.locator("#receive-expiry")).toHaveValue("2027-12-31");
-  await page.getByLabel("จำนวน", { exact: true }).fill("60");
-  await page.getByTestId("receive-save").click();
-  await expect(page.getByTestId("result-band")).toContainText("+60");
-  await expect(
-    page.locator('[data-testid="reconciliation"] [data-status="short"]'),
-  ).toContainText(fx.p2.sku);
-
-  // A second lot of the same product with an earlier BBD (it is not on the invoice). The same code
-  // is scanned again right after saving, with no wait: the save finished the previous scan, so it
-  // must be accepted whatever the clock says (Phase 2 review MINOR-5).
-  await scan(page, fx.p2.qr);
-  await page.locator("#receive-lot").fill("LOT-B");
-  await page.locator("#receive-expiry").fill("2027-06-30");
-  await page.getByLabel("จำนวน", { exact: true }).fill("40");
-  await page.getByTestId("receive-save").click();
-  await expect(page.getByTestId("result-band")).toContainText("+40");
-  await expect(
-    page.locator('[data-testid="reconciliation"] [data-status="unexpected"]'),
-  ).toContainText("LOT-B");
-
-  // A product of another merchant is refused with a red error and the flow does not advance.
-  await scan(page, fx.pb.qr);
-  await expect(page.getByTestId("result-band")).toContainText(
-    "ไม่ใช่ของใบรับนี้",
-  );
-  await expect(page.getByTestId("receive-form")).toHaveCount(0);
-
-  // Closing asks for a note because the receipt differs from the invoice.
-  await page.getByRole("button", { name: "ปิดใบรับ" }).click();
-  const panel = page.getByTestId("close-panel");
-  await expect(panel.getByTestId("close-differences")).toContainText(fx.p2.sku);
-  await expect(panel.getByTestId("close-confirm")).toBeDisabled();
-  await panel
-    .getByLabel("หมายเหตุอธิบายความต่าง")
-    .fill("ขาด 40 ชิ้น ผู้ผลิตส่งตามมา");
-  await panel.getByTestId("close-confirm").click();
-  await expect(page.getByText("ปิดแล้ว").first()).toBeVisible();
-
-  // The goods received note shows the invoice number and the difference.
-  await page.goto(`/receiving/${receiptId}/print`);
-  await expect(page.getByTestId("document-no")).toHaveText(/^GR-\d{8}-\d{4,}$/);
-  await expect(page.getByText(invoice).first()).toBeVisible();
-  await expect(page.getByTestId("print-differences")).toContainText(fx.p2.sku);
-  await expect(page.getByTestId("print-lines")).toContainText(fx.p1.sku);
+test("the first admin signs in with the temporary password and must choose their own", async () => {
+  const temporary = process.env.E2E_ADMIN_PASSWORD ?? "";
+  await signIn(page, "admin", "not-the-password");
+  await expect(page.locator("p[role=alert]")).toContainText("ไม่ถูกต้อง");
+  await signIn(page, "admin", temporary);
+  await expect(page).toHaveURL(/\/account$/);
+  // No way around it.
+  await page.goto("/products");
+  await expect(page).toHaveURL(/\/account$/);
+  await choosePassword(page, temporary, ADMIN_PASSWORD);
+  await expect(page.getByText("Brochure.Leaflet")).toBeVisible();
 });
 
-test("a serial product is received with generated serials, labels print and the serial can be found", async ({
-  page,
-}) => {
-  await page.goto("/receiving/new");
+test("a milk product has cartons and packs; a toy has pieces only and gets its own code", async () => {
+  await page.goto("/products/new");
+  await page.getByLabel("หัวข้อ").selectOption({ index: 1 });
+  await page.getByLabel("ชื่อสินค้า").fill(MILK);
+  await page.getByLabel("รหัสสินค้า").fill(MILK_CODE);
+  await page.getByLabel("บาร์โค้ด").fill(BARCODE);
+  await page.getByLabel("1 แพ็ค มีกี่ชิ้น").fill("6");
+  await page.getByLabel("1 ลัง มีกี่ชิ้น").fill("24");
+  await page.getByLabel("เตือนเมื่อเหลือไม่เกิน").fill("30");
+  await expect(page.getByLabel(/เก็บวันหมดอายุ/)).toBeChecked();
   await page
-    .getByRole("combobox", { name: "เจ้าของสินค้า" })
-    .selectOption(fx.customerA.id);
-  await page.getByLabel("คลังที่รับเข้า").selectOption(fx.warehouse.id);
-  await page.getByRole("button", { name: "สร้างใบรับสินค้า" }).click();
-  await expect(page).toHaveURL(/\/receiving\/[0-9a-f-]{36}$/);
-
-  await scan(page, fx.p3.qr);
-  await expect(page.getByTestId("product-sku")).toHaveText(fx.p3.sku);
-  // Without serials the save button stays disabled; ask the system to generate them.
-  await page.getByLabel("จำนวน", { exact: true }).fill("3");
-  await expect(page.getByTestId("receive-save")).toBeDisabled();
-  await page.getByLabel("ให้ระบบสร้าง Serial ให้").check();
-  await page.getByTestId("receive-save").click();
-  await expect(page.getByTestId("result-band")).toContainText("+3");
-
-  const printLink = page.getByTestId("print-serials");
-  await expect(printLink).toContainText("พิมพ์ฉลาก Serial 3 ดวง");
-  const href = (await printLink.getAttribute("href")) ?? "";
-  const numbers = decodeURIComponent(href.split("numbers=")[1] ?? "").split(
-    ",",
-  );
-  expect(numbers).toHaveLength(3);
-  for (const number of numbers)
-    expect(number).toMatch(/^S-[0-9A-HJKMNP-TV-Z]{8}$/);
-
-  await printLink.click();
-  await expect(page.getByTestId("label")).toHaveCount(3);
-
-  await page.goto(`/serials?q=${numbers[0]}`);
-  const result = page.getByTestId("serial-results");
-  await expect(result).toContainText(fx.p3.sku);
-  await expect(result).toContainText("อยู่ในสต็อก");
-  await expect(result).toContainText("รับเข้า");
-});
-
-test("goods issue follows FEFO, closes with a delivery document, and the client report shows every field", async ({
-  page,
-}) => {
-  await page.goto("/issues/new");
-  await page
-    .getByRole("combobox", { name: "เจ้าของสินค้า" })
-    .selectOption(fx.customerA.id);
-  await page.getByLabel("คลังที่เบิก").selectOption(fx.warehouse.id);
-  await openMoreFields(page);
-  await page.getByLabel("กิจกรรม/แคมเปญ").fill("Pet Expo E2E");
-  await page.getByLabel("ปลายทาง").fill("Booth E2E");
-  await page.getByRole("button", { name: "สร้างใบเบิก/ส่งสินค้าออก" }).click();
-  await expect(page).toHaveURL(/\/issues\/[0-9a-f-]{36}$/);
-  issueId = page.url().split("/").pop() as string;
-
-  // FEFO: the lot with the earlier BBD (LOT-B) is suggested first.
-  await scan(page, fx.p2.qr);
-  await page.getByLabel("จำนวนที่เบิก").fill("10");
-  const rows = page.getByTestId("fefo-row");
-  await expect(rows.first()).toContainText("LOT-B");
-  await page.getByTestId("issue-confirm-fefo").click();
-  await expect(page.getByTestId("result-band")).toContainText("ออก −10");
-
-  // One case of the first product.
-  await scan(page, fx.p1.qr);
-  await page.getByRole("button", { name: /^CS/ }).click();
-  await page.getByLabel("จำนวนที่เบิก").fill("1");
-  await expect(page.getByTestId("fefo-row")).toHaveCount(1);
-  await page.getByTestId("issue-confirm-fefo").click();
-  await expect(page.getByTestId("result-band")).toContainText("ออก −24");
-
-  // Close: the delivery document and date are required.
-  await page.getByRole("button", { name: "ปิดใบเบิก", exact: true }).click();
-  const panel = page.getByTestId("close-issue-panel");
-  await panel.getByTestId("close-issue-confirm").click();
-  await expect(panel).toContainText("ต้องระบุวันที่ส่งและเลขที่เอกสารการส่ง");
-  await panel.getByLabel("เลขที่เอกสารการส่ง (Delivery Doc)").fill(deliveryDoc);
-  await panel.getByLabel("วันที่ส่ง").fill(today());
-  await panel.getByTestId("close-issue-confirm").click();
-  await expect(page.getByText("ปิดแล้ว").first()).toBeVisible();
-
-  // The delivery note prints with signature boxes.
-  await page.goto(`/issues/${issueId}/print`);
-  await expect(page.getByText(deliveryDoc).first()).toBeVisible();
-
-  // The client report: one receive row and one issue row of the first product, every field filled.
-  await page.goto(
-    `/reports/client?customer=${fx.customerA.id}&from=${yesterday()}&to=${today()}`,
-  );
-  const table = page.getByTestId("client-movements");
-  await expect(table.locator("tbody tr")).toHaveCount(6);
-  const receiveRow = table
-    .locator("tbody tr", { hasText: fx.p1.sku })
-    .filter({ hasText: "รับเข้า" });
-  await expect(receiveRow).toHaveCount(1);
-  await expect(receiveRow).toContainText("+48");
-  await expect(receiveRow).toContainText("Pet Expo E2E");
-  await expect(receiveRow).toContainText(invoice);
-  await expect(receiveRow).toContainText(fx.p1.name);
-  const issueRow = table
-    .locator("tbody tr", { hasText: fx.p1.sku })
-    .filter({ hasText: "ส่งออก" });
-  await expect(issueRow).toHaveCount(1);
-  await expect(issueRow).toContainText("−24");
-  await expect(issueRow).toContainText(deliveryDoc);
-  await expect(issueRow).toContainText("Pet Expo E2E");
-  await expect(issueRow).toContainText(/GI-\d{8}-\d{4,}/);
-
-  // The stock amount tab.
-  await page.goto(
-    `/reports/client?tab=stock&customer=${fx.customerA.id}&asOf=${today()}`,
-  );
-  await expect(page.getByTestId("client-stock")).toContainText(fx.p1.sku);
-  await expect(page.getByTestId("client-stock")).toContainText("LOT-B");
-});
-
-test("the Excel export of the client report opens with exceljs and has the client's headers", async ({
-  page,
-}) => {
-  const response = await page.request.get(
-    `/api/reports/client/movements?customer=${fx.customerA.id}&from=${yesterday()}&to=${today()}`,
-  );
-  expect(response.ok()).toBe(true);
-  expect(response.headers()["content-disposition"]).toMatch(
-    /filename="stock-movement_E2E-A-[A-Z0-9]+_\d{8}-\d{8}\.xlsx"/,
-  );
-
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(
-    (await response.body()) as unknown as ExcelJS.Buffer,
-  );
-  const sheet = workbook.worksheets[0];
-  if (!sheet) throw new Error("no sheet");
-  const headers: string[] = [];
-  sheet
-    .getRow(5)
-    .eachCell((cell) =>
-      headers.push(String(cell.value).split("\n")[0] as string),
-    );
-  expect(headers.slice(0, 9)).toEqual([
-    "Material Code",
-    "Material Description",
-    "BBD",
-    "Qty in EA",
-    "Activity",
-    "Date of receive",
-    "Invoice number from the brand owner",
-    "Date of delivery",
-    "Delivery document",
-  ]);
-  expect(sheet.rowCount).toBe(5 + 6);
-  const issueRow = sheet
-    .getRows(6, 6)
-    ?.find(
-      (row) =>
-        row.getCell(9).value === deliveryDoc &&
-        row.getCell(1).value === fx.p1.sku,
-    );
-  expect(issueRow?.getCell(4).value).toBe(-24);
-  expect(typeof issueRow?.getCell(4).value).toBe("number");
-});
-
-test("move, adjust, stock list and stock card agree", async ({ page }) => {
-  // P1 has 24 EA at RECEIVING (48 received, 24 issued).
-  await page.goto("/scan/move");
-  await scan(page, fx.receiving.qr);
-  await expect(page.getByTestId("move-source")).toHaveText(fx.receiving.code);
-  await scan(page, fx.p1.qr);
-  await expect(page.getByTestId("move-product")).toContainText(fx.p1.sku);
-  await page.getByLabel("จำนวนที่ย้าย").fill("2");
-  await scan(page, fx.s1.qr);
-  await expect(page.getByTestId("move-destination")).toHaveText(fx.s1.code);
-  await page.getByTestId("move-confirm").click();
-  await expect(page.getByTestId("result-band")).toContainText("ย้าย 2");
-
-  // Adjust −1 at S1 with a reason.
-  await page.goto("/stock/adjust");
-  await scan(page, fx.p1.qr);
-  await page.getByRole("button", { name: /S1/ }).click();
-  await expect(page.getByTestId("adjust-current")).toContainText("2");
-  await page.getByRole("textbox", { name: "จำนวนที่ปรับ" }).fill("1");
-  await page.locator("#adjust-reason").selectOption("count_mismatch");
-  await expect(page.getByTestId("adjust-resulting")).toContainText("1");
-  await page.getByTestId("adjust-confirm").click();
-  await expect(page.getByTestId("result-band")).toContainText("ปรับยอด −1");
-
-  // 22 at RECEIVING + 1 at S1 = 23.
-  await page.goto(
-    `/stock?customer=${fx.customerA.id}&q=${encodeURIComponent(fx.p1.sku)}`,
-  );
-  await expect(page.getByTestId("stock-totals")).toContainText("23");
-  // the product has a thumbnail: its photo, or the box icon when it has none
+    .locator('input[type="file"]')
+    .setInputFiles("public/icons/icon-192.png");
+  await expect(page.getByAltText("รูปที่เลือก")).toBeVisible();
+  await page.getByRole("button", { name: "เพิ่มสินค้า" }).click();
+  await expect(page.getByRole("heading", { name: MILK })).toBeVisible();
+  milkUrl = page.url();
   await expect(
-    page
-      .locator(`[data-testid="stock-product-row"][data-sku="${fx.p1.sku}"]`)
-      .getByTestId("product-thumb"),
+    page.getByText("1 ลัง = 24 ชิ้น · 1 แพ็ค = 6 ชิ้น"),
   ).toBeVisible();
+  const photo = page.locator('img[src^="/api/photos/"]').first();
+  await expect(photo).toBeVisible();
+  expect(
+    await photo.evaluate((img: HTMLImageElement) => img.naturalWidth),
+  ).toBe(192);
 
-  await page.goto(`/products/${fx.p1.id}?tab=stock`);
-  await expect(page.getByTestId("product-stock-total")).toHaveText("23");
-
-  // The stock card runs from opening to closing.
-  await page.goto(
-    `/products/${fx.p1.id}?tab=card&from=${yesterday()}&to=${today()}`,
-  );
-  await expect(page.getByTestId("card-opening")).toHaveText("0");
-  await expect(page.getByTestId("card-closing")).toHaveText("23");
-  await expect(
-    page.getByTestId("stock-card").locator('[data-row="movement"]'),
-  ).toHaveCount(5);
+  await page.goto("/products/new?category=2");
+  await expect(page.getByLabel("1 ลัง มีกี่ชิ้น")).toHaveCount(0);
+  await page.getByLabel("ชื่อสินค้า").fill(TOY);
+  await page.getByRole("button", { name: "เพิ่มสินค้า" }).click();
+  await expect(page.getByRole("heading", { name: TOY })).toBeVisible();
+  await expect(page.getByText(/^TOY-\d{4}$/)).toBeVisible();
 });
 
-async function importFile(rows: (string | number)[][]): Promise<Buffer> {
+test("a code that is already used is refused with a clear message", async () => {
+  await page.goto("/products/new?category=1");
+  await page.getByLabel("ชื่อสินค้า").fill("ซ้ำ");
+  await page.getByLabel("รหัสสินค้า").fill(MILK_CODE.toLowerCase());
+  await page.getByRole("button", { name: "เพิ่มสินค้า" }).click();
+  await expect(page.getByText("รหัสสินค้านี้มีอยู่แล้ว")).toBeVisible();
+});
+
+test("goods come in by scanning and by choosing from the list, in cartons and in pieces", async () => {
+  await page.goto("/receive");
+  const scan = page.getByTestId("scan-input");
+  await scan.fill(BARCODE);
+  await scan.press("Enter");
+  const lines = page.getByTestId("line");
+  await expect(lines).toHaveCount(1);
+  await lines.nth(0).getByLabel("จำนวน").fill("2");
+  await expect(lines.nth(0)).toContainText("= 48 ชิ้น");
+
+  await scan.fill(BARCODE);
+  await scan.press("Enter");
+  await expect(lines).toHaveCount(2);
+  await lines.nth(1).getByLabel("จำนวน").fill("3");
+  await lines.nth(1).getByLabel("หน่วย").selectOption("pack");
+  await lines.nth(1).getByLabel("วันหมดอายุ").fill(day(20));
+
+  await page.getByRole("button", { name: "เลือกจากรายการ" }).click();
+  await scan.fill(TOY);
+  await page.getByRole("button", { name: new RegExp(TOY) }).click();
+  await expect(lines).toHaveCount(3);
+  await lines.nth(2).getByLabel("จำนวน").fill("50");
+
+  // The first row has no expiry date yet: nothing is saved.
+  await page.getByTestId("save").click();
+  await expect(lines.nth(0)).toContainText("ใส่วันหมดอายุ");
+  await lines.nth(0).getByLabel("วันหมดอายุ").fill(day(400));
+  await page.getByLabel("รับจาก").fill("บริษัท ทดสอบ จำกัด");
+  await page.getByTestId("save").click();
+  await expect(page.getByTestId("saved")).toContainText("รับเข้าแล้ว 116 ชิ้น");
+
+  await page.goto(milkUrl);
+  await expect(page.getByText("2 ลัง 3 แพ็ค")).toBeVisible();
+  await expect(page.getByText("= 66 ชิ้น").first()).toBeVisible();
+});
+
+test("goods go out earliest expiry first, and never more than there is", async () => {
+  await page.goto(`/take-out?product=${milkUrl.split("/").pop()}`);
+  const line = page.getByTestId("line");
+  await line.getByLabel("จำนวน").fill("3");
+  await expect(line).toContainText("ของไม่พอ เบิกได้อีก 66 ชิ้น");
+  await line.getByLabel("หน่วย").selectOption("piece");
+  await line.getByLabel("จำนวน").fill("20");
+  await page.getByLabel("เบิกให้").fill("แผนกทดสอบ");
+  await page.getByTestId("save").click();
+  await expect(page.getByTestId("saved")).toContainText("เบิกออกแล้ว 20 ชิ้น");
+
+  // 18 pieces of the early date went first, then 2 of the later one.
+  await page.getByTestId("saved").getByRole("link").click();
+  await expect(
+    page.getByRole("row").filter({ hasText: ce(day(20)) }),
+  ).toContainText("-3 แพ็ค");
+  await expect(
+    page.getByRole("row").filter({ hasText: ce(day(400)) }),
+  ).toContainText("-2 ชิ้น");
+  await expect(page.getByText("แผนกทดสอบ")).toBeVisible();
+});
+
+test("an admin corrects a count, with a reason", async () => {
+  await page.goto(`${milkUrl}/adjust`);
+  await expect(page.getByTestId("count-row")).toContainText(
+    "ในระบบมี 1 ลัง 3 แพ็ค 4 ชิ้น",
+  );
+  await page.getByLabel("ชิ้น", { exact: true }).fill("0");
+  await expect(page.getByText("จะลด 4 ชิ้น")).toBeVisible();
+  await page.getByRole("button", { name: "บันทึกการปรับยอด" }).click();
+  await expect(page.getByText("กรุณาใส่เหตุผลที่ปรับยอด")).toBeVisible();
+  await page.getByLabel("เหตุผล").fill("กล่องแตก 4 ชิ้น");
+  await page.getByRole("button", { name: "บันทึกการปรับยอด" }).click();
+  await expect(page).toHaveURL(milkUrl);
+  await expect(page.getByText("= 42 ชิ้น").first()).toBeVisible();
+});
+
+test("the lists, the summary and the Excel files agree", async () => {
+  await page.goto(`/products?q=${MILK_CODE}`);
+  await expect(page.getByRole("row").filter({ hasText: MILK })).toContainText(
+    "= 42 ชิ้น",
+  );
+
+  await page.goto("/report?category=1");
+  const row = page.getByRole("row").filter({ hasText: MILK });
+  await expect(row.getByRole("cell").nth(1)).toHaveText("0");
+  await expect(row.getByRole("cell").nth(2)).toHaveText("66");
+  await expect(row.getByRole("cell").nth(3)).toHaveText("20");
+  await expect(row.getByRole("cell").nth(4)).toHaveText("-4");
+  await expect(row.getByRole("cell").nth(5)).toContainText("42");
+
+  for (const [path, file] of [
+    [`/products?q=${MILK_CODE}`, /^stock_/],
+    [`/history?q=${MILK_CODE}`, /^history_/],
+    ["/report?category=1", /^report_/],
+  ] as const) {
+    await page.goto(path);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByTestId("export-button").click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(file);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.readFile(await download.path());
+    const cells: unknown[] = [];
+    workbook.worksheets[0]?.eachRow((excelRow) =>
+      excelRow.eachCell((cell) => cells.push(cell.value)),
+    );
+    expect(cells).toContain(MILK_CODE);
+    if (path.startsWith("/products")) expect(cells).toContain(42);
+  }
+});
+
+async function excelFile(rows: (string | number)[][]) {
   const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet("สต็อกตั้งต้น");
+  const sheet = workbook.addWorksheet("สินค้า");
   sheet.addRow([
-    "รหัสสินค้า (sku)",
-    "จำนวน (qty)",
-    "หน่วย (uom)",
-    "เลขล็อต (lot_no)",
-    "BBD (expiry_date)",
-    "ตำแหน่ง (location_code)",
+    "หัวข้อ",
+    "รหัสสินค้า",
+    "ชื่อสินค้า",
+    "จำนวนชิ้นต่อลัง",
+    "ยอดเริ่มต้น (ชิ้น)",
+    "วันหมดอายุ",
   ]);
-  for (const row of rows) sheet.addRow(row);
-  return Buffer.from(await workbook.xlsx.writeBuffer());
+  rows.forEach((row) => sheet.addRow(row));
+  return {
+    name: "products.xlsx",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
+  };
 }
 
-test("stock import shows the bad row number, then commits after the file is fixed", async ({
-  page,
-}) => {
-  const mime =
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-  await page.goto("/stock/import");
-  await page
-    .getByRole("combobox", { name: "เจ้าของสินค้า" })
-    .selectOption(fx.customerA.id);
-  await page.locator("#si-warehouse").selectOption(fx.warehouse.id);
-  await page.getByLabel("เลขที่ Invoice เจ้าของสินค้า").fill(`IMP-${tag}`);
-
-  const bad = await importFile([
-    [fx.p1.sku, 5, "", "", "", "S2"],
-    [fx.p2.sku, 3, "", "IMP-1", "2027-05-31", "S2"],
-    ["NO-SUCH-SKU", 1, "", "", "", ""],
-  ]);
-  await page
-    .locator("#si-file")
-    .setInputFiles({ name: "stock.xlsx", mimeType: mime, buffer: bad });
-  await page.getByRole("button", { name: "ตรวจไฟล์" }).click();
-  const preview = page.getByTestId("import-preview");
-  await expect(preview).toBeVisible();
-  const errorRow = preview.locator('[data-row-status="error"]');
-  await expect(errorRow).toHaveCount(1);
-  await expect(errorRow).toContainText("4");
-  await expect(errorRow).toContainText("ไม่พบสินค้านี้");
-  await expect(page.getByTestId("import-commit")).toBeDisabled();
-
-  const fixed = await importFile([
-    [fx.p1.sku, 5, "", "", "", "S2"],
-    [fx.p2.sku, 3, "", "IMP-1", "2027-05-31", "S2"],
-    [fx.p1.sku, 2, "CS", "", "", "S1"],
-  ]);
-  await page
-    .locator("#si-file")
-    .setInputFiles({ name: "stock.xlsx", mimeType: mime, buffer: fixed });
-  await page.getByRole("button", { name: "ตรวจไฟล์" }).click();
-  await expect(preview.locator('[data-row-status="error"]')).toHaveCount(0);
-  await page.getByTestId("import-commit").click();
-  await expect(page.getByTestId("import-result")).toContainText(
-    "นำเข้าสำเร็จ 3 แถว",
+test("many products come from one Excel file, all or nothing", async () => {
+  await page.goto("/products/import");
+  const input = page.getByLabel("ไฟล์ Excel หรือ CSV");
+  await input.setInputFiles(
+    await excelFile([
+      ["Welcome Set", `IMP-A-${RUN}`, "กระเป๋า", "", 10, ""],
+      ["Welcome Set", `IMP-B-${RUN}`, "กระเป๋าใหญ่", 12, 10, ""],
+      ["ไม่มีหัวข้อนี้", "", "อะไรก็ไม่รู้", "", "", ""],
+      ["Product Complaints", MILK_CODE, "นม", 24, 24, "31/12/2030"],
+    ]),
   );
-  await expect(page.getByTestId("import-result")).toContainText("56 ชิ้น");
+  await page.getByRole("button", { name: "ตรวจไฟล์" }).click();
+  const errors = page.getByTestId("import-errors");
+  await expect(errors).toContainText("แถว 3:");
+  await expect(errors).toContainText("แถว 4:");
+  await expect(errors).toContainText("มีอยู่ในระบบแล้ว");
+
+  await input.setInputFiles(
+    await excelFile([
+      ["Welcome Set", `IMP-A-${RUN}`, `กระเป๋า ${RUN}`, "", 10, ""],
+      ["Brochure.Leaflet", "", `โบรชัวร์ ${RUN}`, "", 500, ""],
+      [
+        "Product Complaints",
+        `IMP-M-${RUN}`,
+        `นมน้ำ ${RUN}`,
+        24,
+        24,
+        "31/12/2030",
+      ],
+      [
+        "Product Complaints",
+        `IMP-M-${RUN}`,
+        `นมน้ำ ${RUN}`,
+        24,
+        48,
+        "31/12/2573",
+      ],
+      [
+        "Product Complaints",
+        `IMP-M-${RUN}`,
+        `นมน้ำ ${RUN}`,
+        24,
+        12,
+        "30/06/2031",
+      ],
+    ]),
+  );
+  await page.getByRole("button", { name: "ตรวจไฟล์" }).click();
+  await expect(page.getByTestId("import-ok")).toContainText("3 สินค้า");
+  await expect(page.getByTestId("import-ok")).toContainText("594");
+  await page.getByRole("button", { name: "บันทึกทั้งหมด" }).click();
+  await expect(page.getByRole("status")).toContainText("เพิ่มแล้ว 3 สินค้า");
+
+  await page.goto(`/products?q=IMP-M-${RUN}`);
+  await expect(
+    page.getByRole("row").filter({ hasText: "นมน้ำ" }),
+  ).toContainText("3 ลัง 12 ชิ้น");
 });
 
-test.describe("customer access", () => {
-  test.use({ storageState: storageStatePath("CUSTOMER_A") });
+test("staff do the daily work but cannot correct counts or manage people", async ({
+  browser,
+}) => {
+  const username = `staff-${RUN.toLowerCase()}`;
+  await page.goto("/users");
+  await page.getByRole("button", { name: "เพิ่มผู้ใช้" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("ชื่อผู้ใช้").fill(username);
+  await dialog.getByLabel("ชื่อ-นามสกุล").fill("พนักงาน ทดสอบ");
+  await dialog.getByRole("button", { name: "เพิ่มผู้ใช้" }).click();
+  const password =
+    (await dialog.getByTestId("temporary-password").textContent()) ?? "";
+  expect(password).toHaveLength(12);
+  await dialog.getByRole("button", { name: "จดแล้ว" }).click();
 
-  test("a merchant cannot open the staff stock screens", async ({ page }) => {
-    for (const path of [
-      "/receiving",
-      "/issues",
-      "/stock",
-      "/scan/move",
-      "/stock/adjust",
-      "/reports/client",
-    ]) {
-      await page.goto(path);
-      await expect(page).toHaveURL(/\/portal$/);
-    }
-    const exportResponse = await page.request.get("/api/stock/export");
-    expect(exportResponse.status()).toBe(403);
-    const templateResponse = await page.request.get(
-      "/api/stock/template?kind=import",
-    );
-    expect(templateResponse.status()).toBe(403);
-  });
+  const other = await browser.newContext();
+  const staff = await other.newPage();
+  await signIn(staff, username, password);
+  await choosePassword(staff, password, "staff-own-password-1");
+  await expect(staff.getByRole("link", { name: "ผู้ใช้งาน" })).toHaveCount(0);
+  for (const path of ["/users", "/products/import", `${milkUrl}/adjust`]) {
+    await staff.goto(path);
+    await expect(staff.getByText("ไม่พบหน้านี้")).toBeVisible();
+  }
+  await staff.goto(milkUrl);
+  await expect(staff.getByTestId("adjust")).toHaveCount(0);
+  await staff.goto("/take-out");
+  await staff.getByRole("button", { name: "เลือกจากรายการ" }).click();
+  await staff.getByTestId("scan-input").fill(TOY);
+  await staff.getByRole("button", { name: new RegExp(TOY) }).click();
+  await staff.getByTestId("line").getByLabel("จำนวน").fill("5");
+  await staff.getByTestId("save").click();
+  await expect(staff.getByTestId("saved")).toContainText("เบิกออกแล้ว 5 ชิ้น");
+
+  // Closing the account signs the person out at once.
+  await page
+    .getByTestId(`user-${username}`)
+    .getByRole("button", { name: "แก้ไข" })
+    .click();
+  await page.getByLabel("เข้าใช้งานได้").uncheck();
+  await page.getByRole("button", { name: "บันทึก", exact: true }).click();
+  await expect(page.getByTestId(`user-${username}`)).toContainText("ปิดใช้งาน");
+  await staff.goto("/products");
+  await expect(staff).toHaveURL(/\/login$/);
+  await other.close();
+});
+
+test("five wrong passwords lock the account for a while; signing out ends the session", async ({
+  browser,
+}) => {
+  const username = `lock-${RUN.toLowerCase()}`;
+  await page.goto("/users");
+  await page.getByRole("button", { name: "เพิ่มผู้ใช้" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("ชื่อผู้ใช้").fill(username);
+  await dialog.getByLabel("ชื่อ-นามสกุล").fill("ทดสอบ ล็อก");
+  await dialog.getByRole("button", { name: "เพิ่มผู้ใช้" }).click();
+  const password =
+    (await dialog.getByTestId("temporary-password").textContent()) ?? "";
+  const other = await browser.newContext();
+  const guest = await other.newPage();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await signIn(guest, username, `wrong-${attempt}`);
+    await expect(guest.locator("p[role=alert]")).toContainText("ไม่ถูกต้อง");
+  }
+  await signIn(guest, username, password);
+  await expect(guest.locator("p[role=alert]")).toContainText("รอ 5 นาที");
+  await other.close();
+
+  const cookies = await context.cookies();
+  await page.goto("/");
+  await page.getByRole("button", { name: "ออกจากระบบ" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  // The old cookie is worth nothing any more.
+  await context.addCookies(cookies);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login$/);
 });

@@ -1,15 +1,27 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
-/* Dark mode is not part of v1 (docs/DESIGN.md §8). Keeping the variant class-based
+/* The open/closed states of the dialog (Base UI sets data-open / data-closed). */
+@custom-variant data-open {
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+
+/* Dark mode is not part of v1. Keeping the variant class-based
    means `dark:` utilities in generated components never follow the OS setting. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), var(--font-sarabun), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    var(--font-inter), var(--font-sarabun), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   /* Headings use the body fonts (Inter for Latin, Sarabun for Thai) at semibold/bold. */
   --font-heading:
@@ -75,7 +87,7 @@
   --color-charcoal: var(--charcoal);
   --color-logo-dark: var(--logo-dark);
   --color-logo-light: var(--logo-light);
-  /* DESIGN.md v2.1.2: badges 4px, inputs 8px, cards and dialogs 12px. Buttons are pills
+  /* Badges 4px, inputs 8px, cards and dialogs 12px. Buttons are pills
      (rounded-full), which is not a radius token. */
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -86,7 +98,7 @@
   --radius-4xl: 12px;
 }
 
-/* "Pinnacle" theme tokens: docs/DESIGN.md v2.1 (deep teal, bronze accent, near-black text, a very
+/* "Pinnacle" theme tokens (deep teal, bronze accent, near-black text, a very
    light grey page, white cards, a light navigation). Components use these tokens, never raw hex.
    tests/unit/contrast.test.ts checks every text/background pair below. */
 :root {
@@ -136,7 +148,7 @@
   --bronze: #b8863b;
   --bronze-strong: #8a6224;
   --bronze-soft: #f6ebd6;
-  /* Side faces of the logo mark (docs/DESIGN.md §0). */
+  /* Side faces of the logo mark. */
   --logo-dark: #3a3a38;
   --logo-light: #8a8a86;
 
@@ -146,7 +158,7 @@
   --chart-4: #b8863b;
   --chart-5: #0e7c7b;
 
-  /* The dark bars: the portal top bar and the context bar of scan screens. */
+  /* The dark bars: the menu. */
   --sidebar: #0b4443;
   --sidebar-foreground: #e4f3f2;
   --sidebar-muted: #b0d5d3;
@@ -157,7 +169,7 @@
   --sidebar-border: #1f6665;
   --sidebar-ring: #ffffff;
 
-  /* The staff navigation (DESIGN v2.1.4): light, a teal active item with a teal bar. */
+  /* The staff navigation: light, a teal active item with a teal bar. */
   --nav: #ffffff;
   --nav-foreground: #1a1a1a;
   --nav-hover: #f1f3f3;
@@ -166,7 +178,7 @@
   --nav-border: #dadedf;
 }
 
-/* Codes (material codes, document numbers, locations) never wrap inside a cell (DESIGN v2.2). */
+/* Codes (material codes, document numbers, locations) never wrap inside a cell. */
 .font-mono:not(input):not(textarea) {
   white-space: nowrap;
 }
@@ -175,7 +187,7 @@
   * {
     @apply border-border outline-ring/50;
   }
-  /* A visible 2px ring on every keyboard-focused control (DESIGN v2.8). Components that draw their
+  /* A visible 2px ring on every keyboard-focused control. Components that draw their
      own ring set outline-none, which wins over this base rule. */
   :focus-visible {
     outline: 2px solid var(--ring);

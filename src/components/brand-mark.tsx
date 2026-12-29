@@ -41,7 +41,7 @@ const TOP =
 // The company mark (isometric block, teal top, grey sides), vectorised from the original raster
 // logo (assets/brand/logo-original.png) by tracing the teal top face and extruding it straight
 // down. `light` is the single-colour version for dark backgrounds, `black` is for print. Never
-// stretch, recolor or add effects (docs/DESIGN.md §0).
+// stretch, recolor or add effects.
 export function BrandMark({
   variant = "color",
   className,

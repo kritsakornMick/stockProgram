@@ -1,0 +1,142 @@
+# The whole system on one server (docs/INSTALL.md):
+#   docker compose run --rm setup     makes .env, once
+#   docker compose up -d --build      starts everything, also after a restart of the server
+#   docker compose run --rm admin     the first admin, or a new password for one
+#
+# Only "web" can be reached from other computers. The database has no open port.
+name: company-stock
+
+x-app: &app
+  image: company-stock-app
+  build: .
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stock
+      POSTGRES_USER: stock_owner
+      POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD:-}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-U",
+          "stock_owner",
+          "-d",
+          "stock",
+          "-h",
+          "127.0.0.1",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Brings the database up to date, then stops.
+  migrate:
+    <<: *app
+    command: ["node", "db/migrate.mjs"]
+    environment:
+      DATABASE_OWNER_URL: postgres://stock_owner:${OWNER_DB_PASSWORD:-}@db:5432/stock
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    restart: unless-stopped
+    environment: &app-environment
+      DATABASE_URL: postgres://stock_app:${APP_DB_PASSWORD:-}@db:5432/stock
+    volumes:
+      - photos:/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "-O",
+          "/dev/null",
+          "http://127.0.0.1:3000/api/health",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./server/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on:
+      app:
+        condition: service_healthy
+
+  backup: &backup
+    image: postgres:17-alpine
+    restart: unless-stopped
+    entrypoint: ["sh", "/backup.sh"]
+    environment: &owner
+      TZ: ICT-7
+      PGHOST: db
+      PGDATABASE: stock
+      PGUSER: stock_owner
+      PGPASSWORD: ${OWNER_DB_PASSWORD:-}
+    volumes:
+      - ./server/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+      - photos:/data:ro
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # ---- Tools, started by hand -----------------------------------------------------------------
+  setup:
+    <<: *app
+    profiles: [tools]
+    user: root
+    command: ["node", "server/setup.mjs"]
+    volumes:
+      - .:/work
+
+  admin:
+    <<: *app
+    profiles: [tools]
+    entrypoint: ["node", "db/create-admin.mjs"]
+    command: []
+    environment: *app-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  restore:
+    image: postgres:17-alpine
+    profiles: [tools]
+    entrypoint: ["sh", "/restore.sh"]
+    environment: *owner
+    volumes:
+      - ./server/restore.sh:/restore.sh:ro
+      - ./backups:/backups:ro
+      - photos:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db:
+  photos:
+  caddy:

@@ -16,7 +16,7 @@ type ControlProps = {
   "aria-invalid"?: boolean;
 };
 
-// Thai label above the control, help text and a field-level error below it (DESIGN §6). The
+// Thai label above the control, help text and a field-level error below it. The
 // control gets aria-describedby (hint and error) and aria-invalid, so a screen reader reads the
 // message with the field.
 export function FormField({
@@ -98,46 +98,6 @@ export function NativeSelect({
   );
 }
 
-export function CheckboxField({
-  id,
-  name,
-  label,
-  hint,
-  defaultChecked,
-  disabled,
-}: {
-  id: string;
-  name: string;
-  label: string;
-  hint?: string;
-  defaultChecked?: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <input
-        id={id}
-        name={name}
-        type="checkbox"
-        defaultChecked={defaultChecked}
-        disabled={disabled}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className="mt-1 size-6 shrink-0 cursor-pointer accent-foreground disabled:cursor-not-allowed"
-      />
-      <div className="flex flex-col gap-0.5">
-        <Label htmlFor={id} className="text-base leading-snug font-semibold">
-          {label}
-        </Label>
-        {hint ? (
-          <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-            {hint}
-          </p>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
 // Banner for a form-level error or notice.
 export function FormMessage({
   tone = "danger",
@@ -161,7 +121,7 @@ export function FormMessage({
   );
 }
 
-// Two columns on a desktop, one on a phone (DESIGN v2.7).
+// Two columns on a desktop, one on a phone.
 export function FormGrid({
   children,
   className,

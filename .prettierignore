@@ -5,8 +5,6 @@ playwright-report
 test-results
 blob-report
 coverage
-supabase/.temp
-supabase/.branches
 docs
 prompts
 PLAN.md

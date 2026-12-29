@@ -1,20 +1,17 @@
-// Report date ranges. Business days are Asia/Bangkok (docs/STANDARDS.md §5.10). Bangkok has no
+// Report date ranges. Business days are Asia/Bangkok. Bangkok has no
 // daylight saving time: it is always UTC+7.
 
 export const BANGKOK_OFFSET_HOURS = 7;
 
 export type ReportPreset =
-  "this-week" | "last-week" | "this-month" | "last-month" | "last-24h";
+  "this-week" | "last-week" | "this-month" | "last-month";
 
 export const PRESET_LABELS: Record<ReportPreset, string> = {
   "this-week": "สัปดาห์นี้",
   "last-week": "สัปดาห์ที่แล้ว",
   "this-month": "เดือนนี้",
   "last-month": "เดือนที่แล้ว",
-  "last-24h": "24 ชม. ล่าสุด",
 };
-
-export const PRESETS = Object.keys(PRESET_LABELS) as ReportPreset[];
 
 type Ymd = { year: number; month: number; day: number };
 
@@ -79,8 +76,7 @@ function weekdayIndex(ymd: Ymd): number {
 export type DateRange = { from: string; to: string };
 
 // "This week" and "this month" run up to today. Last week is Monday to Sunday and last month is
-// the whole calendar month. "Last 24 hours" is yesterday and today in Bangkok (reports are cut by
-// day), so a delivery report can be pulled the next morning.
+// the whole calendar month.
 export function resolvePreset(
   preset: ReportPreset,
   now: Date = new Date(),
@@ -108,29 +104,7 @@ export function resolvePreset(
         to: formatYmd(lastOfPrevious),
       };
     }
-    case "last-24h": {
-      const yesterday = bangkokYmd(new Date(now.getTime() - 24 * 3_600_000));
-      return { from: formatYmd(yesterday), to: formatYmd(today) };
-    }
   }
-}
-
-// The UTC instants that bound a Bangkok date range: [start, end). The database does the same
-// conversion; this exists for tests and for display.
-export function dateRangeToUtcBounds(
-  from: string,
-  to: string,
-): { start: Date; end: Date } | null {
-  const first = parseYmd(from);
-  const last = parseYmd(to);
-  if (!first || !last) return null;
-  const midnight = (ymd: Ymd) =>
-    Date.UTC(ymd.year, ymd.month - 1, ymd.day) -
-    BANGKOK_OFFSET_HOURS * 3_600_000;
-  return {
-    start: new Date(midnight(first)),
-    end: new Date(midnight(addDays(last, 1))),
-  };
 }
 
 export function daysBetween(from: string, to: string): number | null {

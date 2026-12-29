@@ -15,10 +15,10 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cleanScan } from "@/lib/qr";
+import { cleanScan } from "@/lib/scan";
 import { createScanDeduper } from "@/lib/scan-dedupe";
 
-// The scan field of every scan screen (docs/phase-2 B1, DESIGN §5.2).
+// The scan field of every scan screen.
 //  * A keyboard-wedge scanner types the code and presses Enter.
 //  * "สแกนด้วยกล้อง" opens an inline camera panel (no modal). The camera stops after a scan and
 //    when the component unmounts.
@@ -234,7 +234,7 @@ function CameraPanel({
     async function start() {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
         onErrorRef.current(
-          "เปิดกล้องไม่ได้ เพราะหน้านี้ไม่ได้เปิดผ่าน HTTPS (ดูวิธีทดสอบในคู่มือ README) ใช้เครื่องสแกนหรือพิมพ์รหัสแทนได้",
+          "เปิดกล้องไม่ได้ เพราะหน้านี้ไม่ได้เปิดผ่าน HTTPS ใช้เครื่องสแกนหรือพิมพ์รหัสแทนได้",
         );
         return;
       }

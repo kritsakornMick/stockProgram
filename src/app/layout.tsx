@@ -1,25 +1,23 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Inter, Sarabun } from "next/font/google";
-import { DevChannelCount } from "@/components/dev-channel-count";
+
 import { OfflineBanner } from "@/components/offline-banner";
 import { Toaster } from "@/components/ui/sonner";
+
 import "./globals.css";
 
-// Latin text uses Inter (easy to read, clear digits); Inter has no Thai glyphs, so Thai text falls
-// through to Sarabun. The order is set in globals.css (--font-sans).
+// The fonts are downloaded once, when the system is built, and served by the server itself.
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   display: "swap",
 });
-
 const sarabun = Sarabun({
   variable: "--font-sarabun",
   subsets: ["thai", "latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
-
 const plexMono = IBM_Plex_Mono({
   variable: "--font-plex-mono",
   subsets: ["latin"],
@@ -28,14 +26,15 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Pinnacle Express · ระบบคลังสินค้า",
-  // iOS: opens full screen from the home screen with the app name below the icon.
-  appleWebApp: { capable: true, title: "Pinnacle", statusBarStyle: "default" },
+  title: {
+    default: "ระบบสต็อกสินค้า · Pinnacle Express",
+    template: "%s · Pinnacle Express",
+  },
+  appleWebApp: { capable: true, title: "สต็อก", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   themeColor: "#0E7C7B",
-  // Lets the bottom bar extend into the safe area (env(safe-area-inset-bottom)).
   viewportFit: "cover",
 };
 
@@ -49,7 +48,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <OfflineBanner />
         {children}
         <Toaster position="top-center" />
-        <DevChannelCount />
       </body>
     </html>
   );

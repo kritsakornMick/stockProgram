@@ -6,13 +6,13 @@ export type Column<Row> = {
   key: string;
   header: string;
   cell: (row: Row) => ReactNode;
-  // Numbers are right-aligned and tabular; codes (SKU, QR, locations) use the mono font.
+  // Numbers are right-aligned and tabular; codes use the mono font.
   align?: "left" | "right";
   mono?: boolean;
   className?: string;
 };
 
-// White card table (DESIGN §6): muted header row, hover row, sticky header. Below 768px each row
+// White card table: muted header row, hover row, sticky header. Below 768px each row
 // becomes a stacked card whose cells show their header as a label. One DOM, styled by CSS, so
 // text appears only once on the page.
 export function DataTable<Row>({
@@ -70,7 +70,12 @@ export function DataTable<Row>({
                     column.className,
                   )}
                 >
-                  <span className="min-w-0 text-right break-words md:text-inherit">
+                  <span
+                    className={cn(
+                      "min-w-0 text-right break-words",
+                      column.align !== "right" && "md:text-left",
+                    )}
+                  >
                     {column.cell(row)}
                   </span>
                 </td>

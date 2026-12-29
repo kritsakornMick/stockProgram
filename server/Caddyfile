@@ -1,0 +1,5 @@
+# The door of the system. With a domain name in SITE_ADDRESS, https is set up by itself.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

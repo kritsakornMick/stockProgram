@@ -1,15 +1,13 @@
-import { NextResponse } from "next/server";
+import { query } from "@/lib/db";
 
-import { logger } from "@/lib/logger";
-import { createClient } from "@/lib/supabase/server";
+export const dynamic = "force-dynamic";
 
-// Proves the app can reach the database. Returns no data besides ok.
+// For Docker: is the app up and can it reach the database?
 export async function GET() {
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("app_health");
-  if (error) {
-    logger.error("health.app_health_failed", error);
-    return NextResponse.json({ ok: false }, { status: 503 });
+  try {
+    await query("select 1");
+    return Response.json({ ok: true });
+  } catch {
+    return Response.json({ ok: false }, { status: 503 });
   }
-  return NextResponse.json({ ok: true });
 }

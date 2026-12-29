@@ -1,4 +1,4 @@
-// Minimal logger. Callers must never pass secrets or personal data (docs/STANDARDS.md §4).
+// Minimal logger. Callers must never pass secrets or personal data.
 // Only the error's name, code and message are kept, so stack traces and attached
 // request data never reach the logs.
 

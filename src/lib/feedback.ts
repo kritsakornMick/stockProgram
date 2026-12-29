@@ -1,4 +1,4 @@
-// Scan feedback (docs/STANDARDS.md §7, DESIGN §7): a short high beep and a short vibration for
+// Scan feedback: a short high beep and a short vibration for
 // success, a low double buzz and a longer vibration for errors. Sounds are generated with the Web
 // Audio API (no audio files). Browser only: call these from event handlers.
 

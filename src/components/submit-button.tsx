@@ -6,11 +6,11 @@ import { useFormStatus } from "react-dom";
 
 import { useActionFormPending } from "@/components/action-form";
 import { useHydrated } from "@/components/use-hydrated";
-import { useOnline } from "@/lib/realtime/online";
+import { useOnline } from "@/lib/online";
 import { Button } from "@/components/ui/button";
 
 // Submit button for forms driven by server actions: disabled while the action runs, which
-// together with the idempotency key protects against double submits (docs/STANDARDS.md §6).
+// together with the idempotency key protects against double submits.
 export function SubmitButton({
   children,
   pendingLabel = "กำลังบันทึก…",

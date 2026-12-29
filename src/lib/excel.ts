@@ -1,11 +1,9 @@
 import ExcelJS from "exceljs";
 
-import { EXCEL_MONEY_FORMAT } from "@/lib/money";
-import { formatYmd, parseYmd } from "@/lib/report-dates";
+import { BANGKOK_OFFSET_HOURS, parseYmd } from "@/lib/report-dates";
 
-// Excel export helpers (docs/phase-2 B7). Reports use English headers with Thai underneath, a
-// title block, a frozen header row and capped column widths. Every text cell goes through
-// escapeCell so a value that starts with = + - or @ is never run as a formula.
+// Excel export helpers: a title block, a frozen header row and capped column widths. Every text cell
+// goes through escapeCell so a value that starts with = + - or @ is never run as a formula.
 
 export const MAX_EXPORT_ROWS = 50_000;
 const MAX_COLUMN_WIDTH = 50;
@@ -26,13 +24,10 @@ export function escapeCell(value: unknown): string | number | boolean | Date {
 }
 
 export type ExcelColumn<Row> = {
-  // English header, with the Thai label printed underneath.
   header: string;
-  thai: string;
   width?: number;
   // "date" cells take a YYYY-MM-DD string and become real dates; "integer" cells are numbers.
-  // "money" cells are numbers shown as #,##0.00 (THB); the value comes from the database.
-  type?: "text" | "integer" | "date" | "datetime" | "money";
+  type?: "text" | "integer" | "date" | "datetime";
   value: (row: Row) => CellInput;
 };
 
@@ -57,7 +52,7 @@ const bangkokTime = new Intl.DateTimeFormat("sv-SE", {
 
 // ISO 8601 style "2026-10-08 10:15" in Bangkok time.
 export function formatGeneratedAt(date: Date): string {
-  return `${bangkokTime.format(date)} (Asia/Bangkok)`;
+  return bangkokTime.format(date);
 }
 
 function toCell(
@@ -71,7 +66,10 @@ function toCell(
   }
   if (type === "datetime" && typeof raw === "string") {
     const date = new Date(raw);
-    if (!Number.isNaN(date.getTime())) return date;
+    // Excel has no time zones: store the Bangkok wall clock.
+    if (!Number.isNaN(date.getTime())) {
+      return new Date(date.getTime() + BANGKOK_OFFSET_HOURS * 3_600_000);
+    }
   }
   return escapeCell(raw);
 }
@@ -90,19 +88,15 @@ export async function buildReportWorkbook<Row>(
   ]);
   sheet.addRow([]);
 
-  const headerRow = sheet.addRow(
-    input.columns.map((column) => `${column.header}\n${column.thai}`),
-  );
+  const headerRow = sheet.addRow(input.columns.map((column) => column.header));
   headerRow.font = { bold: true };
   headerRow.alignment = { wrapText: true, vertical: "middle" };
-  headerRow.height = 34;
   const headerRowNumber = headerRow.number;
 
   input.columns.forEach((column, index) => {
     const sheetColumn = sheet.getColumn(index + 1);
     const longest = Math.max(
       column.header.length,
-      column.thai.length,
       ...input.rows
         .slice(0, 200)
         .map((row) => String(column.value(row) ?? "").length),
@@ -116,7 +110,6 @@ export async function buildReportWorkbook<Row>(
     if (column.type === "date") sheetColumn.numFmt = "[$-409]dd/mm/yyyy";
     if (column.type === "datetime") sheetColumn.numFmt = "yyyy-mm-dd hh:mm";
     if (column.type === "integer") sheetColumn.numFmt = "#,##0";
-    if (column.type === "money") sheetColumn.numFmt = EXCEL_MONEY_FORMAT;
     if (column.type === "text" || column.type === undefined) {
       // Codes such as material codes keep their leading zeros.
       sheetColumn.numFmt = "@";
@@ -132,21 +125,4 @@ export async function buildReportWorkbook<Row>(
   sheet.views = [{ state: "frozen", ySplit: headerRowNumber }];
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(buffer);
-}
-
-// ASCII only, so every browser saves the file under the name we chose.
-export function exportFileName(
-  prefix: string,
-  parts: readonly string[],
-  from: string,
-  to: string,
-): string {
-  const clean = (value: string) =>
-    value.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
-  const compact = (date: string) => {
-    const ymd = parseYmd(date);
-    return ymd ? formatYmd(ymd).replaceAll("-", "") : "";
-  };
-  const range = `${compact(from)}-${compact(to)}`;
-  return `${[prefix, ...parts.map(clean).filter(Boolean), range].join("_")}.xlsx`;
 }

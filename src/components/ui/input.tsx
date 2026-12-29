@@ -2,7 +2,7 @@ import * as React from "react";
 import { Input as InputPrimitive } from "@base-ui/react/input";
 import { cn } from "cn";
 
-// 44px tall (56px with inputSize="lg" on scan pages), 1px border, charcoal focus ring (DESIGN §6).
+// 44px tall (56px with inputSize="lg" on scan pages), 1px border, charcoal focus ring.
 function Input({
   className,
   type,
