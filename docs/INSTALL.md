@@ -1,5 +1,7 @@
 # ติดตั้งบน server
 
+> **server ของ Speedy ที่มีระบบ HR อยู่แล้ว ให้ใช้ [INSTALL-HR-SERVER.md](INSTALL-HR-SERVER.md) แทน** เพราะระบบ HR ใช้พอร์ต 80 และ 443 อยู่
+
 ระบบทำงานใน Docker ซึ่งเป็นโปรแกรมที่ห่อเว็บและฐานข้อมูลมาให้พร้อมใช้ ไม่ต้องติดตั้งฐานข้อมูลเอง
 
 ## 1. สิ่งที่ต้องมี
@@ -65,7 +67,7 @@ docker compose exec backup sh /backup.sh once
 ข้อมูลที่บันทึกหลังวันที่ของชุดสำรองจะหายไป ระบบถามยืนยันก่อนเสมอ
 
 ```
-docker compose stop app
+docker compose stop stock
 docker compose run --rm restore 2026-12-31
 docker compose up -d
 ```

@@ -4,9 +4,10 @@
 #   docker compose run --rm admin     the first admin, or a new password for one
 #
 # Only "web" can be reached from other computers. The database has no open port.
+# On a server where another system already answers on ports 80 and 443: server/shared.yaml.
 name: company-stock
 
-x-app: &app
+x-stock: &stock
   image: company-stock-app
   build: .
 
@@ -38,7 +39,7 @@ services:
 
   # Brings the database up to date, then stops.
   migrate:
-    <<: *app
+    <<: *stock
     command: ["node", "db/migrate.mjs"]
     environment:
       DATABASE_OWNER_URL: postgres://stock_owner:${OWNER_DB_PASSWORD:-}@db:5432/stock
@@ -47,10 +48,11 @@ services:
       db:
         condition: service_healthy
 
-  app:
-    <<: *app
+  # The website. Never name it "app": on a shared server the HR system has an "app" too (server/shared.yaml).
+  stock:
+    <<: *stock
     restart: unless-stopped
-    environment: &app-environment
+    environment: &stock-environment
       DATABASE_URL: postgres://stock_app:${APP_DB_PASSWORD:-}@db:5432/stock
     volumes:
       - photos:/data
@@ -83,7 +85,7 @@ services:
       - ./server/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy:/data
     depends_on:
-      app:
+      stock:
         condition: service_healthy
 
   backup: &backup
@@ -101,12 +103,12 @@ services:
       - ./backups:/backups
       - photos:/data:ro
     depends_on:
-      app:
+      stock:
         condition: service_healthy
 
   # ---- Tools, started by hand -----------------------------------------------------------------
   setup:
-    <<: *app
+    <<: *stock
     profiles: [tools]
     user: root
     command: ["node", "server/setup.mjs"]
@@ -114,11 +116,11 @@ services:
       - .:/work
 
   admin:
-    <<: *app
+    <<: *stock
     profiles: [tools]
     entrypoint: ["node", "db/create-admin.mjs"]
     command: []
-    environment: *app-environment
+    environment: *stock-environment
     depends_on:
       migrate:
         condition: service_completed_successfully

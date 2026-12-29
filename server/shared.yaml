@@ -1,0 +1,35 @@
+# For the server that already runs the HR system: its caddy answers on ports 80 and 443 for every website
+# and passes this one on through the network "speedy-edge" (docs/INSTALL-HR-SERVER.md).
+# Switched on by this line in .env:  COMPOSE_FILE=compose.yaml:server/shared.yaml
+
+x-shared: &shared # The disk and the memory are shared with the other systems.
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+  deploy:
+    resources:
+      limits:
+        memory: 512m
+
+services:
+  db: *shared
+
+  stock:
+    <<: *shared
+    networks:
+      - default
+      # Only the website. The database and the backups stay out of reach of the other systems.
+      - edge
+
+  backup: *shared
+
+  # Not started here: the ports belong to the HR system.
+  web:
+    profiles: [own-door]
+
+networks:
+  edge:
+    name: speedy-edge
+    external: true

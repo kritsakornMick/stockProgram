@@ -33,4 +33,5 @@
 ## เอกสาร
 
 - [docs/INSTALL.md](docs/INSTALL.md) ติดตั้งบน server สำรองข้อมูล กู้ข้อมูล และอัปเดต
+- [docs/INSTALL-HR-SERVER.md](docs/INSTALL-HR-SERVER.md) ติดตั้งบน server เครื่องเดียวกับระบบ HR
 - [docs/DEVELOP.md](docs/DEVELOP.md) สำหรับคนแก้โค้ด
