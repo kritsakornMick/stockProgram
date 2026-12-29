@@ -7,6 +7,7 @@
 - เครื่อง server ที่เปิดตลอดเวลา แรม 4 GB ขึ้นไป พื้นที่ว่าง 20 GB ขึ้นไป
 - Docker
   - Linux (Ubuntu): ทำตาม https://docs.docker.com/engine/install/ubuntu/
+    แล้วสั่ง `sudo usermod -aG docker $USER` ออกจากระบบและเข้าใหม่หนึ่งครั้ง จะได้ไม่ต้องพิมพ์ `sudo` หน้าทุกคำสั่ง
   - Windows 10/11: ติดตั้ง Docker Desktop จาก https://www.docker.com/products/docker-desktop/
 - อินเทอร์เน็ตตอนติดตั้งและตอนอัปเดต หลังจากนั้นใช้ในวงแลนอย่างเดียวได้
 
@@ -22,6 +23,7 @@ docker compose up -d
 docker compose run --rm admin
 ```
 
+- ถ้ารีโปเป็น private คำสั่ง `git clone` จะถามชื่อผู้ใช้ GitHub และรหัส ให้ใส่ personal access token แทนรหัสผ่าน
 - `setup` สร้างไฟล์ `.env` ที่มีรหัสผ่านของฐานข้อมูลแบบสุ่ม ครั้งแรกใช้เวลาหลายนาที
 - `up -d` เปิดระบบ และจะเปิดเองทุกครั้งที่ server รีสตาร์ต
 - `admin` แสดงชื่อผู้ใช้และรหัสผ่านชั่วคราวของผู้ดูแลระบบ จดไว้ใช้เข้าครั้งแรก

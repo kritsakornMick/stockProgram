@@ -1,9 +1,23 @@
 // Makes the settings file (.env) with random database passwords. Never touches one that is already there:
 // new passwords would lock the system out of its own database.
 import { randomBytes } from "node:crypto";
-import { chownSync, existsSync, statSync, writeFileSync } from "node:fs";
+import {
+  chownSync,
+  existsSync,
+  mkdirSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 
 const FILE = "/work/.env";
+
+// Made by root inside Docker: hand everything to the owner of the folder. The backups follow the owner of
+// their folder (backup.sh), so that person can copy them to another machine.
+const { uid, gid } = statSync("/work");
+if (!existsSync("/work/backups")) {
+  mkdirSync("/work/backups", { mode: 0o700 });
+  chownSync("/work/backups", uid, gid);
+}
 
 if (existsSync(FILE)) {
   console.log("มีไฟล์ .env อยู่แล้ว ไม่ได้เปลี่ยนอะไร");
@@ -30,7 +44,5 @@ APP_DB_PASSWORD=${password()}
 `,
   { mode: 0o600 },
 );
-// Made by root inside Docker: hand it to the owner of the folder.
-const { uid, gid } = statSync("/work");
 chownSync(FILE, uid, gid);
 console.log("สร้างไฟล์ .env แล้ว ต่อไปสั่ง: docker compose up -d");
