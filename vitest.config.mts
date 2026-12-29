@@ -11,5 +11,5 @@ export default defineConfig({
       "server-only": path.resolve("tests/unit/empty.ts"),
     },
   },
-  test: { environment: "node" },
+  test: { environment: "node", include: ["tests/{unit,db}/**/*.test.ts"] },
 });
